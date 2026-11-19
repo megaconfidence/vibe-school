@@ -35,7 +35,7 @@ the course offers VS Code and Desktop paths for every Code concept lesson.
 
 ## Overhaul (Nov 2026, branch `overhaul`)
 
-Done, following the overhaul plan (`../reviews/02-overhaul-plan.md`, git-ignored) with these changes:
+Done, following the overhaul plan with these changes:
 
 - Mistral design system: paper and ink, hairlines, ALT Mistral headings, Space Mono labels, pixel icons, light/dark toggle. Top nav, track rail on lesson pages, footer. Colour picker, credit-card ID and confetti removed.
 - Onboarding: pick main surface and role, get a Vibe Pass (pixel M build, surfaces used, progress).
@@ -46,7 +46,7 @@ Done, following the overhaul plan (`../reviews/02-overhaul-plan.md`, git-ignored
 - Launch bar replaces the prompt box: CLI / VS Code / Desktop / Plugin tabs, chat.mistral.ai button on web lessons.
 - Widgets: SurfacePicker (lesson 3), ConfigBuilder (lesson 9), StarterPack (lesson 26).
 
-Checked by the overhaul review (`../reviews/04-overhaul-feedback.md`, section 5):
+Checked by the overhaul review:
 project-level `[[mcp_servers]]`, Windows shell tool names, lesson 20 worktrees
 (with the remote-default-branch caveat) and lesson 15's builder spawning the
 reviewer are confirmed. Plugin skills are **not** filtered by `enabled_skills`
@@ -56,7 +56,7 @@ CLI only. Custom agents in the Desktop UI remain untested.
 
 ## UX simplification (after the human review)
 
-From `../reviews/user-review-feedback.md` plus the author's note that the site
+From the user review plus the author's note that the site
 showed too much at once and needed visible progress:
 
 - Homepage (enrolled): progress strip with milestones, one "Up next" card,
@@ -145,7 +145,7 @@ tasks), so they still need a full run:
 Note: the test workspace was the internal Mistral org, so model menus showed
 internal models. Check menus again with a public account.
 
-### TODO: course additions from the review (`../reviews/01-feedback.md`)
+### TODO: course additions from the review
 
 - [ ] Enterprise governance and networking lesson (proxies, allowed models, data retention, admin policies)
 - [ ] Migrating a team from another coding agent (`vibe:import`, Claude Code / Codex / OpenCode setups)
