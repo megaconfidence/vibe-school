@@ -77,7 +77,6 @@ All scripts live in `package.json`; there is no `script/` folder.
 | `npm run lint` | `biome check .` + `astro check` |
 | `npm test` | `vitest run` |
 | `npm run zips` | Rebuild the zips in `public/` from their sources |
-| `npm run fonts` | Copy the licensed ALT Mistral font into `public/fonts/` |
 
 Run `npm run lint` and `npm test` before committing. Keep test files in
 `src/lib/`: anything under `src/pages/` becomes a public route.

@@ -68,7 +68,6 @@ See [plan.md](plan.md) for the full curriculum.
 | `npm run lint` | Biome + `astro check` |
 | `npm test` | Vitest |
 | `npm run zips` | Rebuild the plugin, starter and example zips in `public/` |
-| `npm run fonts` | Copy the licensed ALT Mistral font in (git-ignored) |
 
 ## Deploy
 
@@ -104,11 +103,9 @@ vibe-school/
 ## Brand assets and fonts
 
 Pixel icons, cat sprites and the M come from Mistral's brand kit. Headings use
-**ALT Mistral**, a typeface licensed to Mistral for its own use. It is **not
-in this repository** (`public/fonts/ALTMistral-*.woff2` is git-ignored).
-Inside Mistral, run `npm run fonts` to copy it in for local development.
-Without it, headings fall back to Inter 500, which is the brand's documented
-fallback. Inter and Space Mono are OFL.
+**ALT Mistral**, a typeface licensed to Mistral for its own use, so keep this
+repository private (`public/fonts/ALTMistral-*.woff2`). If the files are
+missing, headings fall back to Inter 500, the brand's documented fallback. Inter and Space Mono are OFL.
 
 ## License
 
