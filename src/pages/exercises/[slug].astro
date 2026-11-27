@@ -31,7 +31,7 @@ const i = all.findIndex((e) => e.data.slug === d.slug);
 const next = all[i + 1] ?? null;
 ---
 
-<Base title={d.title} description={d.description}>
+<Base title={d.title} description={d.description} ogType="article">
   <div data-page-slug={d.slug} data-page-kind="exercise" data-page-surfaces={d.surfaces.join(",")}></div>
   <div class="mb-8 flex items-center justify-between gap-4 rise" style="--d:0">
     <a href="/exercises" class="label hover:text-[var(--text)]">&larr; Exercises</a>

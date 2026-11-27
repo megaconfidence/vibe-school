@@ -20,16 +20,28 @@ interface Props {
 	rail?: Track;
 	/** Wider main column for the homepage and dashboards. */
 	wide?: boolean;
+	/** Open Graph type (defaults to "website"). */
+	ogType?: "website" | "article";
+	/** Path or absolute URL for the social preview image. */
+	ogImage?: string;
+	/** Alt text for the social preview image. */
+	ogImageAlt?: string;
 }
 
 const {
 	title,
-	description = "Learn Mistral Vibe on every surface: CLI, VS Code, Desktop, Code Web and Work.",
+	description = "A free, self-paced course taught by Mistral Vibe itself. Learn the CLI, VS Code, Desktop, Code Web and Work.",
 	rail,
 	wide = false,
+	ogType = "website",
+	ogImage = "/og.png",
+	ogImageAlt = "Vibe School: Learn Mistral Vibe from zero to 60 on CLI, VS Code, Desktop, Code Web and Work.",
 } = Astro.props;
-const pageTitle = title ? `${title} · Vibe School` : "Vibe School";
+const pageTitle = title ? `${title} · Vibe School` : "Vibe School · Learn Mistral Vibe from zero to 60";
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const siteOrigin = Astro.site ?? Astro.url;
+const canonicalUrl = new URL(currentPath, siteOrigin).toString();
+const ogImageUrl = new URL(ogImage, siteOrigin).toString();
 
 const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order);
 const railLessons = rail ? lessons.filter((l) => l.data.track === rail) : [];
@@ -69,8 +81,29 @@ const isActive = (href: string) =>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fbfbf8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171722" media="(prefers-color-scheme: dark)" />
     <title>{pageTitle}</title>
+    <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <meta property="og:site_name" content="Vibe School" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <script is:inline>
       // Theme: saved choice, else OS preference. Runs before paint.
       (function () {
