@@ -75,9 +75,10 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
   </header>
 
   <div id="lesson-completed-banner" class="theme-banner hidden mb-8 px-4 py-3 text-sm font-medium" role="status">
-    <span class="flex items-center gap-3">
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <img src="/pixel/jumping-orange.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
-      <span id="lesson-completed-text">You completed this lesson.</span>
+      <span id="lesson-completed-text" class="min-w-0 grow basis-60">You completed this lesson.</span>
+      <a id="lesson-trophy-link" href="/trophy" class="hidden btn btn-primary px-3 py-1.5 text-sm">Claim your certificate &amp; sticker <span class="arrow" aria-hidden="true">&rarr;</span></a>
     </span>
   </div>
 
@@ -218,6 +219,9 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
       </div>
     </div>
   </nav>
+  <p class="mt-6 text-sm text-[var(--text-muted)]">
+    Spotted an issue or outdated step? <a href={`/feedback?lesson=${d.slug}&page=/lessons/${d.slug}`} class="theme-link">Send feedback</a>
+  </p>
 
   <script is:inline define:vars={{ lessonSlug: d.slug, agentOnly: d.agentOnly, hasChecklist }}>
     (function () {
@@ -278,6 +282,7 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
           $("lesson-completed-text").textContent =
             "Lesson done" + (c.source === "agent" ? " with Vibe" : "") + ". " + cheer + " " +
             p.done + " of " + p.total + " on your path" + (left > 0 ? ", " + left + " to go." : ".");
+          $("lesson-trophy-link").classList.toggle("hidden", p.pct < 100);
         }
         if (markBtn) markBtn.classList.toggle("hidden", done);
       }
@@ -415,9 +420,10 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
 
       // Cache first for a fast paint, then the server is the baseline. Only
       // a change from not done to done while this page is open (the tutor
-      // finishing it) moves on to the next lesson on the path. Not after
-      // Configuration: the learner continues in a new session in vibe-todo,
-      // so the page stays and brings the handoff card into view.
+      // finishing it) moves on to the next lesson on the path, or to the
+      // trophy once that finishes the whole path. Not after Configuration:
+      // the learner continues in a new session in vibe-todo, so the page
+      // stays and brings the handoff card into view.
       renderComplete();
       var baseline = null;
       school.ready.then(function () {
@@ -434,13 +440,16 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
           baseline = true;
           // Celebrate, then give the learner a moment to see the banner.
           school.celebrate(banner);
-          if (handoff && !handoff.classList.contains("hidden")) {
+          var pathDone = school.pathProgress().pct >= 100;
+          if (!pathDone && handoff && !handoff.classList.contains("hidden")) {
             // Once the card has opened (--dur-2), so all of it fits in view.
             setTimeout(function () { handoff.scrollIntoView({ block: "nearest" }); }, 260);
             return;
           }
           var nxt = school.nextOnPath(lessonSlug);
-          setTimeout(function () { window.location.href = nxt ? "/lessons/" + nxt.slug : "/"; }, 1600);
+          setTimeout(function () {
+            window.location.href = pathDone ? "/trophy" : nxt ? "/lessons/" + nxt.slug : "/";
+          }, 1600);
         }
       });
     })();

@@ -1,0 +1,406 @@
+---
+// The completion reward. Once every lesson on the learner's path is done,
+// they get a certificate and a pixel sticker to download as PNG or SVG.
+// Exercises are extra credit and don't count. The artwork is drawn in the
+// browser by src/lib/trophy.ts, so the name on the certificate never leaves
+// the page.
+
+import PixelM from "../components/PixelM.astro";
+import Base from "../layouts/Base.astro";
+
+export const prerender = true;
+---
+
+<Base title="Your trophy" description="Finish every lesson on your Vibe School path, then download your certificate and pixel sticker.">
+  <div class="mb-8 rise" style="--d:0">
+    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  </div>
+
+  <!-- ============ Visitors: get a pass first ============ -->
+  <section id="trophy-visitor" aria-labelledby="visitor-heading">
+    <header class="mb-8 rise" style="--d:1">
+      <h1 id="visitor-heading" class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Earn your trophy</h1>
+      <p class="mt-3 text-lg text-[var(--text-muted)]">Finish the lessons on your path and take home a certificate and a pixel sticker.</p>
+    </header>
+    <div class="panel p-5 sm:p-6 sm:flex items-center gap-5 rise" style="--d:2">
+      <PixelM class="hidden sm:block w-12 h-auto shrink-0" />
+      <p class="min-w-0 flex-1 text-sm">A <strong class="font-medium">Vibe Pass</strong> is a free, anonymous student ID that tracks your progress. Get one to start the course.</p>
+      <a href="/start" class="mt-4 sm:mt-0 btn btn-primary px-5 py-2.5 text-sm shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </section>
+
+  <!-- ============ Enrolled ============ -->
+  <section id="trophy-enrolled">
+    <!-- Not there yet: what it will look like, and the way forward -->
+    <div id="trophy-locked" hidden>
+      <header class="mb-8 rise" style="--d:1">
+        <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Your trophy is waiting</h1>
+        <p class="mt-3 text-lg text-[var(--text-muted)]">Finish every lesson on your path to unlock your certificate and pixel sticker.</p>
+      </header>
+
+      <div class="panel overflow-hidden rise" style="--d:2">
+        <div class="relative sunk p-4 sm:p-6 border-b hairline">
+          <img id="locked-preview" alt="" width="1600" height="1000" class="block w-full h-auto grayscale opacity-40 select-none" draggable="false" />
+          <span class="chip absolute top-6 right-6 sm:top-9 sm:right-9 bg-[var(--bg-raised)] text-[var(--text)]">Locked</span>
+        </div>
+        <div class="p-5 sm:p-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <p id="locked-heading" class="font-medium"><span id="locked-count">0 of 0</span> lessons done on <span id="locked-path">your path</span></p>
+            <p class="label" id="locked-pct">0%</p>
+          </div>
+          <div id="locked-bar" class="progress-track mt-3" role="progressbar" aria-labelledby="locked-heading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="locked-fill" class="progress-fill"></div>
+          </div>
+          <p class="mt-4 text-sm text-[var(--text-muted)]">Only the lessons on your path count. Exercises are optional extra credit, so you don't need them for this.</p>
+          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a id="locked-next" href="/" class="btn btn-primary px-6 py-3 text-base"><span id="locked-next-label">Back to your course</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <a href="/#all-lessons" class="text-sm theme-link">See your lessons</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Done: the reward -->
+    <div id="trophy-unlocked" hidden>
+      <header class="mb-10 flex items-center gap-5 rise" style="--d:1">
+        <img id="trophy-hero" src="/pixel/trophy.svg" alt="" class="pixel w-16 h-16 sm:w-20 sm:h-20 shrink-0" width="80" height="80" />
+        <div class="min-w-0">
+          <p class="label"><span id="done-path">Your path</span> · <span id="done-count">all lessons</span> done</p>
+          <h1 class="mt-1 font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">You hit 60.</h1>
+          <p class="mt-2 text-[var(--text-muted)]">Every lesson on your path is done. Your certificate and sticker are ready.</p>
+        </div>
+      </header>
+
+      <!-- Certificate -->
+      <section class="rise" style="--d:2" aria-labelledby="cert-heading">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 id="cert-heading" class="font-display text-2xl tracking-tight">Certificate</h2>
+          <p class="label">1600 &times; 1000</p>
+        </div>
+        <div class="widget mt-4 grid sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
+          <label class="grid gap-1.5">
+            <span class="label">Name on certificate</span>
+            <input id="cert-name" type="text" class="choice px-3 py-2 text-sm" maxlength="48" autocomplete="name" spellcheck="false" aria-describedby="cert-name-help" />
+          </label>
+          <div class="grid gap-1.5">
+            <span class="label" id="edition-label">Edition</span>
+            <div class="flex gap-2" role="radiogroup" aria-labelledby="edition-label">
+              <button type="button" role="radio" aria-checked="true" data-edition="light" class="choice px-3 py-2 text-sm cursor-pointer flex items-center gap-2">
+                <span class="w-3.5 h-3.5 shrink-0 border border-[var(--hair-strong)] bg-[#FBFBF8]" aria-hidden="true"></span>Paper
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-edition="dark" class="choice px-3 py-2 text-sm cursor-pointer flex items-center gap-2">
+                <span class="w-3.5 h-3.5 shrink-0 border border-[var(--hair-strong)] bg-[#171722]" aria-hidden="true"></span>Ink
+              </button>
+            </div>
+          </div>
+        </div>
+        <p id="cert-name-help" class="mt-2 text-xs text-[var(--text-muted)]">Optional. It stays in this browser and is never sent anywhere. Leave it blank to use your Vibe Pass ID.</p>
+
+        <div class="mt-4 panel overflow-hidden">
+          <img id="cert-preview" alt="" width="1600" height="1000" class="block w-full h-auto" />
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" id="cert-png" class="btn btn-primary px-5 py-2.5 text-sm">Download PNG</button>
+          <button type="button" id="cert-svg" class="btn btn-ghost px-4 py-2.5 text-sm">Download SVG</button>
+        </div>
+      </section>
+
+      <!-- Sticker -->
+      <section class="mt-12 rise" style="--d:3" aria-labelledby="sticker-heading">
+        <div class="panel overflow-hidden sm:flex">
+          <div class="grid-bg sunk p-6 sm:w-72 shrink-0 flex items-center justify-center border-b sm:border-b-0 sm:border-r hairline">
+            <img id="sticker-preview" alt="" width="800" height="800" class="w-48 h-48 sm:w-56 sm:h-56" />
+          </div>
+          <div class="p-5 sm:p-6 min-w-0 flex-1 flex flex-col">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h2 id="sticker-heading" class="font-display text-2xl tracking-tight">Pixel sticker</h2>
+              <p class="label">800 &times; 800</p>
+            </div>
+            <p class="mt-2 text-sm text-[var(--text-muted)]">On a transparent background, for your GitHub README, a Slack thread or your laptop lid.</p>
+            <div class="mt-auto pt-6 flex flex-wrap items-center gap-3">
+              <button type="button" id="sticker-png" class="btn btn-primary px-5 py-2.5 text-sm">Download PNG</button>
+              <button type="button" id="sticker-svg" class="btn btn-ghost px-4 py-2.5 text-sm">Download SVG</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- What's next -->
+      <section class="mt-12 grid sm:grid-cols-2 gap-3 rise" style="--d:4" aria-label="What's next">
+        <a href="/exercises" class="panel lift p-5 flex gap-4 items-start group">
+          <img src="/pixel/rocket.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
+          <span class="min-w-0">
+            <span class="block font-display text-lg">Want extra credit?</span>
+            <span class="block mt-1 text-sm text-[var(--text-muted)]">Open-ended projects to put your setup to work. Optional, in any order.</span>
+            <span class="block mt-3 text-sm theme-link">Try open-ended exercises &rarr;</span>
+          </span>
+        </a>
+        <a href="/feedback?page=/trophy" class="panel lift p-5 flex gap-4 items-start group">
+          <img src="/pixel/m-lightbulb.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
+          <span class="min-w-0">
+            <span class="block font-display text-lg">Share how the course went</span>
+            <span class="block mt-1 text-sm text-[var(--text-muted)]">What helped, what didn't. One minute of your time shapes the next lessons.</span>
+            <span class="block mt-3 text-sm theme-link">Send feedback &rarr;</span>
+          </span>
+        </a>
+      </section>
+    </div>
+  </section>
+
+  <style>
+    /* Visitor or student, decided before first paint (school.js adds
+       .is-enrolled), so neither flashes. */
+    #trophy-enrolled {
+      display: none;
+    }
+    :global(.is-enrolled) #trophy-enrolled {
+      display: block;
+    }
+    :global(.is-enrolled) #trophy-visitor {
+      display: none;
+    }
+  </style>
+
+  <script>
+    // Bundled (not inline) so the artwork comes from the tested code in
+    // src/lib/trophy.ts.
+    import { PATH_LABELS, PATH_SURFACE, type PathId } from "../lib/paths";
+    import { SURFACE_LABELS, SURFACES, type Surface } from "../lib/tracks";
+    import {
+      CERTIFICATE_SIZE,
+      type CertificateTheme,
+      certificateDate,
+      certificateSvg,
+      estimateWidth,
+      type Measure,
+      pathCompletedAt,
+      pickSurfaces,
+      STICKER_SIZE,
+      stickerSvg,
+      SYSTEM_FONT_STACKS,
+    } from "../lib/trophy";
+
+    // biome-ignore lint/suspicious/noExplicitAny: window.school is plain JS (public/school.js)
+    const school = (window as unknown as { school: any }).school;
+    const $ = (id: string) => document.getElementById(id) as HTMLElement;
+    const img = (id: string) => $(id) as unknown as HTMLImageElement;
+
+    // Measure text the way the SVG image draws it: an image can't use the
+    // page's web fonts, so measure with the system part of each stack.
+    const ctx = document.createElement("canvas").getContext("2d");
+    const measure: Measure = (text, font) => {
+      if (!ctx) return estimateWidth(text, font);
+      ctx.font = `${font.weight} ${font.size}px ${SYSTEM_FONT_STACKS[font.family]}`;
+      return ctx.measureText(text).width + (font.tracking ?? 0) * font.size * Array.from(text).length;
+    };
+
+    const asDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+    function save(blob: Blob, filename: string) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // Draw the SVG on a canvas at its own size and read it back as a PNG.
+    function toPng(svg: string, width: number, height: number): Promise<Blob> {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const c = canvas.getContext("2d");
+          if (!c) return reject(new Error("No 2D canvas"));
+          c.drawImage(image, 0, 0, width, height);
+          canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("PNG export failed"))), "image/png");
+        };
+        image.onerror = () => reject(new Error("SVG didn't load"));
+        image.src = asDataUrl(svg);
+      });
+    }
+
+    // ---- What goes on the artwork ----
+    interface Details {
+      id: string;
+      path: PathId;
+      pathLabel: string;
+      lessonCount: number;
+      surfaces: string[];
+      date: string;
+    }
+
+    function details(path: PathId, total: number): Details {
+      const progress = school.getCachedProgress() || {};
+      const slugs: string[] = school.pathCourse(path).map((l: { slug: string }) => l.slug);
+      const pathSurface = PATH_SURFACE[path];
+      // Surfaces the tutor saw, else the ones picked at enrollment, else the path's.
+      const surfaces = pickSurfaces(
+        [school.getSurfacesUsed(), progress.profile?.surfaces, pathSurface ? [pathSurface] : null],
+        SURFACES,
+      ).map((s) => SURFACE_LABELS[s as Surface]);
+      return {
+        id: school.getStudentId(),
+        path,
+        pathLabel: PATH_LABELS[path],
+        lessonCount: total,
+        surfaces,
+        date: certificateDate(pathCompletedAt(progress.completedLessons, slugs)),
+      };
+    }
+
+    // ---- Certificate controls ----
+    const nameInput = $("cert-name") as unknown as HTMLInputElement;
+    let edition: CertificateTheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+    const editions = Array.from(document.querySelectorAll<HTMLElement>("[data-edition]"));
+    const checkEdition = () => {
+      for (const b of editions) b.setAttribute("aria-checked", b.dataset.edition === edition ? "true" : "false");
+    };
+    checkEdition();
+    school.rovingGroup(editions, "aria-checked", (el: HTMLElement) => {
+      edition = el.dataset.edition === "dark" ? "dark" : "light";
+      checkEdition();
+      render();
+    });
+    let frame = 0;
+    nameInput.addEventListener("input", () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(render);
+    });
+
+    // ---- Artwork, redrawn only when it changes ----
+    const drawn: Record<string, string> = {};
+    function show(id: string, svg: string, alt: string) {
+      if (drawn[id] === svg) return;
+      drawn[id] = svg;
+      const el = img(id);
+      el.src = asDataUrl(svg);
+      el.alt = alt;
+    }
+
+    function drawUnlocked(d: Details) {
+      const name = nameInput.value.trim() || d.id;
+      show(
+        "cert-preview",
+        certificateSvg({ ...d, name, studentId: d.id, theme: edition, host: window.location.host }, measure),
+        `Your certificate: ${name}, ${d.pathLabel}, ${d.lessonCount} lessons, completed ${d.date}.`,
+      );
+      show(
+        "sticker-preview",
+        stickerSvg({ pathLabel: d.pathLabel }, measure),
+        `Your pixel sticker: Vibe School, 0 to 60, ${d.pathLabel}.`,
+      );
+    }
+
+    async function download(button: HTMLButtonElement, kind: "cert" | "sticker", format: "png" | "svg") {
+      const svg = drawn[kind === "cert" ? "cert-preview" : "sticker-preview"];
+      if (!svg) return;
+      const id = school.getStudentId();
+      const what = kind === "cert" ? "Certificate" : "Sticker";
+      const filename = kind === "cert" ? `vibe-school-certificate-${id}` : `vibe-school-sticker-${school.getPath()}`;
+      if (format === "svg") {
+        save(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), `${filename}.svg`);
+        school.toast(`${what} saved as SVG.`);
+        return;
+      }
+      const size = kind === "cert" ? CERTIFICATE_SIZE : STICKER_SIZE;
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = "Saving...";
+      try {
+        save(await toPng(svg, size.width, size.height), `${filename}.png`);
+        school.toast(`${what} saved as PNG.`);
+      } catch (e) {
+        console.error(e);
+        school.toast("Couldn't make the PNG here. Try the SVG instead.");
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    }
+    for (const [id, kind, format] of [
+      ["cert-png", "cert", "png"],
+      ["cert-svg", "cert", "svg"],
+      ["sticker-png", "sticker", "png"],
+      ["sticker-svg", "sticker", "svg"],
+    ] as const) {
+      const button = $(id) as unknown as HTMLButtonElement;
+      button.addEventListener("click", () => download(button, kind, format));
+    }
+
+    // One burst per student and path, the first time the trophy shows.
+    function celebrateOnce(path: PathId) {
+      const key = `${school.getStudentId()}:${path}`;
+      let seen: string[] = [];
+      try {
+        seen = JSON.parse(school.read("school:trophy-seen") || "[]");
+      } catch {
+        seen = [];
+      }
+      if (seen.includes(key)) return;
+      school.write("school:trophy-seen", JSON.stringify([...seen, key]));
+      setTimeout(() => school.celebrate($("trophy-hero")), 400);
+    }
+
+    // ---- Locked or unlocked, from progress ----
+    function render() {
+      if (!school.getStudentId()) return;
+      const path: PathId = school.getPath();
+      const prog = school.pathProgress(path);
+      const unlocked = prog.total > 0 && prog.pct >= 100;
+      $("trophy-locked").hidden = unlocked;
+      $("trophy-unlocked").hidden = !unlocked;
+      const d = details(path, prog.total);
+
+      if (unlocked) {
+        $("done-path").textContent = d.pathLabel;
+        $("done-count").textContent = `${prog.done} of ${prog.total} lessons`;
+        nameInput.placeholder = d.id;
+        drawUnlocked(d);
+        celebrateOnce(path);
+        return;
+      }
+
+      $("locked-count").textContent = `${prog.done} of ${prog.total}`;
+      $("locked-path").textContent = d.pathLabel;
+      $("locked-pct").textContent = `${prog.pct}%`;
+      $("locked-fill").style.width = `${prog.pct}%`;
+      const bar = $("locked-bar");
+      bar.setAttribute("aria-valuenow", String(prog.pct));
+      bar.setAttribute("aria-valuetext", `${prog.done} of ${prog.total} lessons done`);
+      const next = prog.next;
+      const cta = $("locked-next") as unknown as HTMLAnchorElement;
+      cta.href = next ? `/lessons/${next.slug}` : "/";
+      $("locked-next-label").textContent = next
+        ? `${school.isLessonVisited(next.slug) ? "Continue" : "Next"}: ${next.title}`
+        : "Back to your course";
+      // A faded preview of what's coming, in the site's current theme.
+      show(
+        "locked-preview",
+        certificateSvg(
+          {
+            ...d,
+            name: d.id,
+            studentId: d.id,
+            date: certificateDate(null),
+            theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
+            host: window.location.host,
+          },
+          measure,
+        ),
+        "",
+      );
+    }
+
+    if (school.getStudentId()) {
+      render();
+      school.ready.then(render);
+      school.onProgress(render);
+    }
+  </script>
+</Base>
