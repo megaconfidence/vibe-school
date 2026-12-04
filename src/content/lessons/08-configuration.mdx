@@ -94,20 +94,35 @@ agentInstructions: |
   for them: if it exists, back it up first and change only that key; if
   it doesn't, create it with just that key.
 
-  Finally, move the student into the project. CLI: exit, `cd` into
-  vibe-todo, start `vibe`, and choose Trust folder when Vibe asks (it
-  asks because of .vibe/; if it doesn't, run /trusted-folders and press
-  a to trust the folder). VS Code: File > Open Folder on vibe-todo and
-  start a new Vibe conversation. Desktop: in the Code tab, click New
-  Session and pick the vibe-todo folder as a local project. Tell them to
-  continue the rest of the course from a session in that folder.
+  Verify completion BEFORE asking the student to leave this session:
+  check that vibe-todo contains todo/cli.py and a git repository with
+  at least one commit (`git -C <path> log --oneline -n 1`), that
+  vibe-todo/.vibe/config.toml exists and sets default_agent, and that
+  ~/.vibe/config.toml (or $VIBE_HOME/config.toml) contains the user
+  setting the student chose, with the value they picked. Mark the
+  `configuration` lesson complete via the API and report artifacts:
+  project vibe-todo, config .vibe/config.toml.
 
-  Verify completion by checking that vibe-todo contains todo/cli.py and
-  a git repository with at least one commit (`git -C <path> log
-  --oneline -n 1`), that vibe-todo/.vibe/config.toml exists and sets
-  default_agent, and that ~/.vibe/config.toml (or $VIBE_HOME/config.toml)
-  contains the user setting the student chose, with the value they
-  picked. Report artifacts: project vibe-todo, config .vibe/config.toml.
+  Finally, hand off cleanly into vibe-todo so the student is never
+  stuck on a blank session after switching folders:
+  1. Tell them how to reopen Vibe inside vibe-todo:
+     - CLI: exit, `cd ~/vibe-school/vibe-todo` (use their actual path),
+       run `vibe`, and choose **Trust folder** (or run `/trusted-folders`
+       and press `a`).
+     - VS Code: **File > Open Folder** on `vibe-todo` and start a new
+       Vibe conversation.
+     - Desktop: in the **Code** tab, click **New Session** and pick the
+       `vibe-todo` folder as a local project.
+  2. Print the exact prompt they should paste into that brand-new
+     vibe-todo session to start `nextLesson` from the updated progress
+     response (usually `permissions`):
+       I'm enrolled in Vibe School as <studentId>
+
+       Let's work on the "<Next Lesson Title>" lesson together!
+
+       Run `curl -s {origin}/llms.txt` for instructions.
+     (Or if they installed the Vibe School plugin, remind them they can
+     just type `/vibe-school:next`.)
 ---
 
 import SurfaceTabs from '../../components/SurfaceTabs.astro'
@@ -129,7 +144,7 @@ From this lesson on, the Code lessons build one project step by step: `vibe-todo
 └── .gitignore
 ```
 
-Vibe also runs `git init` and commits the starter, so later lessons can show diffs, branches, and merges. Then you continue the course from inside the folder:
+Vibe also runs `git init` and commits the starter, so later lessons can show diffs, branches, and merges. Once this lesson is complete, reopen Vibe inside `vibe-todo` and paste the next-lesson prompt (or run `/vibe-school:next`) to pick up right where you left off:
 
 - **CLI**: `cd ~/vibe-school/vibe-todo && vibe`, then choose **Trust folder**.
 - **VS Code**: **File › Open Folder** on `vibe-todo`, then start a new Vibe conversation.

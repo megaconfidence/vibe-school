@@ -10,6 +10,7 @@
 
 import { getCollection, render } from "astro:content";
 import AgentPrompt from "../../components/AgentPrompt.astro";
+import PixelM from "../../components/PixelM.astro";
 import Base from "../../layouts/Base.astro";
 import { SURFACE_ICONS, SURFACE_LABELS, TRACK_LABELS } from "../../lib/tracks";
 
@@ -36,6 +37,11 @@ const prev = i > 0 ? allLessons[i - 1] : null;
 // on the page itself.
 const hasChecklist = d.checklist.length > 0;
 const selfPaced = d.selfPaced;
+
+// Configuration creates vibe-todo, then the tutor asks the learner to reopen
+// Vibe there. A card shows how, with the prompt for their next lesson.
+const hasHandoff = d.slug === "configuration";
+const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
 ---
 
 <Base title={d.title} description={d.description} rail={d.track} ogType="article">
@@ -86,8 +92,16 @@ const selfPaced = d.selfPaced;
     </section>
   )}
 
-  <div id="lesson-enroll-nudge" class="hidden mb-8 panel px-4 py-3 text-sm text-[var(--text-muted)]">
-    <a href="/#start" class="theme-link font-medium">Get a Vibe Pass</a> to get your prompt for Vibe and track your progress. It's free and takes one click.
+  <!-- Visitors: what a Vibe Pass is, and where to get one -->
+  <div id="lesson-enroll-nudge" class="hidden mb-8">
+    <div class="panel p-5 sm:flex items-center gap-5">
+      <PixelM class="hidden sm:block w-12 h-auto shrink-0" />
+      <div class="min-w-0 flex-1 text-sm">
+        <p>A <strong class="font-medium">Vibe Pass</strong> is a free, anonymous student ID that connects Vibe on your machine to your progress here.</p>
+        <p class="mt-1 text-[var(--text-muted)]">{selfPaced ? "Get yours, then install Vibe below." : "Get yours to see this lesson's prompt for Vibe and track your progress."}</p>
+      </div>
+      <a href="/start" class="mt-4 sm:mt-0 btn btn-primary px-5 py-2.5 text-sm shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
   </div>
 
   <div class="rise" style="--d:3">
@@ -123,6 +137,45 @@ const selfPaced = d.selfPaced;
   <div id="tutor-card" class:list={["mb-6", (hasChecklist || selfPaced) && "hidden"]}>
     <AgentPrompt title={d.title} slug={d.slug} kind="lesson" order={d.order} surfaces={d.surfaces} />
   </div>
+
+  <!-- Configuration: the way back in, once Vibe has moved to vibe-todo -->
+  {hasHandoff && (
+    <details id="vibe-todo-handoff" class="handoff panel overflow-hidden hidden mb-6 scroll-mt-20 scroll-mb-6 group">
+      <summary class="cursor-pointer list-none flex items-center gap-3 px-4 py-3 focus-visible:-outline-offset-2">
+        <img src="/pixel/walking-orange.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
+        <span class="min-w-0 flex-1">
+          <span class="block font-display text-lg leading-snug">Moved to <code class="font-mono text-[0.9em]">vibe-todo</code>? Continue in your new session</span>
+          <span id="handoff-sub" class="block text-sm text-[var(--text-muted)]">For after this lesson. Vibe tells you when to switch.</span>
+        </span>
+        <span class="label group-open:hidden">Show</span><span class="label hidden group-open:inline">Hide</span>
+      </summary>
+      <div id="handoff-body" class="border-t hairline">
+        <div class="px-4 pt-3">
+          <div class="flex flex-wrap items-center justify-between gap-x-4">
+            <p class="label">1 · Open Vibe in your project</p>
+            <div class="flex -mr-3" role="tablist" aria-label="Where you use Vibe">
+              {handoffSurfaces.map((s) => (
+                <button type="button" role="tab" id={`handoff-tab-${s}`} aria-controls="handoff-step" aria-selected="false" class="launch-tab cursor-pointer" data-handoff-surface={s}>{SURFACE_LABELS[s]}</button>
+              ))}
+            </div>
+          </div>
+          <div id="handoff-step" role="tabpanel" class="mt-1 text-sm">
+            <p data-handoff-step="cli">In a terminal, run <code class="font-mono">cd ~/vibe-school/vibe-todo &amp;&amp; vibe</code> (or wherever you put it), then choose <strong class="font-medium">Trust folder</strong>.</p>
+            <p data-handoff-step="vscode" hidden><strong class="font-medium">File › Open Folder</strong> on <code class="font-mono">vibe-todo</code>, then start a new Vibe conversation.</p>
+            <p data-handoff-step="desktop" hidden>In the <strong class="font-medium">Code</strong> tab, click <strong class="font-medium">New Session</strong> and pick the <code class="font-mono">vibe-todo</code> folder as a local project.</p>
+          </div>
+        </div>
+        <div class="px-4 pt-5 pb-4">
+          <p class="label">2 · Paste this to start <span id="handoff-next">your next lesson</span></p>
+          <div class="relative mt-2 rounded border hairline sunk">
+            <pre id="handoff-prompt" class="font-mono px-4 pr-24 py-3 text-sm whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+            <button type="button" id="handoff-copy" class="btn btn-primary absolute top-2.5 right-2.5 px-3 py-1.5 text-xs">Copy</button>
+          </div>
+        </div>
+        <p class="border-t hairline sunk px-4 py-2.5 text-sm text-[var(--text-muted)]">Using the <a href="/plugin" class="theme-link">Vibe School plugin</a>? Type <code class="font-mono text-[var(--text)]">/vibe-school:next</code> instead.</p>
+      </div>
+    </details>
+  )}
   </div>
 
   <!-- Full notes: available, not in the way -->
@@ -276,24 +329,117 @@ const selfPaced = d.selfPaced;
         });
       }
 
+      // ---- Configuration: continue in vibe-todo ----
+      // Folded until the lesson is done, then open: how to reopen Vibe in
+      // vibe-todo on the learner's surface, and the next lesson's prompt.
+      var handoff = $("vibe-todo-handoff");
+      var handoffDone = null;
+      var handoffText = "";
+      function renderHandoff() {
+        if (!handoff) return;
+        var nxt = school.nextOnPath(lessonSlug);
+        handoff.classList.toggle("hidden", !nxt);
+        if (!nxt) return;
+        var id = school.getStudentId();
+        // The same prompt as the "Start in Vibe" card (AgentPrompt.astro).
+        var text =
+          "I'm enrolled in Vibe School as " + id + "\n\n" +
+          "Let's work on the \"" + nxt.title + "\" lesson together!" +
+          "\n\nRun `curl -s " + window.location.origin + "/llms.txt` for instructions.";
+        // Only on change, so polling doesn't clear a text selection.
+        if (text !== handoffText) {
+          handoffText = text;
+          $("handoff-next").textContent = nxt.title;
+          var pre = $("handoff-prompt");
+          pre.textContent = "";
+          // The student ID stays on one line, as on the start card.
+          text.split(id).forEach(function (part, n, parts) {
+            pre.appendChild(document.createTextNode(part));
+            if (n < parts.length - 1) {
+              var sid = document.createElement("span");
+              sid.className = "whitespace-nowrap";
+              sid.textContent = id;
+              pre.appendChild(sid);
+            }
+          });
+        }
+        var done = school.isLessonComplete(lessonSlug);
+        var sub = done
+          ? "Open Vibe in vibe-todo, then paste the prompt for " + nxt.title + "."
+          : "For after this lesson. Vibe tells you when to switch.";
+        if ($("handoff-sub").textContent !== sub) $("handoff-sub").textContent = sub;
+        handoff.classList.toggle("is-ready", done);
+        if (done && handoffDone !== true) {
+          handoff.open = true;
+          // Done while the page is open: the steps slide in.
+          if (handoffDone === false) $("handoff-body").classList.add("banner-in");
+        }
+        handoffDone = done;
+      }
+      if (handoff) {
+        var tabs = Array.prototype.slice.call(handoff.querySelectorAll("[data-handoff-surface]"));
+        var tabSurfaces = tabs.map(function (t) { return t.getAttribute("data-handoff-surface"); });
+        var syncTabs = function () {};
+        function showSurface(s) {
+          if (tabSurfaces.indexOf(s) === -1) return;
+          tabs.forEach(function (t) {
+            t.setAttribute("aria-selected", t.getAttribute("data-handoff-surface") === s ? "true" : "false");
+          });
+          handoff.querySelectorAll("[data-handoff-step]").forEach(function (p) {
+            p.hidden = p.getAttribute("data-handoff-step") !== s;
+          });
+          $("handoff-step").setAttribute("aria-labelledby", "handoff-tab-" + s);
+          syncTabs();
+        }
+        // A tab sets the surface for the whole page; the start card and the
+        // tabs in the notes follow "school:surface" too.
+        syncTabs = school.rovingGroup(tabs, "aria-selected", function (t) {
+          school.setSurface(t.getAttribute("data-handoff-surface"));
+        });
+        document.addEventListener("school:surface", function (e) { showSurface(e.detail.surface); });
+        var savedSurface = school.getSurface();
+        showSurface(tabSurfaces.indexOf(savedSurface) !== -1 ? savedSurface : tabSurfaces[0]);
+
+        var handoffCopy = $("handoff-copy");
+        handoffCopy.addEventListener("click", function () {
+          school.copy(handoffText).then(function () {
+            handoffCopy.textContent = "Copied";
+            school.toast("Copied. Paste it into your new vibe-todo session.");
+            setTimeout(function () { handoffCopy.textContent = "Copy"; }, 1600);
+          }, function () {
+            school.toast("Couldn't copy. Select the text and copy it.");
+          });
+        });
+      }
+      renderHandoff();
+
       // Cache first for a fast paint, then the server is the baseline. Only
       // a change from not done to done while this page is open (the tutor
-      // finishing it) moves on to the next lesson on the path.
+      // finishing it) moves on to the next lesson on the path. Not after
+      // Configuration: the learner continues in a new session in vibe-todo,
+      // so the page stays and brings the handoff card into view.
       renderComplete();
       var baseline = null;
       school.ready.then(function () {
         baseline = school.isLessonComplete(lessonSlug);
         renderNav();
         renderComplete();
+        renderHandoff();
       });
       school.onProgress(function () {
         renderNav();
         renderComplete();
+        renderHandoff();
         if (baseline === false && school.isLessonComplete(lessonSlug)) {
           baseline = true;
-          var nxt = school.nextOnPath(lessonSlug);
           // Celebrate, then give the learner a moment to see the banner.
           school.celebrate(banner);
+          if (handoff && !handoff.classList.contains("hidden")) {
+            // Once the card has opened (--dur-2), so all of it fits in view.
+            setTimeout(function () { handoff.scrollIntoView({ block: "nearest" }); }, 260);
+            return;
+          }
+          var nxt = school.nextOnPath(lessonSlug);
           setTimeout(function () { window.location.href = nxt ? "/lessons/" + nxt.slug : "/"; }, 1600);
         }
       });
