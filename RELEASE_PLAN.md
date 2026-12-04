@@ -27,17 +27,17 @@ Pure content and reference-project fixes with zero schema or UX risk.
 
 Fixes every major learner drop-off point from landing → install → `vibe-todo` → lesson progression. *(UI changes via `claude-opus-5-5` max thinking subagent.)*
 
-- [ ] **#1 — Declutter landing page & separate start flow (`src/pages/index.astro`, new start step/route)**
-  Trim dense copy on the landing page. Move "Where will you use Vibe first?" and role selection onto a dedicated screen/step after the learner clicks **Start the course**.
-- [ ] **#5 — Clarify post-install next step & Vibe Pass (`src/content/lessons/01-installation.mdx`)**
-  Rewrite "Next: enroll and meet your tutor" so it clearly explains what a Vibe Pass is, how to get one, and gives one unambiguous CTA/next step (enrolling if not yet enrolled, or jumping straight to Lesson 2 Interview if already enrolled).
-- [ ] **#6 — Focus and trim `lessons/installation/` (`src/content/lessons/01-installation.mdx`)**
+- [x] **#1 — Declutter landing page & separate start flow (`src/pages/index.astro`, `src/pages/start.astro`)**
+  Trim dense copy on the landing page. Move "Where will you use Vibe first?" and role selection onto a dedicated `/start` screen after the learner clicks **Start the course**.
+- [x] **#5 — Clarify post-install next step & Vibe Pass (`src/content/lessons/01-installation.mdx`, `src/pages/lessons/[slug].astro`)**
+  Rewrite "Next: enroll and meet your tutor" so it clearly explains what a Vibe Pass is, how to get one, and gives one unambiguous CTA/next step (enrolling on `/start` if not yet enrolled, or jumping straight to Lesson 2 Interview if already enrolled).
+- [x] **#6 — Focus and trim `lessons/installation/` (`src/content/lessons/01-installation.mdx`)**
   Reduce wall-of-text density so learners get through install and into their first Vibe session quickly without dropping off.
-- [ ] **#10 — Bridge `lessons/configuration/` → `vibe-todo` handoff (`src/content/lessons/08-configuration.mdx`, `src/pages/lessons/[slug].astro`)**
+- [x] **#10 — Bridge `lessons/configuration/` → `vibe-todo` handoff (`src/content/lessons/08-configuration.mdx`, `src/pages/lessons/[slug].astro`)**
   Give learners a clear, copyable next step / resume prompt (or plugin command) to paste right after reopening Vibe inside `vibe-todo`, so they never land in a blank session wondering what to do next.
-- [ ] **#12 — Sync active learning path across UI and Agent API (`src/lib/paths.ts`, `src/pages/api/lessons/*`, `src/pages/api/progress/*`, `src/pages/api/profile/*`, `src/pages/llms.txt.ts`, `src/pages/api/openapi.json.ts`, `src/layouts/Base.astro`, `public/school.js`)**
-  - Persist and expose the learner's active `path` (plus `inPath` / `nextLesson`) in the API so the tutor agent stays on the exact same learning path as the site and stops suggesting skipped lessons.
-  - Fix confusing global number jumps in the sidebar (e.g., Agents → 17 Hooks → 19 Automation) by renumbering lessons per path (or clearly separating/labeling optional off-path lessons, and reviewing whether `mcp` and `plugins` belong on the `cli` path).
+- [x] **#12 — Sync active learning path across UI and Agent API (`src/lib/paths.ts`, `src/pages/api/lessons/*`, `src/pages/api/progress/*`, `src/pages/api/profile/*`, `src/pages/llms.txt.ts`, `src/pages/api/openapi.json.ts`, `src/layouts/Base.astro`, `public/school.js`, `plugin/vibe-school/skills/next/SKILL.md`)**
+  - Persist and expose the learner's active `path` (`activePath`, `pathLessons`, `nextLesson`, `inPath`, `pathOrder`) in the API so the tutor agent stays on the exact same learning path as the site and stops suggesting skipped lessons.
+  - Added `mcp` and `plugins` to the `cli` path and renumbered lessons sequentially per path in the sidebar rail (with an `Extra` label for off-path lessons).
 
 ---
 

@@ -4,6 +4,19 @@ All notable changes to Vibe School are documented here and mirrored in [GitHub R
 
 ## [Unreleased]
 
+### Release 2 — Onboarding, drop-off & path-sync overhaul
+
+- **Landing page & onboarding (`/`, `/start`)**:
+  - Decluttered the landing page hero and moved the surface + role picker onto a dedicated `/start` onboarding screen with a clear Vibe Pass explanation (#1).
+- **Installation (`lessons/installation`)**:
+  - Trimmed and focused the lesson copy, folded CLI troubleshooting, clarified what a Vibe Pass is, and added a direct **Get your Vibe Pass** CTA for visitors (#5, #6).
+- **Configuration handoff (`lessons/configuration`)**:
+  - Added a dedicated `vibe-todo` handoff panel with surface-aware reopen steps and a copyable prompt for the next lesson, plus updated tutor instructions to mark completion and hand off before switching folders (#10).
+- **Path sync across UI, API, and tutor (`/api/progress`, `/api/lessons`, `/api/profile`, `/llms.txt`, plugin)**:
+  - Persisted `profile.path` and exposed `activePath`, `pathLessons`, `nextLesson`, `inPath`, and `pathOrder` via the API and OpenAPI schema so the tutor stays on the learner's active path (#12).
+  - Added `mcp` and `plugins` to the `cli` (Terminal developer) path and renumbered the lesson sidebar rail sequentially per active path (labeling off-path views as `Extra`) (#12).
+  - Rebuilt `public/plugin/vibe-school.zip`.
+
 ### Release 1 — Broken-lesson & accuracy hotfixes
 
 - **Installation (`lessons/installation`)**:
