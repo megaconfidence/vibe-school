@@ -18,14 +18,23 @@ import Base from "../layouts/Base.astro";
     <p class="text-[var(--text-muted)] mt-2">Help improve the course for the next student.</p>
   </header>
 
+  <div class="mb-10 panel p-5 sm:p-6 sm:flex items-center gap-5 rise" style="--d:2">
+    <img src="/pixel/m-lightbulb.svg" alt="" class="pixel hidden sm:block w-10 h-10 shrink-0" width="40" height="40" />
+    <div class="min-w-0 flex-1">
+      <h2 class="font-display text-xl tracking-tight">The fastest way to help</h2>
+      <p class="mt-1 text-sm text-[var(--text-muted)]">Hit a confusing step, a broken command or something out of date? Send it straight to the maintainers with the feedback form. No account needed.</p>
+    </div>
+    <a href="/feedback" class="mt-4 sm:mt-0 btn btn-primary px-5 py-2.5 text-sm shrink-0">Send feedback <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  </div>
+
   <article class="prose dark:prose-invert max-w-none">
     <p>
-      Every moment you get stuck is useful: it shows where a lesson is unclear, out of date, or missing something. Post it in the <a href="https://discord.com/invite/mistralai" target="_blank" rel="noopener noreferrer">Mistral community on Discord</a>: what happened, which lesson, which surface (CLI, VS Code, Desktop, Code Web or Work), and your Vibe version (<code>vibe --version</code>).
+      Every moment you get stuck is useful: it shows where a lesson is unclear, out of date, or missing something. Tell us through the <a href="/feedback">feedback form</a>, or post it in the <a href="https://discord.com/invite/mistralai" target="_blank" rel="noopener noreferrer">Mistral community on Discord</a>: what happened, which lesson, which surface (CLI, VS Code, Desktop, Code Web or Work), and your Vibe version (<code>vibe --version</code>).
     </p>
 
     <h2 id="let-vibe-help"><a href="#let-vibe-help" class="heading-anchor">Let Vibe write it up</a></h2>
     <p>
-      If something comes up during a lesson, say "Let's write this up for the Vibe School maintainers." Vibe already has the details from your conversation and can draft a clear report for you to post.
+      If something comes up during a lesson, say "Let's write this up for the Vibe School maintainers." Vibe already has the details from your conversation and can draft a clear report for you to send through the <a href="/feedback">feedback form</a> or post on Discord.
     </p>
 
     <h2 id="change-the-course"><a href="#change-the-course" class="heading-anchor">Change the course yourself</a></h2>

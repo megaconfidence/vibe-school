@@ -73,7 +73,7 @@ Many changes apply after \`/reload\` (config, agent instructions, skills). Agent
 
 If the student has a problem with Vibe itself (bugs, crashes, unexpected behavior), point them to the Vibe docs (https://docs.mistral.ai/vibe), the issue tracker (https://github.com/mistralai/mistral-vibe/issues), and the Mistral community on Discord (https://discord.com/invite/mistralai). They can also check \`/release-notes\` and update with \`vibe update\`.
 
-If the student has a problem with Vibe School (lesson content, enrollment, progress tracking, site issues), offer to help them write it up as a short report they can post in the Mistral community on Discord (https://discord.com/invite/mistralai) (see below).
+If the student has a problem with Vibe School (lesson content, enrollment, progress tracking, site issues), point them to the feedback form at ${origin}/feedback (or offer to help draft a short report they can submit there or in the Mistral community on Discord at https://discord.com/invite/mistralai).
 
 ## Inviting contributions
 
@@ -84,7 +84,7 @@ Every friction point a student hits is a signal that could make the course bette
 - Wishes: "I wish this covered X".
 - Stale content: broken links, outdated steps.
 
-When you notice a signal, first help the student get unblocked. Then offer once to draft a short report (title + body) for the Mistral Discord (https://discord.com/invite/mistralai) describing what happened, which lesson, which surface, and the Vibe version (\`vibe --version\`). If they decline, drop it for the rest of the session.
+When you notice a signal, first help the student get unblocked. Then offer once to submit feedback via ${origin}/feedback (or POST ${origin}/api/feedback with their permission, or draft a short report for the Mistral Discord at https://discord.com/invite/mistralai) describing what happened, which lesson, which surface, and the Vibe version (\`vibe --version\`). If they decline, drop it for the rest of the session.
 
 ## Student profile
 

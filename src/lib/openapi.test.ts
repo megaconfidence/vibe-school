@@ -81,6 +81,7 @@ describe("GET /api/openapi.json", () => {
     const { body } = await fetchSpec();
     const fileForPath: Record<string, string> = {
       "/api/enroll": "enroll.ts",
+      "/api/feedback": "feedback.ts",
       "/api/lessons": "lessons/index.ts",
       "/api/lessons/{slug}": "lessons/[slug].ts",
       "/api/exercises": "exercises/index.ts",

@@ -8,6 +8,11 @@ import {
   MAX_ARTIFACT_NAME,
   MAX_ARTIFACTS_PER_CALL,
 } from "../../lib/artifacts";
+import {
+  FEEDBACK_KINDS,
+  MAX_FEEDBACK_LENGTH,
+  MIN_FEEDBACK_LENGTH,
+} from "../../lib/feedback";
 import { PATH_IDS } from "../../lib/paths";
 import { SURFACES, TRACKS } from "../../lib/tracks";
 
@@ -530,6 +535,46 @@ export const GET: APIRoute = (context) => {
           },
         },
       },
+      "/api/feedback": {
+        post: {
+          summary: "Submit course feedback",
+          description:
+            "Accepts public learner feedback about Vibe School (bugs, unclear steps, outdated instructions, ideas, or praise) and stores it in D1.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/FeedbackInput" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Feedback recorded",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      id: { type: "string" },
+                      createdAt: { type: "string", format: "date-time" },
+                    },
+                    required: ["id", "createdAt"],
+                  },
+                },
+              },
+            },
+            "400": {
+              description: "Invalid feedback payload",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
     },
     components: {
       schemas: {
@@ -904,6 +949,58 @@ export const GET: APIRoute = (context) => {
             "createdAt",
             "updatedAt",
           ],
+        },
+        FeedbackInput: {
+          type: "object",
+          properties: {
+            kind: {
+              type: "string",
+              enum: [...FEEDBACK_KINDS],
+              description: "Category of feedback.",
+              example: "outdated",
+            },
+            message: {
+              type: "string",
+              minLength: MIN_FEEDBACK_LENGTH,
+              maxLength: MAX_FEEDBACK_LENGTH,
+              description: "The learner's feedback text.",
+            },
+            page: {
+              type: "string",
+              maxLength: 200,
+              description: "Optional page path where the feedback originated.",
+              example: "/lessons/installation",
+            },
+            lessonSlug: {
+              type: "string",
+              maxLength: 64,
+              description: "Optional lesson slug.",
+              example: "installation",
+            },
+            surface: {
+              type: "string",
+              enum: [...SURFACES],
+              description: "Optional Vibe surface the learner was using.",
+            },
+            studentId: {
+              type: "string",
+              description: "Optional Vibe Pass student ID.",
+              example: "steady-mistral-4821",
+            },
+            rating: {
+              type: "integer",
+              minimum: 1,
+              maximum: 5,
+              description: "Optional 1-5 rating.",
+            },
+            contact: {
+              type: "string",
+              maxLength: 160,
+              description:
+                "Optional email or handle if the learner wants a reply.",
+            },
+          },
+          required: ["kind", "message"],
         },
         Error: {
           type: "object",

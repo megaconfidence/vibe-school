@@ -21,6 +21,20 @@
       "id": "19f0ae37faa747b19940820f9a20fdca"
     }
   ],
+  // D1 database for learner feedback (Release 3) and analytics / account
+  // linking (Release 4). One-time production setup:
+  //   npx wrangler d1 create vibe-school-db
+  //   (paste the returned database_id below)
+  //   npx wrangler d1 migrations apply vibe-school-db --remote
+  // Optional Notion forwarding secrets (set via `npx wrangler secret put`):
+  //   NOTION_TOKEN, NOTION_DATABASE_ID
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vibe-school-db",
+      "migrations_dir": "migrations"
+    }
+  ],
   // Workers Logs and Traces, viewable in the Cloudflare dashboard. Traces are
   // sampled at 10% to keep volume low; logs keep every request.
   "observability": {
