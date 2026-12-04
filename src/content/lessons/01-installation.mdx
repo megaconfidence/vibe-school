@@ -11,7 +11,7 @@ goals:
   - "Install Vibe in the terminal, VS Code, or Vibe Desktop"
   - "Sign in with your Mistral account or an API key"
   - "Trust a folder and send your first prompt"
-minutes: 15
+minutes: 5
 checklist: []
 selfPaced: true
 agentInstructions: |
@@ -139,7 +139,7 @@ Vibe Code needs either your Mistral account or an [API key](/glossary#api-key).
 On first launch, a setup wizard asks how you want to connect:
 
 - **Launch browser**: sign in with your Mistral account and use your Mistral plan. Vibe Code is included, with usage and rate limits based on your plan and pay-as-you-go settings.
-- **Use an API key**: create a key at [Code > Vibe CLI](https://chat.mistral.ai/code/extensions) and paste it when prompted. The same key works in Free mode, with a paid plan, or with pay-as-you-go enabled.
+- **Use an API key**: create a key at [Code > Vibe CLI > Advanced](https://chat.mistral.ai/code/extensions) and paste it when prompted. The same key works in Free mode, with a paid plan, or with pay-as-you-go enabled.
 
 The wizard saves keys in your OS keyring, or in `~/.vibe/.env` if no keyring is available. Rerun it any time with `vibe --setup`. Run `/whoami` in a session to see your account, plan, and credential source.
 
@@ -149,7 +149,7 @@ The wizard saves keys in your OS keyring, or in `~/.vibe/.env` if no keyring is 
 The first time the extension needs credentials, it opens a terminal setup flow:
 
 1. Start setup from the extension when prompted.
-2. In the **Mistral Vibe Setup** terminal, paste your API key from [Code > Vibe CLI](https://chat.mistral.ai/code/extensions).
+2. In the **Mistral Vibe Setup** terminal, paste your API key from [Code > Vibe CLI > Advanced](https://chat.mistral.ai/code/extensions).
 3. Wait for the extension to return to the ready state.
 
 The key is stored in your OS keyring, or in `~/.vibe/.env`. If you already set up the CLI on this machine, the extension reuses it.
