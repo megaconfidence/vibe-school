@@ -9,6 +9,7 @@ import {
   markLessonIncomplete,
   resetProgress,
   updateProfile,
+  withPathSummary,
 } from "./progress";
 
 // Minimal in-memory stand-in for the subset of KVNamespace this module uses.
@@ -261,5 +262,40 @@ describe("completion extras", () => {
       "m1",
     );
     expect(p?.completedLessons[0].model).toBe("m1");
+  });
+});
+
+describe("withPathSummary", () => {
+  it("computes activePath, pathLessons, and nextLesson from profile", async () => {
+    const kv = createFakeKv();
+    await createStudent(kv, "steady-mistral-4821");
+    await updateProfile(kv, "steady-mistral-4821", {
+      role: "developer",
+      surfaces: ["cli"],
+    });
+    await markLessonComplete(kv, "steady-mistral-4821", "installation");
+    const progress = await getProgress(kv, "steady-mistral-4821");
+    expect(progress).not.toBeNull();
+    const all = [
+      "installation",
+      "interview",
+      "surfaces",
+      "cli",
+      "vscode",
+      "mcp",
+      "plugins",
+    ];
+    // biome-ignore lint/style/noNonNullAssertion: asserted above
+    const summary = withPathSummary(progress!, all);
+    expect(summary.activePath).toBe("cli");
+    expect(summary.pathLessons).toEqual([
+      "installation",
+      "interview",
+      "surfaces",
+      "cli",
+      "mcp",
+      "plugins",
+    ]);
+    expect(summary.nextLesson).toBe("interview");
   });
 });

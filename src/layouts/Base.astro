@@ -179,6 +179,7 @@ const isActive = (href: string) =>
               {railLessons.map((l) => {
                 const href = `/lessons/${l.data.slug}`;
                 const active = currentPath === href;
+                // Course order; school.js renumbers it along the student's path.
                 const num = String(l.data.order).padStart(2, "0");
                 return (
                   <li data-rail-slug={l.data.slug} class="rail-item">
@@ -190,7 +191,7 @@ const isActive = (href: string) =>
                         active ? "border-[var(--accent)] text-[var(--text)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--text)]",
                       ]}
                     >
-                      <span class="rail-mark font-label text-[0.65rem] w-5 shrink-0 text-[var(--text-label)]" data-num={num}>{num}</span>
+                      <span class="rail-mark font-label text-[0.65rem] uppercase text-center w-[5ch] shrink-0 text-[var(--text-label)]">{num}</span>
                       <span>{l.data.title}</span>
                     </a>
                   </li>

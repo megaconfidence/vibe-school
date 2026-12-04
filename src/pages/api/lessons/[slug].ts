@@ -6,6 +6,7 @@ import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { buildAgentInstructions } from "../../../lib/agent-instructions";
+import { pathSlugs, resolveStudentPath } from "../../../lib/paths";
 import { getProfile } from "../../../lib/progress";
 import { isValidStudentId } from "../../../lib/student-id";
 
@@ -17,7 +18,9 @@ const CORS_HEADERS = {
 };
 
 export const GET: APIRoute = async ({ params, request }) => {
-  const lessons = await getCollection("lessons");
+  const lessons = (await getCollection("lessons")).sort(
+    (a, b) => a.data.order - b.data.order,
+  );
   const lesson = lessons.find((l) => l.data.slug === params.slug);
 
   if (!lesson) {
@@ -33,11 +36,19 @@ export const GET: APIRoute = async ({ params, request }) => {
       ? await getProfile(env.PROGRESS, studentId)
       : null;
 
+  const allSlugs = lessons.map((l) => l.data.slug);
+  const activePath = profile ? resolveStudentPath(profile) : "all";
+  const activeSlugs = pathSlugs(activePath, allSlugs);
+  const idx = activeSlugs.indexOf(lesson.data.slug);
+  const pathOrder = idx === -1 ? null : idx + 1;
+
   const body = {
     title: lesson.data.title,
     slug: lesson.data.slug,
     description: lesson.data.description,
     order: lesson.data.order,
+    inPath: pathOrder !== null,
+    pathOrder,
     quiz: lesson.data.quiz,
     track: lesson.data.track,
     surfaces: lesson.data.surfaces,

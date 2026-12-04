@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { parseArtifacts, parseSurface } from "../../../lib/artifacts";
@@ -13,6 +14,7 @@ import {
   markLessonComplete,
   markLessonIncomplete,
   resetProgress,
+  withPathSummary,
 } from "../../../lib/progress";
 import {
   completionTarget,
@@ -46,6 +48,13 @@ function badRequest(message: string) {
   });
 }
 
+async function orderedLessonSlugs(): Promise<string[]> {
+  const lessons = await getCollection("lessons");
+  return lessons
+    .sort((a, b) => a.data.order - b.data.order)
+    .map((l) => l.data.slug);
+}
+
 export const OPTIONS: APIRoute = async () => {
   return new Response(null, { status: 204, headers: corsHeaders });
 };
@@ -56,12 +65,15 @@ export const GET: APIRoute = async ({ params }) => {
     return badRequest("Invalid student ID format");
   }
 
-  const progress = await getProgress(env.PROGRESS, studentId);
+  const [progress, slugs] = await Promise.all([
+    getProgress(env.PROGRESS, studentId),
+    orderedLessonSlugs(),
+  ]);
   if (!progress) {
     return notFound("Student not found");
   }
 
-  return new Response(JSON.stringify(progress), {
+  return new Response(JSON.stringify(withPathSummary(progress, slugs)), {
     headers: { "Content-Type": "application/json", ...corsHeaders },
   });
 };
@@ -153,9 +165,12 @@ export const PUT: APIRoute = async ({ params, request }) => {
     return notFound("Student not found");
   }
 
-  return new Response(JSON.stringify(progress), {
-    headers: { "Content-Type": "application/json", ...corsHeaders },
-  });
+  return new Response(
+    JSON.stringify(withPathSummary(progress, await orderedLessonSlugs())),
+    {
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    },
+  );
 };
 
 export const DELETE: APIRoute = async ({ params, request }) => {
@@ -198,7 +213,10 @@ export const DELETE: APIRoute = async ({ params, request }) => {
     return notFound("Student not found");
   }
 
-  return new Response(JSON.stringify(progress), {
-    headers: { "Content-Type": "application/json", ...corsHeaders },
-  });
+  return new Response(
+    JSON.stringify(withPathSummary(progress, await orderedLessonSlugs())),
+    {
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    },
+  );
 };

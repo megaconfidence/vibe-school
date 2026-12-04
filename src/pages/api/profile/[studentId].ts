@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
+import { PATH_IDS, type PathId } from "../../../lib/paths";
 import {
   getProfile,
   type StudentProfile,
@@ -79,6 +80,7 @@ const VALID_EDITORS = [
   "none",
 ];
 const VALID_ROLES = ["developer", "team-lead", "knowledge-worker"];
+const VALID_PATHS: readonly string[] = PATH_IDS;
 const VALID_TERMINAL_COMFORT = ["none", "some", "very"];
 const VALID_LEARNING_STYLE = ["concepts-first", "hands-on", "examples"];
 const VALID_DEPTH_PREFERENCE = ["brief", "some-context", "all-details"];
@@ -197,6 +199,14 @@ function validateProfile(body: Record<string, unknown>): {
       profile.role = body.role as StudentProfile["role"];
     } else {
       errors.push(`Invalid role: must be one of ${VALID_ROLES.join(", ")}`);
+    }
+  }
+
+  if ("path" in body) {
+    if (VALID_PATHS.includes(body.path as string)) {
+      profile.path = body.path as PathId;
+    } else {
+      errors.push(`Invalid path: must be one of ${VALID_PATHS.join(", ")}`);
     }
   }
 

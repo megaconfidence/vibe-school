@@ -8,6 +8,7 @@ import {
   MAX_ARTIFACT_NAME,
   MAX_ARTIFACTS_PER_CALL,
 } from "../../lib/artifacts";
+import { PATH_IDS } from "../../lib/paths";
 import { SURFACES, TRACKS } from "../../lib/tracks";
 
 const CORS_HEADERS = {
@@ -536,6 +537,18 @@ export const GET: APIRoute = (context) => {
           type: "object",
           properties: {
             order: { type: "integer", example: 1 },
+            inPath: {
+              type: "boolean",
+              description:
+                "Whether this lesson is on the student's active learning path (always true when studentId is omitted).",
+              example: true,
+            },
+            pathOrder: {
+              type: ["integer", "null"],
+              description:
+                "1-based position on the student's active learning path, or null when off-path.",
+              example: 1,
+            },
             slug: { type: "string", example: "installation" },
             title: { type: "string", example: "Installation" },
             description: {
@@ -797,7 +810,13 @@ export const GET: APIRoute = (context) => {
               type: "string",
               enum: ["developer", "team-lead", "knowledge-worker"],
               description:
-                "Picked on the homepage at enrollment. Use it to choose examples.",
+                "Picked during onboarding. Use it to choose examples.",
+            },
+            path: {
+              type: "string",
+              enum: [...PATH_IDS],
+              description:
+                "Active learning path chosen by the student. Defaults from role and first surface when omitted.",
             },
             os: {
               type: "string",
@@ -846,6 +865,25 @@ export const GET: APIRoute = (context) => {
                 "Surfaces the tutor has run in, in the order first seen.",
               items: { type: "string", enum: [...SURFACES] },
             },
+            activePath: {
+              type: "string",
+              enum: [...PATH_IDS],
+              description:
+                "The student's active learning path, resolved from profile.path (or role and surface).",
+              example: "cli",
+            },
+            pathLessons: {
+              type: "array",
+              description:
+                "Ordered lesson slugs on the student's active learning path.",
+              items: { type: "string" },
+            },
+            nextLesson: {
+              type: ["string", "null"],
+              description:
+                "The first incomplete lesson slug on the student's active path, or null when the path is complete.",
+              example: "interview",
+            },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
             deviceId: {
@@ -860,6 +898,9 @@ export const GET: APIRoute = (context) => {
             "completedExercises",
             "artifacts",
             "surfacesUsed",
+            "activePath",
+            "pathLessons",
+            "nextLesson",
             "createdAt",
             "updatedAt",
           ],

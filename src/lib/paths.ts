@@ -47,7 +47,9 @@ export const PATHS: Record<Exclude<PathId, "all">, string[]> = {
     "sessions",
     "skills",
     "agents",
+    "mcp",
     "hooks",
+    "plugins",
     "automation",
     "parallel",
   ],
@@ -86,6 +88,13 @@ export const PATHS: Record<Exclude<PathId, "all">, string[]> = {
   ],
 };
 
+/** Type guard for valid path IDs. */
+export function isPathId(value: unknown): value is PathId {
+  return (
+    typeof value === "string" && (PATH_IDS as readonly string[]).includes(value)
+  );
+}
+
 /** Map a homepage role + surface choice to a starting path. */
 export function defaultPath(
   role?: string | null,
@@ -96,6 +105,18 @@ export function defaultPath(
   if (surface === "vscode" || surface === "cli" || surface === "desktop")
     return surface;
   return "all";
+}
+
+/** Resolve a student's active path from their saved profile. */
+export function resolveStudentPath(
+  profile?: {
+    path?: string | null;
+    role?: string | null;
+    surfaces?: readonly string[] | null;
+  } | null,
+): PathId {
+  if (isPathId(profile?.path)) return profile.path;
+  return defaultPath(profile?.role, profile?.surfaces?.[0]);
 }
 
 /** The surface a path is built around, or null when it spans them all. */

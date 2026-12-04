@@ -8,6 +8,7 @@ import {
   mergeArtifacts,
   mergeSurfaces,
 } from "./artifacts";
+import { type PathId, pathSlugs, resolveStudentPath, upNext } from "./paths";
 import type { Surface } from "./tracks";
 
 export type CompletionSource = "browser" | "agent";
@@ -31,6 +32,7 @@ export interface StudentProfile {
   languages?: string[];
   surfaces?: string[];
   role?: "developer" | "team-lead" | "knowledge-worker";
+  path?: PathId;
   os?: string;
 }
 
@@ -53,6 +55,31 @@ export interface StudentProgress {
   createdAt: string;
   updatedAt: string;
   deviceId?: string;
+}
+
+export interface StudentProgressWithPath extends StudentProgress {
+  /** Active learning path resolved from the student's profile. */
+  activePath: PathId;
+  /** Ordered lesson slugs on the student's active path. */
+  pathLessons: string[];
+  /** First incomplete lesson slug on the student's active path, or null if complete. */
+  nextLesson: string | null;
+}
+
+/** Attach active path metadata to a progress record for API responses. */
+export function withPathSummary(
+  progress: StudentProgress,
+  allLessonSlugs: string[],
+): StudentProgressWithPath {
+  const activePath = resolveStudentPath(progress.profile);
+  const pathLessons = pathSlugs(activePath, allLessonSlugs);
+  const done = new Set(progress.completedLessons.map((l) => l.slug));
+  return {
+    ...progress,
+    activePath,
+    pathLessons,
+    nextLesson: upNext(activePath, allLessonSlugs, done),
+  };
 }
 
 /** Optional extras a tutor can send with a completion. */

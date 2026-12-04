@@ -23,14 +23,17 @@ to report the surface and artifacts. Make every API call with `curl -s`.
 
 ## Find the next lesson
 
-1. `curl -s <origin>/api/progress/<studentId>` for their progress.
-2. `curl -s "<origin>/api/lessons?studentId=<studentId>"` for the lessons in order.
-3. The next lesson is the first one, by `order`, that is not in
-   `completedLessons`. If the student named a lesson or said to skip
-   ahead, use that instead.
-4. Tell the student in one line which lesson you are starting, then fetch
+1. `curl -s <origin>/api/progress/<studentId>` for their progress, `activePath`,
+   and `nextLesson`.
+2. Use `nextLesson` from the progress response (it already respects the student's
+   active learning path). Only fall back to scanning
+   `curl -s "<origin>/api/lessons?studentId=<studentId>"` for the first
+   incomplete lesson with `"inPath": true` if `nextLesson` is missing. If the
+   student named a specific lesson or asked to skip ahead, use that instead.
+3. Tell the student in one line which lesson you are starting, then fetch
    `<origin>/api/lessons/<slug>?studentId=<studentId>` and teach it as its
    `agentInstructions` say.
 
-If every lesson is complete, congratulate them and suggest an exercise from
-`<origin>/api/exercises`.
+If `nextLesson` is `null` (every lesson on their active path is complete),
+congratulate them and suggest an exercise from `<origin>/api/exercises` or
+switching to the full course (`path: "all"`).

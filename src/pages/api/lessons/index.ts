@@ -6,6 +6,7 @@ import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { buildAgentInstructions } from "../../../lib/agent-instructions";
+import { pathSlugs, resolveStudentPath } from "../../../lib/paths";
 import { getProfile } from "../../../lib/progress";
 import { isValidStudentId } from "../../../lib/student-id";
 
@@ -26,26 +27,35 @@ export const GET: APIRoute = async ({ request }) => {
   const lessons = (await getCollection("lessons")).sort(
     (a, b) => a.data.order - b.data.order,
   );
+  const allSlugs = lessons.map((l) => l.data.slug);
+  const activePath = profile ? resolveStudentPath(profile) : "all";
+  const activeSlugs = pathSlugs(activePath, allSlugs);
+  const pathIndex = new Map(activeSlugs.map((slug, idx) => [slug, idx + 1]));
 
-  const body = lessons.map((lesson) => ({
-    title: lesson.data.title,
-    slug: lesson.data.slug,
-    description: lesson.data.description,
-    order: lesson.data.order,
-    quiz: lesson.data.quiz,
-    track: lesson.data.track,
-    surfaces: lesson.data.surfaces,
-    agentOnly: lesson.data.agentOnly,
-    goals: lesson.data.goals,
-    minutes: lesson.data.minutes ?? null,
-    checklist: lesson.data.checklist,
-    selfPaced: lesson.data.selfPaced,
-    agentInstructions: buildAgentInstructions(lesson.data.agentInstructions, {
-      origin: new URL(request.url).origin,
+  const body = lessons.map((lesson) => {
+    const pathOrder = pathIndex.get(lesson.data.slug) ?? null;
+    return {
+      title: lesson.data.title,
+      slug: lesson.data.slug,
+      description: lesson.data.description,
+      order: lesson.data.order,
+      inPath: pathOrder !== null,
+      pathOrder,
       quiz: lesson.data.quiz,
-      pace: profile?.pace,
-    }),
-  }));
+      track: lesson.data.track,
+      surfaces: lesson.data.surfaces,
+      agentOnly: lesson.data.agentOnly,
+      goals: lesson.data.goals,
+      minutes: lesson.data.minutes ?? null,
+      checklist: lesson.data.checklist,
+      selfPaced: lesson.data.selfPaced,
+      agentInstructions: buildAgentInstructions(lesson.data.agentInstructions, {
+        origin: new URL(request.url).origin,
+        quiz: lesson.data.quiz,
+        pace: profile?.pace,
+      }),
+    };
+  });
 
   return new Response(JSON.stringify(body), {
     status: 200,

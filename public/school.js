@@ -60,6 +60,11 @@
   // [{slug, title, order, track, description, minutes, surfaces}] in order.
   const COURSE = window.__schoolCourse || [];
 
+  // "all" or a filtered path (same as isPathId in src/lib/paths.ts).
+  function isPath(p) {
+    return p === "all" || Array.isArray(PATHS[p]);
+  }
+
   window.school = {
     read: read,
     write: write,
@@ -71,7 +76,7 @@
     },
     getDeviceId: deviceId,
 
-    // Preferences picked on the homepage. Surface also drives <SurfaceTabs>.
+    // Preferences picked on /start. Surface also drives <SurfaceTabs>.
     getSurface: () => read("school:surface"),
     // Every surface picker on the page (SurfaceTabs, the launch bar)
     // listens for "school:surface" so they stay in sync.
@@ -87,12 +92,16 @@
       write("school:role", r);
       document.documentElement.dataset.role = r;
     },
-    // The student's chosen path, else a default from role and surface
-    // (same rule as defaultPath in src/lib/paths.ts).
+    // The path picked in this browser, else the one on the student's
+    // profile (what the tutor follows), else a default from role and
+    // surface (same rule as defaultPath in src/lib/paths.ts).
     getPath: function () {
       const saved = read("school:path");
-      if (saved) return saved;
-      const prof = this.getCachedProgress()?.profile || {};
+      if (isPath(saved)) return saved;
+      const progress = this.getCachedProgress() || {};
+      const prof = progress.profile || {};
+      const synced = prof.path || progress.activePath;
+      if (isPath(synced)) return synced;
       const role = read("school:role") || prof.role;
       const surface = read("school:surface") || (prof.surfaces || [])[0];
       if (role === "team-lead") return "team-lead";
@@ -101,8 +110,13 @@
         return surface;
       return "all";
     },
-    setPath: (p) => {
+    // Saves the path here and, once enrolled, on the profile too, so the
+    // tutor follows the same path. Resolves when the profile is saved.
+    setPath: function (p) {
       write("school:path", p);
+      return this.getStudentId()
+        ? this.saveProfile({ path: p })
+        : Promise.resolve(null);
     },
     pathLessons: function (p) {
       return PATHS[p || this.getPath()] || null;
@@ -389,17 +403,25 @@
         }
         if (dot) dot.classList.toggle("hidden", complete);
       });
-      const railPath = this.pathLessons(this.getPath());
+      // The rail lists only your path, numbered along it like the lesson
+      // header ("5 of 16"), so filtered-out lessons leave no gaps. A lesson
+      // off your path shows only while you read it, marked as an extra.
+      const railCourse = this.pathCourse(this.getPath());
       document.querySelectorAll("[data-rail-slug]").forEach((el) => {
         const slug = el.getAttribute("data-rail-slug");
         const done = this.isLessonComplete(slug);
-        el.classList.toggle("is-done", done);
-        // Only lessons on your path, plus the one you're reading.
+        const pos = railCourse.findIndex((l) => l.slug === slug);
         const current = !!el.querySelector('[aria-current="page"]');
-        el.hidden = !!railPath && railPath.indexOf(slug) === -1 && !current;
+        el.classList.toggle("is-done", done);
+        el.hidden = pos === -1 && !current;
         const mark = el.querySelector(".rail-mark");
         if (mark)
-          mark.textContent = done ? "\u2713" : mark.getAttribute("data-num");
+          mark.textContent =
+            pos === -1
+              ? "Extra"
+              : done
+                ? "\u2713"
+                : String(pos + 1).padStart(2, "0");
       });
       document.querySelectorAll("[data-exercise-slug]").forEach((el) => {
         const done = this.isExerciseComplete(
@@ -476,7 +498,15 @@
   } catch (_e) {}
 
   window.school.ready = window.school.getStudentId()
-    ? window.school.fetchProgress()
+    ? window.school.fetchProgress().then((progress) => {
+        // A path picked before paths synced to the profile: send it once,
+        // so the tutor follows the same path as this browser.
+        const local = read("school:path");
+        if (progress && isPath(local) && !progress.profile?.path) {
+          window.school.saveProfile({ path: local });
+        }
+        return progress;
+      })
     : Promise.resolve(null);
 
   // Mark enrolled students before first paint, so pages can hide visitor-only

@@ -2,9 +2,10 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { createStudent } from "../../lib/progress";
+import { createStudent, withPathSummary } from "../../lib/progress";
 import { generateStudentId } from "../../lib/student-id";
 
 const corsHeaders = {
@@ -31,13 +32,25 @@ export const POST: APIRoute = async ({ request }) => {
     // Body is optional; ignore parse errors
   }
 
-  const progress = await createStudent(kv, studentId, deviceId);
+  const [progress, lessons] = await Promise.all([
+    createStudent(kv, studentId, deviceId),
+    getCollection("lessons"),
+  ]);
+  const orderedSlugs = lessons
+    .sort((a, b) => a.data.order - b.data.order)
+    .map((l) => l.data.slug);
 
-  return new Response(JSON.stringify({ studentId, progress }), {
-    status: 201,
-    headers: {
-      "Content-Type": "application/json",
-      ...corsHeaders,
+  return new Response(
+    JSON.stringify({
+      studentId,
+      progress: withPathSummary(progress, orderedSlugs),
+    }),
+    {
+      status: 201,
+      headers: {
+        "Content-Type": "application/json",
+        ...corsHeaders,
+      },
     },
-  });
+  );
 };

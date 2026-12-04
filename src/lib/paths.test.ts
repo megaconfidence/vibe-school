@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   defaultPath,
   exerciseFits,
+  isPathId,
   nextOnPath,
   PATH_IDS,
   PATH_SURFACE,
   PATHS,
   pathSlugs,
+  resolveStudentPath,
   upNext,
 } from "./paths";
 
@@ -25,6 +27,39 @@ describe("PATHS", () => {
     Object.entries(PATHS),
   )("%s only lists real lesson slugs", (_id, list) => {
     for (const slug of list) expect(slugs.has(slug)).toBe(true);
+  });
+
+  it("includes mcp and plugins on the cli path", () => {
+    expect(PATHS.cli).toContain("mcp");
+    expect(PATHS.cli).toContain("plugins");
+  });
+});
+
+describe("resolveStudentPath", () => {
+  it("uses explicit profile.path when valid", () => {
+    expect(
+      resolveStudentPath({
+        path: "all",
+        role: "developer",
+        surfaces: ["cli"],
+      }),
+    ).toBe("all");
+    expect(isPathId("cli")).toBe(true);
+    expect(isPathId("nope")).toBe(false);
+  });
+
+  it("falls back to defaultPath when profile.path is absent or invalid", () => {
+    expect(resolveStudentPath({ role: "developer", surfaces: ["cli"] })).toBe(
+      "cli",
+    );
+    expect(
+      resolveStudentPath({
+        path: "invalid",
+        role: "team-lead",
+        surfaces: ["vscode"],
+      }),
+    ).toBe("team-lead");
+    expect(resolveStudentPath(null)).toBe("all");
   });
 });
 

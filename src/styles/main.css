@@ -443,6 +443,22 @@
     font-family: var(--font-mono);
   }
 
+  /* ---------- vibe-todo handoff (Configuration lesson) ---------- */
+
+  /* Quiet until the lesson is done, then marked as the next step. */
+  .handoff,
+  .handoff > summary {
+    transition:
+      border-color var(--dur-3) ease,
+      background-color var(--dur-3) ease;
+  }
+  .handoff.is-ready {
+    border-color: var(--accent);
+  }
+  .handoff.is-ready > summary {
+    background: var(--accent-soft);
+  }
+
   /* ---------- Setup tree ---------- */
 
   .tree-row {
@@ -832,12 +848,15 @@ a.lesson-row:hover {
   transform: rotate(90deg);
 }
 
-/* Homepage: visitor sections or the dashboard, decided before first paint
-   (school.js adds .is-enrolled), so neither flashes. */
-#dashboard {
+/* Homepage and /start: visitor sections, or the student's own (dashboard,
+   Vibe Pass), decided before first paint (school.js adds .is-enrolled), so
+   neither flashes. */
+#dashboard,
+#start-pass {
   display: none;
 }
-.is-enrolled #dashboard {
+.is-enrolled #dashboard,
+.is-enrolled #start-pass {
   display: block;
 }
 .is-enrolled #visitor,

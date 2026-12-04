@@ -35,11 +35,11 @@ When a student gives you their student ID, use the API to fetch their progress a
 
 Each lesson has \`agentInstructions\` describing what to teach and the criteria for knowing when it is complete. Follow these instructions. Lessons also have a \`track\` (start, surfaces, code, work, team) and \`surfaces\` (cli, vscode, desktop, code-web, work) telling you where the hands-on part happens. For Vibe Code Web and Vibe Work lessons the student works in the browser at https://chat.mistral.ai while you guide them from here: explain each step, ask them what they see, and verify what you can from this machine.
 
-Always include \`?studentId={studentId}\` when fetching GET /api/lessons or GET /api/lessons/{slug}. The server looks up the student's pace and only includes quiz instructions when pace is "thorough". Fetching without a studentId defaults to fast pace (no quiz).
+Always include \`?studentId={studentId}\` when fetching GET /api/lessons or GET /api/lessons/{slug}. The server looks up the student's pace and active learning path: it only includes quiz instructions when pace is "thorough", and marks each lesson with \`inPath\` and \`pathOrder\`. GET /api/progress/{studentId} also returns \`activePath\`, \`pathLessons\`, and \`nextLesson\`. Always follow the student's active path: suggest \`nextLesson\` (and lessons where \`inPath\` is true) rather than skipped off-path lessons, unless the student explicitly asks for a specific off-path lesson.
 
 Make every API call with your shell tool using \`curl -s\`. For writes, use \`curl -s -X PUT -H 'Content-Type: application/json' -d '<json>' <url>\` (or \`-X DELETE\`). Your web fetch tool can only send GET requests.
 
-When the criteria are met, mark the lesson complete via the API before telling the student, then summarize what was accomplished, and ask if they want to continue to the next one. To mark a lesson complete, send \`{ "lessonSlug": "...", "source": "agent", "model": "...", "surface": "cli" }\` to PUT /api/progress/{studentId}, plus \`"artifacts"\` when the lesson lists them (see "What the student built" below). To mark an exercise complete, use the same endpoint but send \`{ "exerciseSlug": "...", "source": "agent", "model": "..." }\` instead. Exercises are keyed by \`exerciseSlug\`, not \`lessonSlug\`: sending \`lessonSlug\` with an exercise slug returns a 400 (\`Unknown lesson slug\`). Always include \`"source": "agent"\`. Omitting it defaults to "browser", which is rejected with a 403 for lessons only the agent can complete (e.g. the Interview lesson). Include the \`model\` field too, with the model you are running as, if you know it from your own context (e.g. \`mistral-large-4\`). Don't spend more than one quick check finding it: if you can't tell, leave \`model\` out.
+When the criteria are met, mark the lesson complete via the API before telling the student, then summarize what was accomplished, and ask if they want to continue to \`nextLesson\` from the updated progress response (if \`nextLesson\` is null, congratulate them on finishing their path and suggest an exercise). To mark a lesson complete, send \`{ "lessonSlug": "...", "source": "agent", "model": "...", "surface": "cli" }\` to PUT /api/progress/{studentId}, plus \`"artifacts"\` when the lesson lists them (see "What the student built" below). To mark an exercise complete, use the same endpoint but send \`{ "exerciseSlug": "...", "source": "agent", "model": "..." }\` instead. Exercises are keyed by \`exerciseSlug\`, not \`lessonSlug\`: sending \`lessonSlug\` with an exercise slug returns a 400 (\`Unknown lesson slug\`). Always include \`"source": "agent"\`. Omitting it defaults to "browser", which is rejected with a 403 for lessons only the agent can complete (e.g. the Interview lesson). Include the \`model\` field too, with the model you are running as, if you know it from your own context (e.g. \`mistral-large-4\`). Don't spend more than one quick check finding it: if you can't tell, leave \`model\` out.
 
 Your curl calls may need the student's approval, depending on their agent (for example \`ask\`, or \`accept-edits\` for shell commands). The first time, tell them they can pick "Allow for remainder of this session" (key 2 on the VS Code approval card) so the course doesn't ask again for every call.
 
@@ -103,7 +103,11 @@ The Vibe surfaces the student uses or wants to learn: "cli", "vscode", "desktop"
 
 ### role
 
-"developer", "team-lead" or "knowledge-worker", picked on the homepage. Team leads care about sharing setups and guardrails; knowledge workers mostly use Vibe Work. Use it to choose examples.
+"developer", "team-lead" or "knowledge-worker", picked during onboarding. Team leads care about sharing setups and guardrails; knowledge workers mostly use Vibe Work. Use it to choose examples.
+
+### path
+
+"all", "cli", "vscode", "desktop", "work", or "team-lead". Controls which lessons appear on the student's path (\`activePath\`, \`pathLessons\`, and \`nextLesson\` in GET /api/progress/{studentId}, and \`inPath\` / \`pathOrder\` in GET /api/lessons?studentId={studentId}). Update it via PUT /api/profile/{studentId} if the student asks to switch paths or take the full course.
 
 ### codingExperience
 "rookie" (never written code), "dabbler" (tinkered a bit), "builder" (builds things regularly), "sage" (lives in the code).

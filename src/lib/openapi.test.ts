@@ -167,12 +167,23 @@ describe("GET /api/openapi.json", () => {
     }
   });
 
-  it("uses the shared SURFACES list for profile.surfaces and lesson/exercise surfaces", async () => {
+  it("uses the shared SURFACES, TRACKS, and PATH_IDS lists across schemas", async () => {
+    const { PATH_IDS } = await import("./paths");
     const { SURFACES, TRACKS } = await import("./tracks");
     const { body } = await fetchSpec();
     const schemas = body.components.schemas;
     expect(schemas.StudentProfile.properties.surfaces.items.enum).toEqual([
       ...SURFACES,
+    ]);
+    expect(schemas.StudentProfile.properties.path.enum).toEqual([...PATH_IDS]);
+    expect(schemas.Progress.properties.activePath.enum).toEqual([...PATH_IDS]);
+    expect(schemas.Progress.required).toEqual(
+      expect.arrayContaining(["activePath", "pathLessons", "nextLesson"]),
+    );
+    expect(schemas.Lesson.properties.inPath.type).toBe("boolean");
+    expect(schemas.Lesson.properties.pathOrder.type).toEqual([
+      "integer",
+      "null",
     ]);
     expect(schemas.Lesson.properties.surfaces.items.enum).toEqual([
       ...SURFACES,
@@ -187,6 +198,9 @@ describe("GET /api/openapi.json", () => {
     );
     expect(profileSource).toContain(
       "const VALID_SURFACES: readonly string[] = SURFACES;",
+    );
+    expect(profileSource).toContain(
+      "const VALID_PATHS: readonly string[] = PATH_IDS;",
     );
   });
 
