@@ -4,6 +4,17 @@ All notable changes to Vibe School are documented here and mirrored in [GitHub R
 
 ## [Unreleased]
 
+### Release 3 — Completion reward & learner feedback
+
+- **Completion trophy, certificate & sticker (`/trophy`)**:
+  - Added `/trophy`, unlocked when a learner finishes all lessons on their chosen path (with exercises framed as optional extra credit) (#15).
+  - Generates downloadable Mistral-branded completion certificates (Light & Dark editions, 1600×1000 PNG + SVG) and transparent pixel trophy stickers (800×800 PNG + SVG) with optional client-side display name (#15).
+  - Wired dashboard completion cards and final-lesson banners to `/trophy` (#15).
+- **Public feedback form (`/feedback`, `POST /api/feedback`)**:
+  - Added Cloudflare D1 database binding (`DB`) and `migrations/0001_feedback.sql` for storing public learner feedback (#7).
+  - Added `POST /api/feedback` with validation, honeypot spam protection, D1 persistence (KV fallback when unbound), and optional Notion forwarding via `NOTION_TOKEN` + `NOTION_DATABASE_ID` secrets (#7).
+  - Added the public `/feedback` page and contextual feedback links in the footer, lesson pages, `/contributing`, and `/llms.txt` (#7).
+
 ### Release 2 — Onboarding, drop-off & path-sync overhaul
 
 - **Landing page & onboarding (`/`, `/start`)**:

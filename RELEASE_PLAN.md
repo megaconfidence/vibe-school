@@ -45,10 +45,10 @@ Fixes every major learner drop-off point from landing → install → `vibe-todo
 
 Closes the course loop and captures external learner signal. *(UI changes via `claude-opus-5-5` max thinking subagent.)*
 
-- [ ] **#15 — Downloadable completion trophy / certificate / pixel sticker**
-  When a learner completes all lessons on their chosen surface/path (framing exercises as extra credit), award a downloadable Mistral-branded trophy / certificate / sticker image (PNG/SVG) celebrating their completed path and surfaces used.
-- [ ] **#7 — Public in-app feedback form**
-  Add a public feedback form inside Vibe School (accessible to non-employees, replacing the internal-only Notion form link) backed by a Worker API route that forwards submissions into Notion (or configured webhook/store) without exposing credentials.
+- [x] **#15 — Downloadable completion trophy / certificate / pixel sticker (`src/pages/trophy.astro`, `src/lib/trophy.ts`, `src/lib/trophy.test.ts`, `src/pages/index.astro`, `src/pages/lessons/[slug].astro`)**
+  When a learner completes all lessons on their chosen surface/path (framing exercises as extra credit), award a downloadable Mistral-branded certificate (Light/Dark 1600×1000 PNG + SVG) and transparent pixel trophy sticker (800×800 PNG + SVG) celebrating their completed path and surfaces used.
+- [x] **#7 — Public in-app feedback form (`migrations/0001_feedback.sql`, `src/lib/feedback.ts`, `src/pages/api/feedback.ts`, `src/pages/feedback.astro`, `wrangler.jsonc`)**
+  Add a public feedback form inside Vibe School (accessible to non-employees) backed by a Cloudflare D1 `feedback` table via `POST /api/feedback`, with optional Notion forwarding when `NOTION_TOKEN` and `NOTION_DATABASE_ID` secrets are configured.
 
 ---
 
