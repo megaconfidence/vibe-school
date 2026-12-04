@@ -1,0 +1,75 @@
+# Vibe School Release Plan
+
+Organized from full course walkthrough feedback into 5 focused releases.
+
+- **UI work rule:** Changes touching the course UI (layout, onboarding, sidebar, feedback UI, certificate/trophy card, admin dashboard) are delegated to a Vibe subagent running `claude-opus-5-5` with `thinking = "max"`.
+- **Release notes:** Tracked in `CHANGELOG.md` and formatted on GitHub via `.github/release.yml`.
+- **Identity decision (#9):** Option **A + C** — keep instant zero-friction enrollment with an opaque course-scoped Vibe Pass token for local agent `curl` calls, add optional Mistral OAuth linking to bind the pass to a Mistral account across devices/surfaces, plus a device-code / `/vibe-school:login` linking flow for CLI/VS Code/Desktop.
+
+---
+
+## Release 1 — Broken-lesson & accuracy hotfixes
+
+Pure content and reference-project fixes with zero schema or UX risk.
+
+- [x] **#4 — API key navigation path (`src/content/lessons/01-installation.mdx`)**
+  Update instructions for getting an API key to `Code > Vibe CLI > Advanced`.
+- [x] **#2 — Install time estimate (`src/content/lessons/01-installation.mdx`)**
+  Lower the overly cautious install time estimate (`minutes: 15` → `minutes: 5`).
+- [x] **#13 — MCP `fetch_server` cold-start timeout (`src/content/lessons/16-mcp.mdx`, `src/content/pages/cheatsheet.mdx`)**
+  Prevent first-launch timeout when `uvx mcp-server-fetch` downloads ~46 packages (including `lxml` and `cryptography`): have the tutor pre-warm with `uvx mcp-server-fetch --help` and add `startup_timeout_sec = 60` to the `[[mcp_servers]]` snippet.
+- [x] **#14 — Vibe 3.2.1 deprecated agent fields (`15-agents.mdx`, `19-automation.mdx`, `src/examples/agents-skills-instructions/.vibe/agents/{builder,reviewer}.toml`, `.vibe/config.toml`)**
+  Remove `safety`, `tools.bash.allowlist`, `tools.edit.permission`, and `tools.write_file.permission` from `builder.toml` (and `safety` from `reviewer.toml`), explain the agent vs. approval policy split accurately, and rebuild zips (`npm run zips`).
+
+---
+
+## Release 2 — Onboarding, drop-off & path-sync overhaul
+
+Fixes every major learner drop-off point from landing → install → `vibe-todo` → lesson progression. *(UI changes via `claude-opus-5-5` max thinking subagent.)*
+
+- [ ] **#1 — Declutter landing page & separate start flow (`src/pages/index.astro`, new start step/route)**
+  Trim dense copy on the landing page. Move "Where will you use Vibe first?" and role selection onto a dedicated screen/step after the learner clicks **Start the course**.
+- [ ] **#5 — Clarify post-install next step & Vibe Pass (`src/content/lessons/01-installation.mdx`)**
+  Rewrite "Next: enroll and meet your tutor" so it clearly explains what a Vibe Pass is, how to get one, and gives one unambiguous CTA/next step (enrolling if not yet enrolled, or jumping straight to Lesson 2 Interview if already enrolled).
+- [ ] **#6 — Focus and trim `lessons/installation/` (`src/content/lessons/01-installation.mdx`)**
+  Reduce wall-of-text density so learners get through install and into their first Vibe session quickly without dropping off.
+- [ ] **#10 — Bridge `lessons/configuration/` → `vibe-todo` handoff (`src/content/lessons/08-configuration.mdx`, `src/pages/lessons/[slug].astro`)**
+  Give learners a clear, copyable next step / resume prompt (or plugin command) to paste right after reopening Vibe inside `vibe-todo`, so they never land in a blank session wondering what to do next.
+- [ ] **#12 — Sync active learning path across UI and Agent API (`src/lib/paths.ts`, `src/pages/api/lessons/*`, `src/pages/api/progress/*`, `src/pages/api/profile/*`, `src/pages/llms.txt.ts`, `src/pages/api/openapi.json.ts`, `src/layouts/Base.astro`, `public/school.js`)**
+  - Persist and expose the learner's active `path` (plus `inPath` / `nextLesson`) in the API so the tutor agent stays on the exact same learning path as the site and stops suggesting skipped lessons.
+  - Fix confusing global number jumps in the sidebar (e.g., Agents → 17 Hooks → 19 Automation) by renumbering lessons per path (or clearly separating/labeling optional off-path lessons, and reviewing whether `mcp` and `plugins` belong on the `cli` path).
+
+---
+
+## Release 3 — Completion reward & learner feedback
+
+Closes the course loop and captures external learner signal. *(UI changes via `claude-opus-5-5` max thinking subagent.)*
+
+- [ ] **#15 — Downloadable completion trophy / certificate / pixel sticker**
+  When a learner completes all lessons on their chosen surface/path (framing exercises as extra credit), award a downloadable Mistral-branded trophy / certificate / sticker image (PNG/SVG) celebrating their completed path and surfaces used.
+- [ ] **#7 — Public in-app feedback form**
+  Add a public feedback form inside Vibe School (accessible to non-employees, replacing the internal-only Notion form link) backed by a Worker API route that forwards submissions into Notion (or configured webhook/store) without exposing credentials.
+
+---
+
+## Release 4 — Identity, cross-surface sync & admin analytics
+
+Larger architectural release covering Mistral account linking, cross-surface session sync, and internal analytics. *(UI changes via `claude-opus-5-5` max thinking subagent.)*
+
+- [ ] **#9 — Link learner Vibe Pass to Mistral account (Option A + C)**
+  - Keep instant enrollment with a course-scoped opaque Vibe Pass ID so local agent `curl` calls stay simple and safe.
+  - Add Mistral OAuth sign-in in the browser to link/restore a Vibe Pass across devices and claim verified certificates.
+  - Add a device-code / `/vibe-school:login` flow in the plugin & CLI so local Vibe sessions can bind directly to the learner's Mistral-linked pass.
+- [ ] **#8 — Sync active surface/session with browser without resetting progress**
+  Track active surface/session state server-side so switching between CLI, VS Code, Desktop, Code Web, and Work keeps the browser synced to the learner's current surface and lesson without ever losing or resetting progress.
+- [ ] **#11 — Admin dashboard behind Cloudflare Access (`@mistral.ai`)**
+  Add `/admin` protected by Cloudflare Access allowing `@mistral.ai` emails, showing total learners, active learners, completion rates, per-lesson drop-off funnel, surface distribution, and path breakdown (evaluating D1 / Analytics Engine alongside KV so aggregations stay fast at scale).
+
+---
+
+## Release 5 — Automated fortnightly content freshness audit
+
+Independent CI/automation track (can ship in parallel after Release 1).
+
+- [ ] **#3 — Fortnightly content crawl & drift detection**
+  Scheduled workflow (every 14 days) that crawls `docs.mistral.ai/vibe` and checks current `mistral-vibe` CLI releases/flags/config schema against all lessons, exercises, cheatsheet, glossary, and reference project files, flagging outdated claims and opening an issue or draft PR with proposed fixes.
