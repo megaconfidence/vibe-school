@@ -64,7 +64,12 @@ agentInstructions: |
 
   1. Explain that `vibe mcp add` always writes to the user
      ~/.vibe/config.toml, so a project server is written by hand.
-     Append this to vibe-todo/.vibe/config.toml, keeping the existing
+     First, warm the uvx cache so the server doesn't time out while
+     downloading packages on first launch (mcp-server-fetch installs ~46
+     packages including lxml and cryptography, which can exceed Vibe's
+     10-second default startup timeout): run `uvx mcp-server-fetch --help`
+     and wait for it to finish.
+     Then append this to vibe-todo/.vibe/config.toml, keeping the existing
      keys above it (top-level keys must stay above the first [[...]] or
      [...] table):
        [[mcp_servers]]
@@ -72,11 +77,12 @@ agentInstructions: |
        transport = "stdio"
        command = "uvx"
        args = ["mcp-server-fetch"]
+       startup_timeout_sec = 60
      Project and user servers are merged by name, so if the student
      already has a user server called fetch_server, the project entry
      replaces it in this project. If the student prefers to keep MCP
      servers personal, run
-     `vibe mcp add fetch_server --transport stdio --command uvx --arg mcp-server-fetch`
+     `vibe mcp add fetch_server --transport stdio --command uvx --arg mcp-server-fetch --startup-timeout-sec 60`
      instead (user config) and verify there.
 
   2. Use it on the project. Have the student start a new session in
@@ -149,10 +155,10 @@ vibe mcp add mistralai \
 
 You can pass static headers with `--header NAME=VALUE` instead, but they're stored in plaintext, so keep secrets in `--api-key-env`.
 
-A **local** server uses the `stdio` transport. Repeat `--arg` for each argument and `--env NAME=VALUE` for each environment variable:
+A **local** server uses the `stdio` transport. Repeat `--arg` for each argument and `--env NAME=VALUE` for each environment variable. Raising `--startup-timeout-sec` gives `uvx` time to download packages on first run:
 
 ```bash
-vibe mcp add fetch_server --transport stdio --command uvx --arg mcp-server-fetch
+vibe mcp add fetch_server --transport stdio --command uvx --arg mcp-server-fetch --startup-timeout-sec 60
 ```
 
 Remove a server with `vibe mcp remove <name>`. For an OAuth server, that also deletes its stored tokens. Run `vibe mcp add --help` for every option, including `--startup-timeout-sec` and `--tool-timeout-sec`.
@@ -170,7 +176,10 @@ name = "fetch_server"
 transport = "stdio"
 command = "uvx"
 args = ["mcp-server-fetch"]
+startup_timeout_sec = 60
 ```
+
+First launch with `uvx` downloads and installs `mcp-server-fetch` and its dependencies (~46 packages), which can exceed the 10-second default `startup_timeout_sec`. Setting `startup_timeout_sec = 60` (or pre-warming with `uvx mcp-server-fetch --help`) avoids a cold-start timeout.
 
 A stdio server can also take `env = { "LOG_LEVEL" = "info" }`. A remote server with OAuth looks like this:
 
