@@ -16,25 +16,31 @@ checklist: []
 agentInstructions: |
   Cover these four topics:
 
-  1. What an agent is: a configuration override applied on top of the
-     global config, bundling instructions, an active model, a tool set,
-     and approval rules. Briefly recap the built-in agents covered in the
-     Permissions lesson ({origin}/lessons/permissions): ask, accept-edits
-     (the default), smart-approve, auto-approve, plus the installable
-     lean. Vibe has no built-in plan agent.
+  1. What an agent is: every session runs one agent and one approval
+     policy, chosen independently. The agent defines what the session is:
+     instructions, model, enabled tools and skills, and system prompt
+     (selected with `vibe --agent`, `default_agent`, or `/agent`). The
+     approval policy decides which tool calls run without asking (`ask`,
+     `accept-edits` as default, `smart-approve`, `auto-approve`; cycled
+     with `Shift+Tab`, or set with `--approval-policy` /
+     `default_approval_policy`). Built-in agents are `default` and the
+     installable `lean`. Vibe has no built-in plan agent.
 
   2. Custom agents: a TOML file in ~/.vibe/agents/ (user) or
      .vibe/agents/ in a trusted project. The file name is the agent name
-     (builder.toml is selected with vibe --agent builder or Shift+Tab);
-     main is reserved. Key fields: display_name, description, safety
-     (safe, neutral, destructive, smart, yolo: colors the mode label and
-     grants no permissions; with enable_auto_approve = false, Vibe hides
-     agents marked yolo), agent_type, instructions (appended to
-     the system prompt), enabled_tools / disabled_tools, [tools.<name>]
-     permission blocks, enabled_skills / disabled_skills, and
-     active_model. A custom agent's instructions only apply if it is
-     selected before the first message (or after /clear). default_agent
-     in config.toml sets the agent new sessions start with.
+     (builder.toml is selected with `vibe --agent builder` or `/agent`);
+     `main` is reserved. Key fields: display_name, description,
+     agent_type, instructions (appended to the system prompt),
+     enabled_tools / disabled_tools, enabled_skills / disabled_skills,
+     active_model, and per-tool restrictions (`[tools.<name>]` with
+     `permission = "ask"` or `"never"`, plus shell timeouts). An agent
+     never picks or loosens approvals: settings like `safety`,
+     `permission = "always"`, `allowlist`, and `denylist` are ignored
+     in agent files and warn at startup because what runs without asking
+     belongs to the approval policy and `config.toml`. A custom agent's
+     instructions only apply if it is selected before the first message
+     (or after `/clear`). `default_agent` in config.toml sets the agent
+     new sessions start with.
 
   3. Subagents: agent_type = "subagent" makes an agent the model spawns
      to delegate work; users can't select it. It returns a text-only
@@ -59,7 +65,6 @@ agentInstructions: |
   1. vibe-todo/.vibe/agents/reviewer.toml, a read-only subagent:
        display_name = "Reviewer"
        description = "Read-only reviewer. Checks the todo CLI against the project rules with the code-review skill and returns PASS/FAIL findings."
-       safety = "safe"
        agent_type = "subagent"
        instructions = """
        You are a strict, read-only code reviewer for this todo CLI.
@@ -72,7 +77,6 @@ agentInstructions: |
   2. vibe-todo/.vibe/agents/builder.toml, the agent the student picks:
        display_name = "Builder"
        description = "Adds features to the todo CLI using the new-command skill, then asks the reviewer subagent to check the work."
-       safety = "neutral"
        agent_type = "agent"
        instructions = """
        You are the Builder for this todo CLI.
@@ -82,29 +86,25 @@ agentInstructions: |
        4. Finish with a short summary: files changed, test result, reviewer verdict.
        """
        enabled_skills = ["new-command", "code-review"]
-       [tools.write_file]
-       permission = "always"
-       [tools.edit]
-       permission = "always"
-       [tools.bash]
-       allowlist = ["python3 -m unittest", "python3 -m todo", "ls", "cat", "git status", "git diff", "git log"]
-     Explain that agent settings rank above the project config, so while
-     builder is active its [tools.bash] allowlist replaces the one from
-     the Permissions lesson; that's why it repeats git status, git diff
-     and git log, so the builder can inspect its changes without a
-     prompt (on Windows, adapt the command names and
-     table as there).
+     Explain that what runs without asking belongs to the approval policy
+     (`accept-edits` already lets Vibe edit files without prompting) and
+     the project `.vibe/config.toml` `[tools.bash]` allowlist from the
+     Permissions lesson. Putting `safety`, `permission = "always"`, or
+     `allowlist` in `builder.toml` is ignored and warns at startup.
 
   3. Make it the default for this project: in vibe-todo/.vibe/config.toml
-     change default_agent from "accept-edits" to "builder". Keep the
-     other keys, including the [tools.bash] allowlist from the
-     Permissions lesson (the reference project doesn't have it, so a
-     diff against it shows that table, and possibly an
-     applied_migrations key Vibe adds; both are expected).
+     change `default_agent` from `"accept-edits"` to `"builder"`, add
+     `default_approval_policy = "accept-edits"`, and make sure the
+     `[tools.bash]` allowlist from the Permissions lesson includes
+     `python3 -m unittest`, `python3 -m todo`, `ls`, `cat`, `git status`,
+     `git diff`, and `git log` (on Windows, adapt the command names and
+     table as in the Permissions lesson).
 
   4. Run it end to end. CLI: exit and start a new `vibe` in vibe-todo
-     (or `vibe --agent builder`); the mode label should show Builder.
-     VS Code: start a new conversation and check the Session mode menu.
+     (or `vibe --agent builder`); check `/agent` or the status bar to
+     confirm Builder is active.
+     VS Code: start a new conversation and check the agent / session mode
+     menu.
      Desktop: start a New Session on vibe-todo; custom agents may not
      show there, so prefer the CLI or VS Code for this step. Before the
      first message, ask: "Add a clear command that deletes all completed
@@ -127,16 +127,17 @@ agentInstructions: |
   Windows). Confirm reviewer.toml has agent_type = "subagent", a
   non-empty description, and no edit, write_file or bash in
   enabled_tools; builder.toml has a description and instructions that
-  name the reviewer; and config.toml has default_agent = "builder". Then
-  ask the student to confirm the Builder showed in the mode label (or
-  Session mode menu) and that the reviewer subagent ran.
+  name the reviewer (and does not set deprecated keys like `safety`,
+  `permission = "always"`, or `allowlist`); and config.toml has
+  default_agent = "builder". Then ask the student to confirm Builder
+  was active and that the reviewer subagent ran.
   Report artifacts: agent builder, agent reviewer.
 ---
 
 import SurfaceTabs from '../../components/SurfaceTabs.astro'
 import SurfaceTab from '../../components/SurfaceTab.astro'
 
-An [agent](/glossary#agent) is a named bundle of settings: instructions, a model, the tools it may use, and how it asks for approval. You met the built-in ones in the [Permissions](/lessons/permissions) lesson, and picked them with `Shift+Tab`, the **Session mode** menu in [VS Code](/lessons/vscode), or **Select approval policy** in [Desktop](/lessons/desktop). In this lesson you'll write your own: a `builder` that adds features with your skills, and a read-only `reviewer` subagent that checks its work.
+An [agent](/glossary#agent) is a named bundle of what the session is: instructions, a model, the tools it may use, and its skills. Approval rules are chosen separately through the **approval policy** you met in [Permissions](/lessons/permissions) (`Shift+Tab` in the CLI, the **Session mode** menu in [VS Code](/lessons/vscode), or **Select approval policy** in [Desktop](/lessons/desktop)). In this lesson you'll write your own agents: a `builder` that adds features with your skills, and a read-only `reviewer` subagent that checks its work.
 
 ## In your project
 
@@ -147,7 +148,7 @@ vibe-todo/
 ├── AGENTS.md
 ├── tests/AGENTS.md
 └── .vibe/
-    ├── config.toml                # default_agent changes to "builder"
+    ├── config.toml                # default_agent = "builder", approval policy & bash allowlist
     ├── agents/
     │   ├── builder.toml           # new: you pick it, it builds and asks for a review
     │   └── reviewer.toml          # new: read-only subagent the builder spawns
@@ -158,17 +159,18 @@ vibe-todo/
 
 The builder then adds a `clear` command end to end: skill, code, tests, review.
 
-## Built-in agents
+## Agents vs. approval policies
 
-| Agent | Behavior |
+Every session runs one **agent** and one **approval policy**, chosen independently:
+
+| Built-in approval policies | Behavior |
 |---|---|
 | `ask` | Asks before running any tool |
 | `accept-edits` | **Default.** Edits files in the working directory without asking, asks for everything else |
 | `smart-approve` | Runs the tool calls it judges safe, asks before risky ones |
 | `auto-approve` | Approves everything. Only in a trusted, sandboxed environment |
-| `lean` | Lean 4 proof assistant. Install it with `/leanstall` |
 
-Vibe has no built-in `plan` agent. A custom agent with `disabled_tools = ["edit", "write_file"]` makes a read-only planner if you want one.
+Built-in agents are `default` (Vibe's own instructions, model, and tools) and `lean` (a Lean 4 proof assistant installed with `/leanstall`). Vibe has no built-in `plan` agent; a custom agent with `disabled_tools = ["edit", "write_file"]` makes a read-only planner if you want one.
 
 ## Write a custom agent
 
@@ -178,7 +180,6 @@ Create a `.toml` file in `~/.vibe/agents/` (for you) or `.vibe/agents/` in a tru
 # vibe-todo/.vibe/agents/builder.toml
 display_name = "Builder"
 description = "Adds features to the todo CLI using the new-command skill, then asks the reviewer subagent to check the work."
-safety = "neutral"
 agent_type = "agent"
 
 instructions = """
@@ -190,33 +191,21 @@ You are the Builder for this todo CLI.
 """
 
 enabled_skills = ["new-command", "code-review"]
-
-[tools.write_file]
-permission = "always"
-
-[tools.edit]
-permission = "always"
-
-[tools.bash]
-allowlist = ["python3 -m unittest", "python3 -m todo", "ls", "cat", "git status", "git diff", "git log"]
 ```
 
 | Key | What it does |
 |---|---|
 | `display_name` | The label you see |
 | `description` | What the agent is for. Required for subagents |
-| `safety` | `safe`, `neutral`, `destructive`, `smart`, or `yolo`. Colors the mode label. Grants no permissions, but `yolo` agents are hidden when `enable_auto_approve = false` |
 | `agent_type` | `agent` (default, you pick it) or `subagent` (the model spawns it) |
 | `instructions` | Text added after Vibe's system prompt and your `AGENTS.md` files |
 | `enabled_tools`, `disabled_tools` | Allow-list and deny-list of tools |
-| `[tools.<name>]` | Per-tool `permission`, `allowlist`, and `denylist`, as in `config.toml` |
+| `[tools.<name>]` | Per-tool restrictions only (`permission = "ask"` or `"never"`, plus shell timeouts) |
 | `enabled_skills`, `disabled_skills` | Which [skills](/lessons/skills) it can load |
 | `active_model` | A [model](/lessons/models) alias for this agent |
 
-Agent settings rank above `config.toml` (see [Configuration](/lessons/configuration)), so while the builder is active, its `[tools.bash]` allowlist replaces the project one from the Permissions lesson.
-
 <div class="callout">
-<code>safety</code> is a visual hint, not a guard (its one effect beyond color: an admin setting of <code>enable_auto_approve = false</code> hides agents marked <code>yolo</code>). What actually limits an agent is its tool list and its <code>[tools.*]</code> permissions.
+An agent can narrow what runs (with <code>enabled_tools</code>, <code>disabled_tools</code>, or <code>permission = "ask"</code> / <code>"never"</code>), never loosen it. What runs without asking belongs to the approval policy (such as <code>accept-edits</code>) and <code>config.toml</code> allowlists. Setting <code>safety</code>, <code>permission = "always"</code>, or <code>allowlist</code> in an agent file is ignored and prints a startup warning.
 </div>
 
 ## Use your agent
@@ -230,12 +219,12 @@ Start a session with it:
 vibe --agent builder
 ```
 
-Or press `Shift+Tab` until the mode label on the input box shows it. Select it **before your first message**: if you switch later, its tools and permissions apply, but its instructions only take effect after `/clear`.
+Or run `/agent` inside Vibe to switch agents (use `Shift+Tab` to cycle approval policies). Select the agent **before your first message**: if you switch later, its tools apply, but its instructions only take effect after `/clear`.
 
 </SurfaceTab>
 <SurfaceTab surface="vscode">
 
-The extension reads the same agent files. Click the **Session mode** menu at the bottom right of the input and pick your agent, or cycle with `Shift+Tab`.
+The extension reads the same agent files. Pick your agent from the panel menu, and cycle approval policies with `Shift+Tab`.
 
 </SurfaceTab>
 <SurfaceTab surface="desktop">
@@ -245,14 +234,18 @@ Desktop local sessions share the CLI's core engine, but tools and prompts can di
 </SurfaceTab>
 </SurfaceTabs>
 
-To start every session in a project with it, set `default_agent` in that project's `.vibe/config.toml`:
+To start every session in a project with it, set `default_agent` (and keep your `[tools.bash]` allowlist) in that project's `.vibe/config.toml`:
 
 ```toml
 # vibe-todo/.vibe/config.toml
 default_agent = "builder"
+default_approval_policy = "accept-edits"
+
+[tools.bash]
+allowlist = ["python3 -m unittest", "python3 -m todo", "ls", "cat", "git status", "git diff", "git log"]
 ```
 
-It applies to interactive and programmatic sessions. Put it in `~/.vibe/config.toml` instead to make an agent your personal default everywhere.
+It applies to interactive and programmatic sessions. Put `default_agent` in `~/.vibe/config.toml` instead to make an agent your personal default everywhere.
 
 ## Subagents
 
@@ -264,7 +257,6 @@ Make your own with `agent_type = "subagent"`. The `description` tells the model 
 # vibe-todo/.vibe/agents/reviewer.toml
 display_name = "Reviewer"
 description = "Read-only reviewer. Checks the todo CLI against the project rules with the code-review skill and returns PASS/FAIL findings."
-safety = "safe"
 agent_type = "subagent"
 
 instructions = """
@@ -283,6 +275,6 @@ Subagents can't ask you questions, only use the built-in tools their file allows
 
 Your `vibe-todo` now matches the [agents, skills, and instructions example](/examples/agents-skills-instructions). Its README shows how each piece points to the others: which agent starts, which skills each agent can load, and when `tests/AGENTS.md` joins the context. Compare your files with it and keep whatever wording you prefer.
 
-Two differences in `.vibe/config.toml` are expected when you diff against it. Yours keeps the `[tools.bash]` allowlist from the [Permissions](/lessons/permissions) lesson, which the reference doesn't have. Vibe may also add its default read-only commands to that allowlist once and record that in an `applied_migrations` key. Both are fine to keep.
+If Vibe adds its default read-only commands to your `[tools.bash]` allowlist once and records an `applied_migrations` key in `.vibe/config.toml`, that's normal and fine to keep.
 
 Learn more in the [agents documentation](https://docs.mistral.ai/vibe/code/cli/agents).

@@ -1,5 +1,10 @@
 # Project config. Vibe reads it only when this folder is trusted.
 # It overrides ~/.vibe/config.toml for this project.
 
-# Start in our custom agent instead of the built-in "accept-edits".
+# Start in our custom agent with the accept-edits approval policy.
 default_agent = "builder"
+default_approval_policy = "accept-edits"
+
+# Shell commands that run without asking in this project (anything else asks).
+[tools.bash]
+allowlist = ["python3 -m unittest", "python3 -m todo", "ls", "cat", "git status", "git diff", "git log"]

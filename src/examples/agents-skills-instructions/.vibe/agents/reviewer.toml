@@ -5,7 +5,6 @@
 
 display_name = "Reviewer"
 description = "Read-only reviewer. Checks the todo CLI against the project rules with the code-review skill and returns PASS/FAIL findings."
-safety = "safe"
 agent_type = "subagent"
 
 instructions = """

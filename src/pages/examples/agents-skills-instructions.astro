@@ -27,7 +27,7 @@ const ORDER = [
 const ROLE: Record<string, string> = {
 	"AGENTS.md": "Instruction file 1: project-wide rules, loaded in every session.",
 	"tests/AGENTS.md": "Instruction file 2: test rules, added when Vibe reads a file under tests/.",
-	".vibe/config.toml": "Project config: starts sessions in the builder agent.",
+	".vibe/config.toml": "Project config: starts sessions in the builder agent with accept-edits and the project bash allowlist.",
 	".vibe/agents/builder.toml": "Custom agent 1: you pick it. Edits files, runs the tests, then spawns the reviewer.",
 	".vibe/agents/reviewer.toml": "Custom agent 2: a read-only subagent that the builder spawns.",
 	".vibe/skills/new-command/SKILL.md": "Skill 1: how to add a new CLI command, used by the builder.",
@@ -84,7 +84,7 @@ const tree = `agents-skills-instructions/
     </p>
 
     <p>
-      This is where the course project, <code>vibe-todo</code>, stands after the <a href="/lessons/agents">Agents</a> lesson: the instructions, skills and agents. Your copy also has the project bash allowlist from <a href="/lessons/permissions">Permissions</a>, which this example leaves out. Later lessons add an MCP server (<a href="/lessons/mcp">MCP</a>), a test-running hook (<a href="/lessons/hooks">Hooks</a>) and a small plugin (<a href="/lessons/plugins">Plugins</a>). Starting from scratch? Get the <a href="/examples/starter.zip" download>starter project</a>.
+      This is where the course project, <code>vibe-todo</code>, stands after the <a href="/lessons/agents">Agents</a> lesson: the instructions, skills, agents, and project bash allowlist from <a href="/lessons/permissions">Permissions</a>. Later lessons add an MCP server (<a href="/lessons/mcp">MCP</a>), a test-running hook (<a href="/lessons/hooks">Hooks</a>) and a small plugin (<a href="/lessons/plugins">Plugins</a>). Starting from scratch? Get the <a href="/examples/starter.zip" download>starter project</a>.
     </p>
 
     <h2>Project structure</h2>
@@ -93,7 +93,7 @@ const tree = `agents-skills-instructions/
     <h2>How the pieces link</h2>
     <ul>
       <li><strong>Instruction files</strong> (<code>AGENTS.md</code>) load automatically: the root file at startup, and <code>tests/AGENTS.md</code> when Vibe first reads a file under <code>tests/</code>.</li>
-      <li><strong>Agents</strong> live in <code>.vibe/agents/*.toml</code>. <code>config.toml</code> makes <code>builder</code> the default (or run <code>vibe --agent builder</code>). Each agent sets its instructions, tools, permissions and <code>enabled_skills</code>. <code>reviewer.toml</code> has <code>agent_type = "subagent"</code>, so only the builder can start it.</li>
+      <li><strong>Agents</strong> live in <code>.vibe/agents/*.toml</code>. <code>config.toml</code> makes <code>builder</code> the default (or run <code>vibe --agent builder</code>) and sets the approval policy and bash allowlist. Each agent sets its instructions, tools, and <code>enabled_skills</code>. <code>reviewer.toml</code> has <code>agent_type = "subagent"</code>, so only the builder can start it.</li>
       <li><strong>Skills</strong> live in <code>.vibe/skills/&lt;name&gt;/SKILL.md</code>. The model sees each name and description and loads the full instructions when a task matches. The agent instructions also tell it which skill to load.</li>
     </ul>
     <p>

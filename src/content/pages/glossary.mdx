@@ -190,4 +190,4 @@ A git feature that gives a repository a second checkout, on its own branch, in i
 
 ## YOLO
 
-Slang for approving everything without looking. In Vibe, `--yolo` is an alias for `--auto-approve`, and `safety = "yolo"` is the most permissive safety label a custom agent file can declare. The label doesn't grant any permissions: the agent's tools and permissions decide what actually runs. It colors the mode indicator, and when an administrator sets `enable_auto_approve = false`, Vibe hides every agent labeled `yolo`. See [auto-approve](#auto-approve).
+Slang for approving everything without looking. In Vibe, `--yolo` is an alias for `--auto-approve`, and custom approval policies marked `safety = "yolo"` are hidden when an administrator sets `enable_auto_approve = false`. See [auto-approve](#auto-approve).

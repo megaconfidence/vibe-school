@@ -57,7 +57,7 @@ you ──▶ vibe (Vibe reads .vibe/config.toml → default_agent = "builder")
 | Agent → skills it can use | `enabled_skills = [...]` in each agent TOML |
 | Agent → instructions telling it when to use a skill | `instructions = """..."""` in the agent TOML |
 | Agent → subagent | `builder` instructions name the subagent type `reviewer`; `reviewer.toml` has `agent_type = "subagent"` |
-| Agent → tools/permissions | `enabled_tools`, `[tools.<name>] permission / allowlist` in the agent TOML |
+| Agent → tools | `enabled_tools` / `disabled_tools` (and `permission = "ask"` or `"never"`) in the agent TOML; allowlists live in `.vibe/config.toml` |
 | Instructions → every agent | `AGENTS.md` at the project root, loaded at startup |
 | Instructions → one folder | `tests/AGENTS.md`, injected the first time an agent reads a file in `tests/` |
 | Skill → when the model picks it | `description:` in the SKILL.md frontmatter |
@@ -68,12 +68,11 @@ you ──▶ vibe (Vibe reads .vibe/config.toml → default_agent = "builder")
 ### Agent 1: `.vibe/agents/builder.toml` (primary agent)
 
 The file name is the agent's name. `agent_type = "agent"` means **you** select
-it, with `vibe --agent builder` or `Shift+Tab` inside Vibe.
+it, with `vibe --agent builder` or `/agent` inside Vibe.
 
 ```toml
 display_name = "Builder"
 description  = "Adds features to the todo CLI using the new-command skill, then asks the reviewer subagent to check the work."
-safety       = "neutral"        # safe | neutral | destructive | smart | yolo (colours the mode label)
 agent_type   = "agent"
 
 instructions = """
@@ -83,27 +82,17 @@ You are the Builder for this todo CLI.
 """
 
 enabled_skills = ["new-command", "code-review"]
-
-[tools.write_file]
-permission = "always"           # edit files without asking
-[tools.edit]
-permission = "always"
-[tools.bash]
-allowlist = ["python3 -m unittest", "python3 -m todo", "ls", "cat", "git status", "git diff", "git log"]   # anything else asks
 ```
 
-Any `config.toml` key (`active_model`, `enabled_tools`, `[tools.*]`, …) can go
-in an agent file. It applies only while that agent runs.
+What runs without asking belongs to the approval policy (`default_approval_policy = "accept-edits"`) and `[tools.bash] allowlist` in `.vibe/config.toml`. Agent files only declare instructions, model, tools/skills, and narrower restrictions (`permission = "ask"` or `"never"`).
 
 ### Agent 2: `.vibe/agents/reviewer.toml` (subagent)
 
-`agent_type = "subagent"` means **the model** starts it, not you. It is not in
-the `Shift+Tab` list. The builder spawns it by its type name, `reviewer`.
+`agent_type = "subagent"` means **the model** starts it, not you. The builder spawns it by its type name, `reviewer`.
 
 ```toml
 display_name = "Reviewer"
 description  = "Read-only reviewer. Checks the todo CLI against the project rules ..."   # required for subagents
-safety       = "safe"
 agent_type   = "subagent"
 instructions = "You are a strict, read-only code reviewer ... Load the `code-review` skill ..."
 
@@ -188,7 +177,7 @@ the input box should read **Builder**.
 
 | Try | What you see |
 |-----|--------------|
-| `Shift+Tab` | Cycles agents: `builder` is listed, `reviewer` is not (it's a subagent) |
+| `/agent` | Switches agents: `builder` is listed, `reviewer` is not (it's a subagent); `Shift+Tab` cycles approval policies |
 | `/` | The slash menu lists `/new-command` and `/code-review` with a `project ·` prefix |
 | `/context` | Shows how much of the context the system prompt (including `AGENTS.md`) and skills use |
 
@@ -230,7 +219,7 @@ vibe --trust --agent builder -p "Add a stats command that prints how many tasks 
 ```
 
 `--trust` trusts the folder for this run only. In `-p` mode a tool call that
-would need approval is denied, so the builder's `[tools.bash] allowlist` sets
+would need approval is denied, so the `[tools.bash] allowlist` in `.vibe/config.toml` sets
 which commands it can run. Add `--auto-approve` to allow everything.
 
 ## Make it yours
@@ -247,8 +236,8 @@ which commands it can run. Add `--auto-approve` to allow everything.
 
 | Symptom | Cause / fix |
 |---------|-------------|
-| `builder` not in the `Shift+Tab` list, skills missing | Folder not trusted. Run `/trusted-folders`, or start with `vibe --trust` |
-| A **Warnings** box at startup mentions an agent file | Invalid TOML, unknown `safety`/`agent_type`, or a subagent without a `description` |
+| `builder` not in `/agent`, skills missing | Folder not trusted. Run `/trusted-folders`, or start with `vibe --trust` |
+| A **Warnings** box at startup mentions an agent file | Invalid TOML, an unsupported key (such as `safety` or `allowlist` in an agent file), or a subagent without a `description` |
 | The builder doesn't start the reviewer | The subagent must be spawned by its type name (`reviewer`), which is why `builder.toml`'s instructions name it |
 | A skill never loads | Check that its `description` says *when* to use it and that the agent's `enabled_skills` includes it |
 

@@ -19,13 +19,15 @@ agentInstructions: |
   1. Programmatic mode: `vibe -p "<prompt>"` (or --prompt) runs one task
      without the chat interface and exits. The prompt can also come from
      --prompt-file PATH or stdin (-p with no text). It runs with
-     default_agent (accept-edits unless changed); --agent NAME picks
-     another. Nobody can answer an approval prompt, so any tool call that
-     needs approval is denied and reported on stderr. --auto-approve
-     (alias --yolo) approves everything; a safer pattern is a custom
-     agent with a [tools.bash] allowlist plus --enabled-tools to restrict
-     the tool set. Project config only loads in trusted folders: pass
-     --trust to trust the working directory for that run only.
+     default_agent and default_approval_policy (`accept-edits` unless
+     changed); `--agent NAME` and `--approval-policy NAME` pick others.
+     Nobody can answer an approval prompt, so any tool call that needs
+     approval is denied and reported on stderr. `--auto-approve`
+     (alias `--yolo`) approves everything; a safer pattern is a
+     `[tools.bash]` allowlist in `.vibe/config.toml` plus
+     `--enabled-tools` to restrict the tool set. Project config only
+     loads in trusted folders: pass `--trust` to trust the working
+     directory for that run only.
 
   2. Output and limits: --output text (default, final answer), json
      (all session messages as a JSON array at the end) or streaming
@@ -57,21 +59,23 @@ agentInstructions: |
 
   Then the hands-on part, a programmatic run in vibe-todo. Check
   prerequisites: the folder (else fetch the starter as in the
-  Configuration lesson) and .vibe/agents/builder.toml with a
-  [tools.bash] allowlist that includes `python3 -m unittest` (else
-  create it as in the Agents lesson). If you are running in the
-  student's CLI session you may run these commands yourself.
+  Configuration lesson), `.vibe/agents/builder.toml` (else create it as
+  in the Agents lesson), and `.vibe/config.toml` with a `[tools.bash]`
+  allowlist that includes `python3 -m unittest` (else add it as in the
+  Permissions lesson). If you are running in the student's CLI session
+  you may run these commands yourself.
 
   1. From the vibe-todo root, run a bounded, read-only test report.
      Write the output outside the repository so it isn't committed:
        vibe --trust -p "Run python3 -m unittest and report how many tests ran and whether they all passed, in one sentence. Do not edit any file." --agent builder --enabled-tools bash --max-turns 5 --output json > ../vibe-run.json
-     Explain each flag: --trust loads the project config, agents and
-     AGENTS.md for this run (programmatic mode never shows the trust
-     prompt); --agent builder brings the allowlist, so the test command
-     runs without approval; --enabled-tools bash turns every other tool
-     off in programmatic mode, so the run can't edit files; --max-turns
-     bounds it. On Windows, use the command name and shell tool that
-     work there (for example python and the tool name from the
+     Explain each flag: --trust loads the project config (including the
+     `[tools.bash]` allowlist that lets the test command run without
+     approval), agents and AGENTS.md for this run (programmatic mode
+     never shows the trust prompt); --agent builder loads the builder's
+     instructions and skills; --enabled-tools bash turns every other
+     tool off in programmatic mode, so the run can't edit files;
+     --max-turns bounds it. On Windows, use the command name and shell
+     tool that work there (for example python and the tool name from the
      Permissions lesson).
 
   2. Read the result: check the exit code with `echo $?` (or
@@ -104,7 +108,7 @@ So far you've worked with Vibe in a conversation. The CLI can also run with no o
 
 ## In your project
 
-No new files are required. You'll run `vibe -p` in `vibe-todo` to run the tests and report the result, with the `builder` agent's allowlist and no file tools:
+No new files are required. You'll run `vibe -p` in `vibe-todo` to run the tests and report the result, using the project `[tools.bash]` allowlist from `.vibe/config.toml` and no file tools:
 
 ```bash
 cd ~/vibe-school/vibe-todo
@@ -128,21 +132,21 @@ You can also read the prompt from a file with `--prompt-file PATH`, or pipe it o
 Programmatic mode has no chat interface, so **nobody can answer an approval prompt**. Vibe denies any tool call that needs approval and reports it on `stderr`. You have two ways to let a run do real work:
 
 - `--auto-approve` (alias `--yolo`) approves every tool call. Use it in disposable environments.
-- A [custom agent](/lessons/agents) whose allowlist covers what the run needs, plus `--enabled-tools` to switch off everything else:
+- A `[tools.bash]` allowlist in `.vibe/config.toml` covering what the run needs, plus `--enabled-tools` to switch off everything else:
 
-In `vibe-todo`, the `builder` agent from the [Agents](/lessons/agents) lesson already has the allowlist:
+In `vibe-todo`, `.vibe/config.toml` from the [Permissions](/lessons/permissions) lesson already has the allowlist:
 
 ```toml
-# vibe-todo/.vibe/agents/builder.toml (excerpt)
+# vibe-todo/.vibe/config.toml (excerpt)
 [tools.bash]
-allowlist = ["python3 -m unittest", "python3 -m todo", "ls", "cat"]
+allowlist = ["python3 -m unittest", "python3 -m todo", "ls", "cat", "git status", "git diff", "git log"]
 ```
 
 ```bash
 vibe --trust -p "Run the tests and report any failures." --agent builder --enabled-tools bash
 ```
 
-`--enabled-tools` disables every other tool in programmatic mode, so this run can run tests but not read or edit files. To let it fix failures too, repeat the flag for the file tools it needs (`--enabled-tools read_file --enabled-tools edit`). The builder already allows edits.
+`--enabled-tools` disables every other tool in programmatic mode, so this run can run tests but not read or edit files. To let it fix failures too, repeat the flag for the file tools it needs (`--enabled-tools read_file --enabled-tools edit`); the default `accept-edits` approval policy allows file edits without asking.
 
 A chained command such as `pytest; rm -rf build` is denied unless every part is allowlisted.
 
