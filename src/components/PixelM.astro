@@ -1,0 +1,21 @@
+---
+// The Vibe Pass mark: the pixel M, 7 x 5 cells, sunset bands top to bottom
+// (official geometry). Decorative, so it's hidden from assistive tech.
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+
+const CELLS: [number, number, string][] = [
+	[1, 0, "#FFAF01"], [5, 0, "#FFAF01"],
+	[1, 1, "#FF8204"], [2, 1, "#FF8204"], [4, 1, "#FF8204"], [5, 1, "#FF8204"],
+	[1, 2, "#FA500F"], [2, 2, "#FA500F"], [3, 2, "#FA500F"], [4, 2, "#FA500F"], [5, 2, "#FA500F"],
+	[1, 3, "#E51300"], [3, 3, "#E51300"], [5, 3, "#E51300"],
+	[0, 4, "#C4001D"], [1, 4, "#C4001D"], [2, 4, "#C4001D"], [4, 4, "#C4001D"], [5, 4, "#C4001D"], [6, 4, "#C4001D"],
+];
+---
+
+<svg viewBox="0 0 7 5" class:list={["pixel", className]} shape-rendering="crispEdges" aria-hidden="true">
+  {CELLS.map(([x, y, c]) => <rect x={x} y={y} width="1" height="1" fill={c} />)}
+</svg>

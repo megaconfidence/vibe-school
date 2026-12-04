@@ -1,0 +1,281 @@
+---
+// Start the course: pick where you'll use Vibe first and your role, get a
+// Vibe Pass, and land on the first lesson of your path. Students who already
+// have a pass see it here instead, and can change their surface or role.
+// Which half shows is decided before first paint (.is-enrolled, main.css).
+
+import { getCollection } from "astro:content";
+import PixelM from "../components/PixelM.astro";
+import Base from "../layouts/Base.astro";
+import { defaultPath, PATH_LABELS, pathSlugs } from "../lib/paths";
+import { SURFACE_BLURBS, SURFACE_ICONS, SURFACE_LABELS, SURFACES } from "../lib/tracks";
+
+export const prerender = true;
+
+const roles = [
+	{ id: "developer", label: "Developer", blurb: "I write code and want Vibe in my editor or terminal.", icon: "/pixel/tool.svg" },
+	{ id: "team-lead", label: "Team lead", blurb: "I'm rolling Vibe out to a team or championing it.", icon: "/pixel/trophy.svg" },
+	{ id: "knowledge-worker", label: "Knowledge worker", blurb: "I want research, documents and tasks done.", icon: "/pixel/briefcase.svg" },
+];
+
+// Where the preselected choices lead, so the page reads right before JS runs.
+const slugs = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order).map((l) => l.data.slug);
+const firstPath = defaultPath(roles[0].id, SURFACES[0]);
+const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, slugs).length} lessons`;
+---
+
+<Base title="Start the course" description="Pick where you'll use Vibe first and your role, then get a free Vibe Pass and start your first lesson.">
+  <div class="mb-8 rise" style="--d:0">
+    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  </div>
+
+  <!-- ============ Visitors: two choices, then a Vibe Pass ============ -->
+  <section id="start" aria-labelledby="start-heading">
+    <header class="mb-10 rise" style="--d:1">
+      <h1 id="start-heading" class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Start the course</h1>
+      <p class="mt-3 text-lg text-[var(--text-muted)]">Two quick choices set your path through the lessons. You can change them later.</p>
+    </header>
+
+    <fieldset class="rise" style="--d:2">
+      <legend>
+        <span class="label">Step 1</span>
+        <span id="surface-heading" class="block mt-1 font-display text-2xl tracking-tight">Where will you use Vibe first?</span>
+      </legend>
+      <div class="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2 min-w-0" role="radiogroup" aria-labelledby="surface-heading">
+        {SURFACES.map((s, i) => (
+          <button type="button" class="choice p-4 cursor-pointer" role="radio" aria-checked={i === 0 ? "true" : "false"} data-surface={s}>
+            <img src={SURFACE_ICONS[s]} alt="" class="pixel w-8 h-8" width="32" height="32" />
+            <span class="block mt-3 font-display text-lg leading-tight">{SURFACE_LABELS[s]}</span>
+            <span class="block mt-1 text-xs text-[var(--text-muted)]">{SURFACE_BLURBS[s]}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+
+    <fieldset class="mt-10 rise" style="--d:3">
+      <legend>
+        <span class="label">Step 2</span>
+        <span id="role-heading" class="block mt-1 font-display text-2xl tracking-tight">Your role</span>
+      </legend>
+      <div class="mt-4 grid sm:grid-cols-3 gap-2" role="radiogroup" aria-labelledby="role-heading">
+        {roles.map((r, i) => (
+          <button type="button" class="choice p-4 cursor-pointer flex gap-4 items-start" role="radio" aria-checked={i === 0 ? "true" : "false"} data-role={r.id}>
+            <img src={r.icon} alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
+            <span>
+              <span class="block font-display text-lg leading-tight">{r.label}</span>
+              <span class="block mt-1 text-xs text-[var(--text-muted)]">{r.blurb}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+
+    <div class="mt-10 panel p-5 sm:p-6 flex gap-5 items-start rise" style="--d:4">
+      <PixelM class="hidden sm:block w-12 h-auto shrink-0 mt-1" />
+      <div class="min-w-0 flex-1">
+        <p>A <strong class="font-medium">Vibe Pass</strong> is a free, anonymous student ID that connects Vibe on your machine to your progress here.</p>
+        <p id="path-preview" class="mt-2 label">Your path: {firstPathSummary}</p>
+        <div class="mt-5 flex flex-wrap items-center gap-4">
+          <button id="enroll-button" type="button" class="btn btn-primary px-6 py-3 text-base">Get my Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></button>
+          <p id="enroll-status" class="text-sm text-[var(--text-muted)]" role="status" aria-live="polite"></p>
+        </div>
+        <p id="enroll-error" class="hidden mt-3 text-sm text-[var(--accent-text)]" role="alert">Something went wrong. Try again. If it keeps happening, clear site data or turn off browser extensions for this site.</p>
+      </div>
+    </div>
+    <p class="mt-4 text-xs text-[var(--text-label)] rise" style="--d:4">Free. No account. Only your progress is stored.</p>
+  </section>
+
+  <!-- ============ Enrolled: your pass, and the way back ============ -->
+  <section id="start-pass" aria-labelledby="pass-heading">
+    <header class="mb-8 rise" style="--d:1">
+      <h1 id="pass-heading" class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Welcome back</h1>
+      <p class="mt-3 text-lg text-[var(--text-muted)]">You already have a Vibe Pass on this browser. Pick up where you left off.</p>
+    </header>
+
+    <div class="panel relative overflow-hidden p-6 sm:p-8 max-w-md rise" style="--d:2">
+      <div class="flex items-start justify-between gap-4">
+        <p class="label">Vibe Pass</p>
+        <p id="pass-since" class="label"></p>
+      </div>
+      <PixelM class="mt-6 w-28 h-auto" />
+      <p id="pass-id" class="mt-6 font-mono text-xl break-all">&nbsp;</p>
+      <p id="pass-path" class="mt-1 pr-14 text-sm text-[var(--text-muted)]">&nbsp;</p>
+      <img src="/pixel/walking-orange.svg" alt="" class="pixel absolute right-4 bottom-4 w-12 h-12" width="48" height="48" />
+    </div>
+
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 rise" style="--d:3">
+      <a href="/" class="btn btn-primary px-6 py-3 text-base">Continue to your course <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      <p class="text-sm text-[var(--text-muted)]">
+        <button type="button" id="prefs-toggle" class="theme-link cursor-pointer" aria-expanded="false" aria-controls="prefs">Change surface or role</button>
+        <span class="mx-1.5" aria-hidden="true">·</span>
+        <a href="/disenroll" class="theme-link">Disenroll</a>
+      </p>
+    </div>
+
+    <form id="prefs" class="mt-6 panel p-5 sm:p-6 max-w-xl banner-in" aria-label="Change surface or role" hidden>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <label class="grid gap-1.5">
+          <span class="label">Main surface</span>
+          <select id="prefs-surface" class="choice px-3 py-2 text-sm cursor-pointer">
+            {SURFACES.map((s) => <option value={s}>{SURFACE_LABELS[s]}</option>)}
+          </select>
+        </label>
+        <label class="grid gap-1.5">
+          <span class="label">Role</span>
+          <select id="prefs-role" class="choice px-3 py-2 text-sm cursor-pointer">
+            {roles.map((r) => <option value={r.id}>{r.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <p class="mt-4 text-sm text-[var(--text-muted)]">Your path becomes <span id="prefs-path" class="text-[var(--text)]"></span>. Finished lessons stay finished.</p>
+      <div class="mt-5 flex flex-wrap items-center gap-4">
+        <button type="submit" class="btn btn-primary px-4 py-2 text-sm">Save</button>
+        <button type="button" id="prefs-cancel" class="text-sm text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <script>
+    // Bundled (not inline) so it shares tested logic from src/lib.
+    import { defaultPath, PATH_LABELS, type PathId } from "../lib/paths";
+
+    // biome-ignore lint/suspicious/noExplicitAny: window.school is plain JS (public/school.js)
+    const school = (window as unknown as { school: any }).school;
+    const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+    const summary = (path: PathId) => `${PATH_LABELS[path]} · ${school.pathCourse(path).length} lessons`;
+
+    // A radio group with roving tabindex, arrows, Home and End.
+    function radio(attr: string, onPick: () => void) {
+      const items = Array.from(document.querySelectorAll<HTMLElement>(`button[${attr}]`));
+      const check = (el: HTMLElement) => {
+        for (const b of items) b.setAttribute("aria-checked", b === el ? "true" : "false");
+      };
+      const sync = school.rovingGroup(items, "aria-checked", (el: HTMLElement) => {
+        check(el);
+        onPick();
+      });
+      return {
+        value: () => items.find((b) => b.getAttribute("aria-checked") === "true")?.getAttribute(attr) || "",
+        set: (v: string | null) => {
+          const el = items.find((b) => b.getAttribute(attr) === v);
+          if (el) {
+            check(el);
+            sync();
+          }
+        },
+      };
+    }
+
+    // ---- Visitors: two choices, a Vibe Pass, then the first lesson ----
+    function startCourse() {
+      const surface = radio("data-surface", preview);
+      const role = radio("data-role", preview);
+      function preview() {
+        $("path-preview").textContent = `Your path: ${summary(defaultPath(role.value(), surface.value()))}`;
+      }
+      // Earlier picks in this browser (lesson pages save the surface too).
+      surface.set(school.getSurface());
+      role.set(school.getRole());
+      preview();
+
+      const btn = $("enroll-button") as HTMLButtonElement;
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        $("enroll-error").classList.add("hidden");
+        $("enroll-status").textContent = "Printing your Vibe Pass...";
+        const s = surface.value() || "cli";
+        const r = role.value() || "developer";
+        const path = defaultPath(r, s);
+        // Not enrolled yet, so setPath only saves locally: the profile gets
+        // one write with every field, and no two writes race.
+        school.setSurface(s);
+        school.setRole(r);
+        school.setPath(path);
+        try {
+          await school.enroll();
+          await school.saveProfile({ surfaces: [s], role: r, path });
+          const first = school.pathCourse(path)[0];
+          window.location.assign(`/lessons/${first ? first.slug : "installation"}`);
+        } catch (e) {
+          console.error("Enrollment failed", e);
+          $("enroll-error").classList.remove("hidden");
+          $("enroll-status").textContent = "";
+          btn.disabled = false;
+        }
+      });
+    }
+
+    // ---- Enrolled: the pass, and a quiet way to change the choices ----
+    function showPass(id: string) {
+      $("pass-id").textContent = id;
+      function renderPass() {
+        const p = school.getCachedProgress() || {};
+        if (p.createdAt) {
+          $("pass-since").textContent = `Since ${new Date(p.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+        }
+        const path: PathId = school.getPath();
+        const prog = school.pathProgress(path);
+        $("pass-path").textContent = `Path: ${PATH_LABELS[path]} · ${prog.done} of ${prog.total} lessons done`;
+      }
+      renderPass();
+      school.ready.then(renderPass);
+      school.onProgress(renderPass);
+
+      const toggle = $("prefs-toggle");
+      const form = $("prefs") as unknown as HTMLFormElement;
+      const surfaceSel = $("prefs-surface") as unknown as HTMLSelectElement;
+      const roleSel = $("prefs-role") as unknown as HTMLSelectElement;
+      const notePath = () => {
+        $("prefs-path").textContent = summary(defaultPath(roleSel.value, surfaceSel.value));
+      };
+      const open = (on: boolean) => {
+        form.hidden = !on;
+        toggle.setAttribute("aria-expanded", on ? "true" : "false");
+        if (!on) return;
+        const prof = (school.getCachedProgress() || {}).profile || {};
+        surfaceSel.value = school.getSurface() || (prof.surfaces || [])[0] || "cli";
+        roleSel.value = school.getRole() || prof.role || "developer";
+        if (!surfaceSel.value) surfaceSel.selectedIndex = 0;
+        if (!roleSel.value) roleSel.selectedIndex = 0;
+        notePath();
+        surfaceSel.focus();
+      };
+      surfaceSel.addEventListener("change", notePath);
+      roleSel.addEventListener("change", notePath);
+      toggle.addEventListener("click", () => open(Boolean(form.hidden)));
+      $("prefs-cancel").addEventListener("click", () => {
+        open(false);
+        toggle.focus();
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const save = form.querySelector<HTMLButtonElement>("button[type=submit]");
+        if (save) save.disabled = true;
+        const s = surfaceSel.value;
+        const r = roleSel.value;
+        const path = defaultPath(r, s);
+        school.setSurface(s);
+        school.setRole(r);
+        // One profile write at a time, so the second can't undo the first.
+        const pathSaved = await school.setPath(path);
+        const profileSaved = await school.saveProfile({ surfaces: [s], role: r });
+        if (save) save.disabled = false;
+        school.refreshHeader?.();
+        renderPass();
+        open(false);
+        toggle.focus();
+        school.toast(
+          pathSaved && profileSaved
+            ? `Saved. Your path: ${PATH_LABELS[path]}.`
+            : "Saved in this browser. Vibe School didn't answer, so try again later.",
+        );
+      });
+    }
+
+    const studentId = school.getStudentId();
+    if (studentId) showPass(studentId);
+    else startCourse();
+  </script>
+</Base>
