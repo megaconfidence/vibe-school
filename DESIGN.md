@@ -1,82 +1,148 @@
 # Vibe School design system
 
-Visual, typographic, and information-architecture rules for every page and component in Vibe School. Follow this spec for every new screen, widget, or edit.
+Visual, typographic, and information-architecture rules for every page and component in Vibe School. Tokens and component classes live in `src/styles/main.css`, the page shell in `src/layouts/Base.astro`. `src/lib/ui-guardrails.test.ts` (`npm test`) enforces the hard rules, and the repo skill `.vibe/skills/vibe-school-ui/SKILL.md` is the short checklist.
 
 ## Philosophy
 
-- **Whitespace and hairlines over boxes.** Use spacing and 1px hairlines (`var(--hair)`) to structure pages. Reserve `.panel` for primary focal surfaces (popovers, the Vibe launch card, the onboarding/certificate showcase, or a single main dashboard card) — never wrap every row, hint, or helper paragraph in its own bordered card.
+- **Whitespace and hairlines over boxes.** Structure pages with spacing and 1px hairlines (`var(--hair)`, or the `.hairline` border colour). Keep `.panel` for focal surfaces: the Vibe launch card, the onboarding or certificate showcase, a single main dashboard card. Never wrap every row, hint, or helper paragraph in its own bordered card.
 - **One focal point per screen.** Each page leads with one primary action and folds secondary details away.
-- **Restraint with pixel art.** Pixel sprites (`public/pixel/` with `.pixel` and `alt=""`) belong to signature moments: the brand mark, Vibe Pass, completion trophy, and footer sitting cat. Do not repeat tiny icons on every list row or meta line.
-- **Short, human copy.** Say it once in plain language. No em dashes, no multi-sentence UI explainer blocks, no filler ("comprehensive", "seamless", "leverage", "unlock", "powerful").
+- **Restraint with pixel art.** Pixel sprites (`public/pixel/`, with the `.pixel` class and `alt=""`) mark surfaces and signature moments: the Vibe Pass, surface pickers, the completion trophy, the live session strip, and the footer's sitting cat. Don't repeat tiny icons on every list row or meta line.
+- **Short, human copy.** Say it once in plain language. No em dashes, no multi-sentence explainer blocks, no filler ("comprehensive", "seamless", "leverage", "unlock", "powerful").
 
-## Palette & semantic tokens (`src/styles/main.css`)
+## Tokens (`src/styles/main.css`)
 
-Always use semantic CSS variables — never hardcoded Tailwind `gray`/`stone` colors. Test both light (`:root`) and dark (`.dark`) modes.
+Use the semantic CSS variables, never Tailwind's neutral palettes (`gray`, `stone`, `slate`, `zinc`, `neutral`). Light values sit on `:root`; dark values on `.dark`, which the theme toggle sets on `<html>`. Check both.
 
-| Token | Light (Paper) | Dark (Ink) | Role |
+### Colour
+
+| Token | Light (paper) | Dark (ink) | Role |
 |---|---|---|---|
 | `--bg` | `#fbfbf8` | `#171722` | Page background |
-| `--bg-raised` | `#ffffff` | `#1d1d2a` | Focal panels, popovers, inputs |
-| `--bg-sunk` | `#f5f4ef` | `#242433` | Subtle fills, hover pills, callouts |
+| `--bg-raised` | `#ffffff` | `#1d1d2a` | Panels, popovers, fields, choice cards, the session strip |
+| `--bg-sunk` | `#f5f4ef` | `#242433` | Subtle fills, hover washes, callouts, code |
 | `--text` | `#171722` | `#f5f4ef` | Primary ink |
-| `--text-muted` | `#58586f` | `#b8b8cc` | Secondary copy, nav links |
-| `--text-label` | `#5e5e74` | `#9a9ab0` | Quiet eyebrows, counters |
-| `--hair` / `--hair-strong` | `rgba(23,23,34,0.12 / 0.22)` | `rgba(245,244,239,0.10 / 0.20)` | Dividers & interactive borders |
-| `--accent` | `#fa500f` | `#fa500f` | Decorative accents only (bars, dots, active rings) |
-| `--accent-text` | `#c93a00` | `#ff9a4d` | Accessible text links and highlights (4.7:1+) |
-| `--accent-soft` | `#fff1e8` | `rgba(250,80,15,0.12)` | Active pills, banners, next-lesson highlight |
-| `--btn-bg` / `--btn-text` | `#171722` / `#fbfbf8` | `#f5f4ef` / `#171722` | Primary ink button |
+| `--text-muted` | `#58586f` | `#b8b8cc` | Secondary copy, nav links, hints |
+| `--text-label` | `#5e5e74` | `#9a9ab0` | Eyebrows (`.label`), tab labels, rail numbers, placeholders |
+| `--hair` | `rgba(23, 23, 34, 0.12)` | `rgba(245, 244, 239, 0.1)` | Dividers and panel borders |
+| `--hair-strong` | `rgba(23, 23, 34, 0.22)` | `rgba(245, 244, 239, 0.2)` | Interactive borders: fields, choices, ghost buttons, popovers |
+| `--grid-line` | `rgba(23, 23, 34, 0.05)` | `rgba(245, 244, 239, 0.035)` | The `.grid-bg` drafting grid |
+| `--accent` | `#fa500f` | `#fa500f` (not overridden) | Decorative only: bars, dots, rings, the focus outline |
+| `--accent-text` | `#c93a00` | `#ff9a4d` | Text-safe orange for links and highlights (4.7:1 on paper) |
+| `--accent-soft` | `#fff1e8` | `rgba(250, 80, 15, 0.12)` | Current rail item, selected choice, banners, the next lesson |
+| `--btn-bg` / `--btn-text` | `#171722` / `#fbfbf8` | `#f5f4ef` / `#171722` | Primary buttons and the toast |
+| `--btn-hover` | `#343446` | `#ebe9e0` | Primary button hover |
+| `--prose-body` | `#343446` | `#d6d6e0` | Body text in `.prose` |
+| `--prose-bullets` | `#b8b8cc` | `#6f6f84` | List markers in `.prose` |
 
-Shape tokens: `--radius: 10px`, `--radius-sm: 6px`, `--header-h: 4rem`.
+### Shadow
 
-## Typography scale
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--shadow-pop` | `0 1px 2px rgba(23, 23, 34, 0.06), 0 12px 32px -12px rgba(23, 23, 34, 0.24)` | `0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -12px rgba(0, 0, 0, 0.75)` | `.popover`, `.panel-float`, `.toast` |
 
-- **Display headings (`h1`, `h2`, `h3`, `.font-display`):** `ALT Mistral` (fallback `Inter 500`), sentence case, tight tracking (`-0.02em` on `h1`).
-- **Body (`body`, `.prose`):** `Inter`, `1rem` (`16px`), `line-height: 1.6`.
-- **Secondary / metadata / hints / buttons:** `text-sm` (`14px`) or `text-[0.9375rem]` (`15px`).
-- **Floor:** `0.78rem` (`12.5px`) for `.label`, `.chip`, and `.rail-mark` only. **Never use `text-xs` (`12px`) or sub-12px micro-text on readable copy, card blurbs, table cells, or hints.**
+Hoverable cards (`.lift`) get `0 8px 24px -16px rgba(23, 23, 34, 0.35)` on hover (`rgba(0, 0, 0, 0.8)` in dark).
+
+### Brand colours
+
+`@theme` also exposes fixed brand colours as Tailwind colours (`bg-crimson`, `text-paper`): `paper` `#fbfbf8`, `cream` `#f5f4ef`, `cream-200` `#ebe9e0`, `ink` `#171722`, `ink-2` `#242433`, `ink-3` `#343446`, `muted` `#58586f`, `label` `#6f6f84`, and the sunset `sun` `#ffaf01`, `tangerine` `#ff8204`, `orange` `#fa500f`, `red` `#e51300`, `crimson` `#c4001d`. They don't follow the theme, so prefer the semantic tokens and keep these for fixed moments such as the crimson Disenroll button.
+
+### Type, shape, and motion
+
+| Token | Value |
+|---|---|
+| `--font-sans` | `"Inter", ui-sans-serif, system-ui, sans-serif` (body) |
+| `--font-display` | `"ALT Mistral", "Inter", ui-sans-serif, system-ui, sans-serif` (headings, buttons) |
+| `--font-label` | `"Space Mono", ui-monospace, Menlo, monospace` (labels, chips, tabs) |
+| `--font-mono` | `ui-monospace, "SF Mono", "Cascadia Code", Menlo, Monaco, Consolas, monospace` (code) |
+| `--radius` | `10px`: panels, popovers, choices, callouts, banners, the session strip |
+| `--radius-sm` | `6px`: buttons, fields, menu items, nav links, rail links |
+| `--header-h` | `4rem`: the `h-16` top bar; offsets the sticky rail and heading anchors |
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` |
+| `--dur-1` / `--dur-2` / `--dur-3` | `120ms` / `220ms` / `420ms` |
+
+Chips, lesson status boxes, and inline code use a `4px` radius; prose code blocks use `8px`.
+
+## Typography
+
+- **Headings (`h1`, `h2`, `h3`, `.font-display`):** `--font-display` at weight `500`, sentence case. Page titles typically use `font-display text-4xl leading-[1.05] tracking-[-0.02em] sm:text-5xl`; section headings `font-display text-2xl tracking-tight`.
+- **Body:** Inter at `1rem` (16px) with `line-height: 1.6`.
+- **Prose (lesson notes, reference pages):** `class="prose dark:prose-invert max-w-none"`, `line-height: 1.7`, `--prose-body` text, `--accent-text` links. Each `h2` (`1.5em`) opens on a hairline; `h3` is `1.25em`, `h4` `1.0625em`.
+- **Secondary (meta, hints, descriptions):** `text-sm` (14px) or `text-[0.9375rem]` (15px).
+- **Buttons:** `.btn-sm` 14px, `.btn-md` 15px, `.btn-lg` 16px, in `--font-display` 500.
+- **Space Mono caps:** `.label`, `.pass-count`, `.surface-tab-button`, and `.launch-tab` at `0.8125rem` (13px).
+- **Floor: `0.78rem` (about 12.5px).** Only `.chip`/`.surface-chip`, `.rail-mark`, `.copy-code`, and `.prose thead th` sit on it. In templates, never use `text-xs` (12px), an arbitrary size under `0.8rem` (`text-[0.75rem]`), or `text-[8px]` to `text-[11px]`. In CSS, never set a `font-size` (or `font` shorthand) under `0.78rem` or `12px`.
 
 ## Component primitives
 
 | Class | Use for |
 |---|---|
-| `.label` | Quiet uppercase Space Mono section eyebrow (`0.78rem`). Do not use for links, buttons, or body copy. |
-| `.back-link` | Single `← Course` link at the top of secondary pages. |
-| `.panel` | Focal raised surface (`--bg-raised`, `1px solid --hair`, `--radius`). |
-| `.popover` / `.panel-float` | Floating menus (Reference dropdown, Vibe Pass popover) with `--shadow-pop`. |
-| `.btn` + `.btn-primary` / `.btn-ghost` + `.btn-sm` / `.btn-md` / `.btn-lg` | Buttons. Primary buttons are ink with an orange `.arrow`. |
-| `.choice` | Selectable radio/option cards (`aria-checked` / `aria-pressed`). Never use `.choice` for text inputs. |
-| `.field` | Text `<input>`, `<select>`, and `<textarea>` controls. |
-| `.chip` / `.surface-chip` | Compact status or category tags (`0.78rem`). |
-| `.callout` / `.theme-banner` | Full-border callouts and completion banners (`--radius`, subtle full border + surface tint). |
-| `.sunset-bar` | 5-band Mistral gradient strip reserved for signature moments (top edge, Vibe Pass popover, certificate). |
+| `.label` | A quiet eyebrow: Space Mono caps, `0.8125rem`, `letter-spacing: 0.05em`, `--text-label`. Not for links, buttons, or body copy. |
+| `.back-link` | The one `← Course` (or `← Exercises`) link at the top of a secondary page and of the lesson rail: `0.875rem`, `--text-muted`, `--text` on hover, sized to its text. |
+| `.panel` | A focal surface: `--bg-raised`, `1px solid var(--hair)`, `--radius`. |
+| `.popover` | Menus that drop from a trigger (`#ref-menu`, `#pass-popover`, the path picker on `/`): `--bg-raised`, `1px solid var(--hair-strong)`, `--radius`, `--shadow-pop`, `z-index: 50`. Drops in (`pop-in`) when un-hidden. |
+| `.panel-float` | The same lift for anything else that floats, on `/` (the specimen Vibe Pass) and `/trophy`. |
+| `.menu-item` | Rows in a popover or the mobile menu: `0.9375rem`, `--radius-sm`, a `--bg-sunk` wash on hover. `aria-current="page"` adds weight and a 6px `--accent` square; `.menu-item-desc` adds a muted second line; `.is-quiet` mutes a secondary action (Disenroll); `.is-accent` marks the one to take now. |
+| `.btn` with `.btn-primary` or `.btn-ghost`, sized `.btn-sm`, `.btn-md`, or `.btn-lg` | Buttons, 32, 40, or 48px tall: `--radius-sm`, `--font-display` 500, and a 1px border on every variant so sizes line up. Primary is `--btn-bg` ink with an orange `.arrow` that slides on hover; ghost is a `--hair-strong` outline whose border turns `--text` on hover. |
+| `.icon-btn` | Square `2.25rem` top bar buttons (`#theme-toggle`, `#menu-toggle`): `--text-muted`, `--radius-sm`; `--text` on a `--bg-sunk` wash on hover or when `aria-expanded="true"`. |
+| `.theme-link` | Inline text links: `--accent-text`, always underlined (1px, 3px offset). |
+| `.choice` | Selectable cards only: `role="radio"` with `aria-checked`, or `aria-pressed`. `--hair-strong` border, `--bg-raised`, `--radius`; selected adds an `--accent` border, an `--accent-soft` wash, and a 1px ring (`inset 0 0 0 1px`). Never on `<input>`, `<select>`, or `<textarea>`. |
+| `.field` | Every text `<input>`, `<select>`, and `<textarea>`: full width, `min-height: 2.75rem` (44px), 16px text so phones don't zoom, a `--hair-strong` border (`--text-muted` on hover and focus), `--radius-sm`, `--bg-raised`, and `--text-label` placeholders. `select.field` swaps the native arrow for the pixel chevron; `textarea.field` resizes vertically. |
+| `.chip` / `.surface-chip` | Compact tags: Space Mono caps at the `0.78rem` floor, a `--hair-strong` border, `4px` radius, `--text-muted`. |
+| `.callout` | A note in lesson MDX (`<div class="callout">`): `1px solid var(--hair-strong)`, `--bg-sunk`, `--radius`, `0.9375rem`. |
+| `.theme-banner` | Completion banners: an `--accent-soft` wash inside a full 1px border of `--accent` at 28%, `--radius`. |
+| `.sunset-bar` | The 3px, five-band sunset strip (`#ffaf01`, `#ff8204`, `#fa500f`, `#e51300`, `#c4001d`; one empty `<span>` per band). Signature moments only: the top edge of every page, the Vibe Pass popover, the specimen pass on `/`, and the Up next card once the path is done (`#done-bar`). |
+| `.progress-track` / `.progress-fill` | Progress meters: a 4px `--hair` track and an `--accent` fill that grows over 700ms. |
+| `.hairline` / `.sunk` / `.sunk-soft` | Helpers: the `--hair` border colour, a `--bg-sunk` fill, and a lighter sunk fill (45% `--bg-sunk` into `--bg-raised`). |
+| `.grid-bg` | A 40px `--grid-line` drafting grid behind signature art. |
+| `.pixel` | Pixel-art images (`image-rendering: pixelated`), always with `alt=""`. |
 
-## Shell & information architecture (`src/layouts/Base.astro`)
+## Shell (`src/layouts/Base.astro`)
 
-- **Header (`h-16`):** Brand mark on the left; **3 top-level nav items** (`Course`, `Exercises`, `Reference` dropdown containing Cheatsheet, Glossary, Example project, Plugin, Tips, Troubleshooting); on the right, visitor `Get started` button OR enrolled **Vibe Pass progress trigger** (`#header-progress`) + `#theme-toggle`.
-- **Vibe Pass popover (`#pass-popover`):** Opens from the top-right progress button. Shows Vibe Pass ID + 1-click Copy, enrolled date, active path + progress, surfaces used, and links to Sync surfaces (`/link`), Preferences (`/start`), Certificate & sticker (`/trophy`), and **Disenroll** (`/disenroll`).
-- **Lesson sidebar rail:** When `rail` is set, displays the learner's **entire active path** (`01..N` with checkmarks, `+` with sr-only `Extra` when viewing an off-path lesson).
-- **Footer (1 row):** Sitting pixel cat + `Vibe School` on the left; 4 links on the right (`Docs`, `Discord`, `Feedback`, `About`). Never add `Disenroll` or link walls to the footer.
+| Class | Part |
+|---|---|
+| `.site-header` | The sticky top bar: frosted `--bg` (86%, `blur(14px)`), a `--hair` bottom border, `z-index: 40`. It stays put across page transitions. |
+| `.brand` | The gradient symbol and the `Vibe School` wordmark (screen-reader only below 22.5rem). |
+| `.nav-link` / `.nav-chevron` | Primary nav: `0.9375rem`, `--text-muted`. The current section (`aria-current`, `.is-active`, or an open menu) sits on a `--bg-sunk` wash. The 12px pixel chevron flips when its menu opens. |
+| `.pass-trigger` / `.pass-count` | The Vibe Pass button (`#header-progress`): `2.25rem` tall, a `--hair-strong` border, `--radius-sm`, a `w-16` progress meter (from `sm`), the `done/total` count in Space Mono `0.8125rem`, and a chevron. Hover or open: `--text`, a `--text-muted` border, a `--bg-sunk` wash. |
+| `.mobile-menu` | The menu below `md`: primary nav, the Reference links, and Get started for visitors, scrolling within the viewport under the header. |
+| `.rail-inner` / `.rail-list` | The sticky lesson rail (`top: calc(var(--header-h) + 2.5rem)`); the list scrolls on its own when the path is long. |
+| `.rail-link` / `.rail-mark` / `.rail-title` | Rail rows: `0.9375rem`, `--text-muted`, `--radius-sm`, a `--bg-sunk` wash on hover. The current lesson is `--text`, weight 500, on `--accent-soft`, with an `--accent-text` mark. `.rail-mark` is Space Mono `0.78rem` with a `1.5rem` min width, so every title starts on the same line. |
+| `.sync-strip` | The live session strip (`#session-sync-bar`) at the top of `<main>`: a wrapping row, `0.75rem 1rem` padding, `1px solid var(--hair-strong)`, `--radius`, `--bg-raised`, `0.875rem` text. Enters with `.banner-in`. |
+| `.site-footer` / `.footer-link` | The footer: a `--hair` top border, and `--text-muted` links that turn `--text` on hover. |
+
+### Layout
+
+- **Top edge:** a `Skip to content` link, then a `.sunset-bar` above the header on every page.
+- **Header (`h-16`):** `.brand` on the left, then a primary nav of exactly **3 items**: `Course`, `Exercises`, and the `Reference` menu (`#ref-toggle` opens `#ref-menu`) with Cheatsheet, Glossary, Example project, Vibe School plugin, Tips, and Troubleshooting, each with a one-line blurb. On the right, visitors get a `Get started` ghost button (`btn btn-ghost btn-sm`, from `sm`, not on `/` or `/start`) and enrolled students the Vibe Pass trigger; everyone gets `#theme-toggle`, plus `#menu-toggle` below `md`.
+- **Vibe Pass popover (`#pass-popover`, `w-80`):** a `.sunset-bar`; the `Vibe Pass` label and `Since <date>`; PixelM, the pass ID, and a Copy button (toast: "Copied Vibe Pass ID."); the path and `N of M lessons`; one `.surface-dot` per surface, faded until used. Then `.menu-item` links to Sync surfaces (`/link`), Preferences (`/start`), and Certificate & sticker (`/trophy`, `.is-accent` with a trophy icon once the path is done). **Disenroll** (`/disenroll`) sits alone in the last section as `.menu-item is-quiet` and appears nowhere else in the shell.
+- **Lesson rail (`rail` prop, from `lg`):** a `.back-link` to the course, the path name (`#rail-path-label`), then every lesson. Before first paint, `school.updateRail()` hides lessons off the student's path and numbers the rest `01..N` along it. A finished lesson shows a tick (read out as "done"); an off-path lesson shows only while it's open, marked `+` ("extra, not on your path").
+- **Live session strip (`#session-sync-bar`):** shown only when Vibe or another browser is on a different lesson in the last two hours: the surface icon, "Active in {surface}: {lesson}", a `Go to lesson` primary button, and Dismiss.
+- **Footer (one row):** the sitting pixel cat, `Vibe School`, and "Taught by Mistral Vibe" on the left; exactly four links on the right: `Docs` and `Discord` (new tab), `Feedback`, `About`. Never add `Disenroll` or a link wall.
 
 ## Page templates
 
-- **Landing (`/` visitor):** Calm editorial hero + clean read-only syllabus preview (`#visitor-lessons`). Enrollment happens on `/start`, never inline on `/`.
-- **Course home (`/` enrolled):** One focused **Continue** card (`#up-next`) above a **flat numbered syllabus** (`01..N`) for the active path with a quiet path picker. No nested track accordions or stacked dashboard widgets.
-- **Onboarding (`/start`):** Spacious 2–3 column grids (`sm:grid-cols-2 lg:grid-cols-3`, never 5-column cards) + hairline action bar.
-- **Lesson pages (`/lessons/[slug]`):** Header (breadcrumb/progress, title, description, 1-line meta, compact 2-col goals) → single primary Action card (`AgentPrompt`, checklist, or self-paced steps) → folded `<details id="notes">` → spacious Prev / Mark complete / Next footer + quiet Feedback link.
-- **Secondary pages (`/exercises`, `/link`, `/trophy`, `/feedback`, `/admin`, Reference pages):** Start with `.back-link`, one clean header, generous spacing, and consistent `.field` / `.btn` primitives.
+- **Landing (`/`, visitors):** a calm hero with a `Start the course` button (`btn btn-primary btn-lg`) and a decorative specimen Vibe Pass on `.grid-bg`, then a read-only syllabus preview (`#visitor-lessons`). Enrollment happens on `/start`, never inline on `/`.
+- **Course home (`/`, enrolled, `#dashboard`):** one **Up next** card (`#up-next`, a `.panel`) above a flat numbered syllabus (`01..N`) for the active path, with a quiet path picker (`#path-picker`, a `.popover` of `.menu-item` rows). No nested track accordions or stacked dashboard widgets.
+- **Onboarding (`/start`):** `.choice` cards (`role="radio"`, `p-5`) for surface and role in `sm:grid-cols-2 lg:grid-cols-3` grids, then a hairline action bar.
+- **Lesson pages (`/lessons/[slug]`):** header (`N of M`, title, description, one meta line, goals in `sm:grid-cols-2`) → a `.theme-banner` once done → one action card (`AgentPrompt`, the browser checklist, or self-paced steps) → folded notes (`<details id="notes" class="notes">`, open for self-paced lessons) → one row of navigation (Previous, Mark complete when it applies, Next) → a quiet "Send feedback" `.theme-link`.
+- **Secondary pages** (`/exercises`, `/exercises/[slug]`, `/start`, `/link`, `/trophy`, `/feedback`, `/disenroll`, `/admin`, `/about`, `/contributing`, and the Reference pages): one `.back-link` at the top, one clean header, generous spacing, `.field` for inputs, and `.btn` for actions.
 
-## Active-state & selection indicators (Do / Don't)
+## Active states and selection
 
-- **Do:** Use soft surface tints (`--bg-sunk` / `--accent-soft`), crisp 1px full borders (`--accent` / `--hair-strong`), font weight contrast, bottom underlines on tabs, or a clean `6px × 6px` orange pixel square (`::after`).
-- **Don't:**
-  - **No curved left-border accents** (`border-left` / `border-l-*` / `box-shadow: inset Npx 0 0 var(--accent)` on rounded menus, banners, callouts, rail items, or alerts). Only prose `blockquote` uses a left rule.
-  - **No micro-text** (`text-xs`, `text-[0.6*]`, `text-[0.7*]`, or `font-size` below `0.78rem`).
-  - **No cramped 5-column card grids** (`grid-cols-5`).
-  - **No nested card-inside-card stacks** or verbose AI explainer paragraphs.
-  - **No em dashes** in UI copy.
+- **Do:** soft washes (`--bg-sunk`, `--accent-soft`), crisp 1px full borders (`--accent`, `--hair-strong`), weight contrast, a 2px bottom border on tabs (`.surface-tab-button`, `.launch-tab`), or a 6px `--accent` square (`.menu-item[aria-current="page"]::after`).
+- **Don't (the guardrail test fails on these):**
+  - **Left-border accents:** no `border-l`, `border-l-*`, or `border-s-*` utilities, no `border-left*` or `border-inline-start*` declarations, and no `inset Npx 0 0` side-stripe shadows on menus, banners, callouts, rail items, or alerts. The 2px prose `blockquote` rule is the only left border on the site.
+  - **Micro-text** under the floor (see Typography).
+  - **Cramped grids:** `grid-cols-5` or more equal columns. Use `sm:grid-cols-2 lg:grid-cols-3`.
+  - **Neutral palettes:** `gray-*`, `stone-*`, `slate-*`, `zinc-*`, or `neutral-*` colour classes. `dark:prose-invert` on `.prose` is fine.
+  - **Form controls:** a text input, select, or textarea without `.field`, or with `.choice`.
+  - **Hand-rolled back links:** the top `← Course` link is always `.back-link`.
+  - **Em dashes** in rendered copy: the character, `&mdash;`, `&#8212;`, or `\u2014`.
+- **Don't (caught in review):** nested card-inside-card stacks, verbose explainer paragraphs, title case headings.
 
-## Motion & feedback
+## Motion and feedback
 
-- Keep motion under `0.5s` using `--ease-out`, `--dur-1/2/3`, `.rise`, `.lift`, `.banner-in`, `.nudge`. Everything disables under `prefers-reduced-motion`.
-- Use `window.school.toast(text)` for copy/save confirmations and `window.school.celebrate(el)` only when a lesson/path finishes.
+- Use the tokens (`--ease-out`, `--ease-in-out`, `--dur-1/2/3`) and the helpers: `.rise` with `style="--d:N"` (a 60ms stagger), `.lift` for hoverable cards (up 2px with a soft shadow), `.banner-in`, and `.nudge` (two small bounces and an `--accent` border). Popovers drop in, `<details>` open smoothly, and page changes cross-fade (`@view-transition`, `--dur-2`).
+- Keep entrances and hovers under `0.5s` (`--dur-3` is 420ms) and never animate on scroll. The longer ones are deliberate: `.nudge` (600ms, twice), the progress fill (700ms), and the finish burst (900ms). Everything turns off under `prefers-reduced-motion`.
+- Feedback: `school.toast(text)` for quick confirmations such as copying; `school.celebrate(el)` (a burst of sunset squares) only when something is finished.

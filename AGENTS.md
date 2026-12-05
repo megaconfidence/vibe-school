@@ -16,11 +16,13 @@ before changing any page, component, or stylesheet. Automated regressions are
 enforced by `src/lib/ui-guardrails.test.ts` (`npm test`).
 
 - Tokens live in `src/styles/main.css` (`--bg`, `--text`, `--text-muted`,
-  `--accent`, `--accent-text`, `--hair`). Use them, not Tailwind gray/stone.
-- Building blocks: `.label` (Space Mono caps, `0.78rem` floor — never `text-xs`),
-  `.panel`, `.popover`, `.field` (for inputs/selects/textareas), `.choice`
+  `--accent`, `--accent-text`, `--hair`, `--shadow-pop`). Use them, not
+  Tailwind's gray, stone, slate, zinc or neutral palettes.
+- Building blocks: `.label` (Space Mono caps at `0.8125rem`; nothing goes
+  below the `0.78rem` floor, never `text-xs`), `.panel`, `.popover`,
+  `.menu-item`, `.field` (every text input, select and textarea), `.choice`
   (selectable cards only), `.back-link`, `.btn btn-primary`, `.btn-ghost`,
-  `.chip`, `.callout`, `.sunset-bar`.
+  `.icon-btn`, `.chip`, `.callout`, `.sunset-bar`.
 - No curved left-border accents (`border-l-*` / `box-shadow: inset Npx 0 0`) on
   UI elements; use soft tints, crisp full borders, or a 6px pixel square.
 - Headings use `font-display` (ALT Mistral, falls back to Inter 500).
@@ -40,7 +42,7 @@ enforced by `src/lib/ui-guardrails.test.ts` (`npm test`).
 
 ## How the course works
 
-Students enroll on the homepage by picking a main surface and a role, and get
+Students enroll on `/start` by picking a main surface and a role, and get
 a Vibe Pass with a student ID. The Code lessons build one project,
 `vibe-todo` (starter at `/examples/starter.zip`, source in `starter/`). Lesson 1 (Installation)
 is done in the browser. After that, each lesson page shows a **prompt** the
@@ -68,7 +70,9 @@ pull request), then asks the student to confirm the rest.
 
 - Astro 7, `@astrojs/cloudflare` adapter, `output: "server"`
 - MDX content collections: `lessons`, `exercises`, `pages` (`src/content.config.ts`)
-- Tailwind CSS v4 via `@tailwindcss/vite`, `stone` palette for dark mode
+- Tailwind CSS v4 via `@tailwindcss/vite` and `@tailwindcss/typography`,
+  themed by the semantic tokens in `src/styles/main.css` (dark mode is the
+  `.dark` class on `<html>`)
 - Cloudflare KV for student progress (binding `PROGRESS`). Local dev uses
   Miniflare's local KV, no account needed.
 - Biome for lint/format, Vitest for unit tests
