@@ -11,6 +11,7 @@
     "astro": "astro",
     "lint": "biome check . && astro check",
     "test": "vitest run",
+    "audit:freshness": "node -e 'import { writeFileSync } from \"node:fs\"; import { runFreshnessAudit, formatFreshnessMarkdown } from \"./src/lib/freshness.ts\"; const report = await runFreshnessAudit(process.cwd()); const md = formatFreshnessMarkdown(report); writeFileSync(\"freshness-report.md\", md + \"\\n\"); console.log(md); if (report.findings.some((f) => f.severity === \"error\")) process.exitCode = 1;'",
     "zips": "mkdir -p public/plugin public/examples && rm -f public/plugin/vibe-school.zip public/examples/starter.zip public/examples/agents-skills-instructions.zip && (cd plugin && zip -qrX ../public/plugin/vibe-school.zip vibe-school -x '*__pycache__*' '*.DS_Store' '*.todo.json' '*.pyc' '*student.json') && (cd starter && zip -qrX ../public/examples/starter.zip vibe-todo -x '*__pycache__*' '*.DS_Store' '*.todo.json' '*.pyc' '*student.json') && (cd src/examples && zip -qrX ../../public/examples/agents-skills-instructions.zip agents-skills-instructions -x '*__pycache__*' '*.DS_Store' '*.todo.json' '*.pyc' '*student.json')"
   },
   "dependencies": {

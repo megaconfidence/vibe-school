@@ -4,6 +4,11 @@ All notable changes to Vibe School are documented here and mirrored in [GitHub R
 
 ## [Unreleased]
 
+### Release 5 — Automated fortnightly content freshness audit
+
+- **Freshness auditor (`src/lib/freshness.ts`, `npm run audit:freshness`, `.github/workflows/freshness-audit.yml`)**:
+  - Added a fortnightly scheduled GitHub Action (1st & 15th at 09:00 UTC + manual dispatch) that audits all `docs.mistral.ai` links, flags deprecated Vibe agent TOML keys, tracks the latest `mistral-vibe` release, optionally runs a deep Vibe CLI comparison when `MISTRAL_API_KEY` is configured, and opens/updates a `content-freshness` GitHub issue (#3).
+
 ### Release 4 — Identity, cross-surface sync & admin analytics
 
 - **Cross-surface session sync (`PUT /api/session/{studentId}`, `school.js`, `Base.astro`)**:

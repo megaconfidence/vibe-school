@@ -1,0 +1,98 @@
+name: Fortnightly content freshness audit
+
+on:
+  schedule:
+    # Twice a month (1st and 15th at 09:00 UTC)
+    - cron: "0 9 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      open_issue_even_if_clean:
+        description: "Open a GitHub issue even when no drift is detected"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Run link and config schema freshness audit
+        id: deterministic
+        continue-on-error: true
+        run: |
+          npm run audit:freshness
+          if [ -f freshness-report.md ]; then
+            echo "has_findings=$(grep -q '## Findings' freshness-report.md && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_findings=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run deep Vibe CLI & docs comparison (optional, requires MISTRAL_API_KEY)
+        if: ${{ secrets.MISTRAL_API_KEY != '' }}
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          uv tool install --python 3.14 mistral-vibe
+          {
+            echo ""
+            echo "## Deep AI content drift review"
+            echo ""
+            vibe --trust --auto-approve -p "Inspect src/content/lessons/, src/content/pages/, and src/examples/agents-skills-instructions/. Compare CLI flags, slash commands, config keys (run \`vibe --version\`, \`vibe --help\`, \`vibe config schema\`), and https://docs.mistral.ai/llms.txt against the course instructions. List any outdated claims, broken flags, or deprecated settings with exact file paths and concrete proposed fixes. If everything matches, say 'No additional drift detected.' Do not edit any files." --max-turns 12 --output text
+          } >> freshness-report.md
+
+      - name: Upload audit report artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: freshness-report
+          path: freshness-report.md
+          retention-days: 30
+
+      - name: Open or update freshness GitHub issue
+        if: ${{ steps.deterministic.outputs.has_findings == 'true' || secrets.MISTRAL_API_KEY != '' || inputs.open_issue_even_if_clean == true }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("node:fs");
+            const body = fs.existsSync("freshness-report.md")
+              ? fs.readFileSync("freshness-report.md", "utf-8").slice(0, 60000)
+              : "Freshness audit finished without generating a report.";
+            const date = new Date().toISOString().slice(0, 10);
+            const title = `Content freshness audit (${date})`;
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: "content-freshness",
+              per_page: 5,
+            });
+            if (issues.length > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issues[0].number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ["content-freshness"],
+              });
+            }

@@ -71,5 +71,5 @@ Larger architectural release covering Mistral account linking, cross-surface ses
 
 Independent CI/automation track (can ship in parallel after Release 1).
 
-- [ ] **#3 — Fortnightly content crawl & drift detection**
-  Scheduled workflow (every 14 days) that crawls `docs.mistral.ai/vibe` and checks current `mistral-vibe` CLI releases/flags/config schema against all lessons, exercises, cheatsheet, glossary, and reference project files, flagging outdated claims and opening an issue or draft PR with proposed fixes.
+- [x] **#3 — Fortnightly content crawl & drift detection (`src/lib/freshness.ts`, `src/lib/freshness.test.ts`, `.github/workflows/freshness-audit.yml`)**
+  Scheduled workflow (1st & 15th of each month + `workflow_dispatch`) that checks all `docs.mistral.ai` links and deprecated Vibe config keys (`npm run audit:freshness`), optionally runs a deep `vibe -p` comparison against live docs and `vibe config schema` when `MISTRAL_API_KEY` is set, and opens/updates a `content-freshness` GitHub issue with findings and proposed fixes.
