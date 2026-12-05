@@ -27,16 +27,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           LAST_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)"
 
           if [ -n "$LAST_TAG" ]; then
-            COMMITS="$(git log "${LAST_TAG}..HEAD" --pretty=format:'%s')"
+            RANGE="${LAST_TAG}..HEAD"
           else
-            COMMITS="$(git log --pretty=format:'%s')"
+            RANGE="HEAD"
           fi
 
+          COMMITS="$(git log "$RANGE" --no-merges --pretty=format:'%s')"
           if [ -z "$COMMITS" ] && [ -z "$INPUT_TAG" ]; then
             echo "No new commits since ${LAST_TAG:-beginning}; skipping release."
             exit 0
@@ -71,13 +73,63 @@ jobs:
             exit 0
           fi
 
-          echo "Creating GitHub Release ${NEXT_TAG} (previous: ${LAST_TAG:-none})"
-          NOTES_ARGS=(--generate-notes)
-          if [ -n "$LAST_TAG" ]; then
-            NOTES_ARGS+=(--notes-start-tag "$LAST_TAG")
-          fi
+          RANGE="$RANGE" LAST_TAG="$LAST_TAG" NEXT_TAG="$NEXT_TAG" REPO="$REPO" node -e '
+            const { execSync } = require("node:child_process");
+            const fs = require("node:fs");
+            const range = process.env.RANGE;
+            const lastTag = process.env.LAST_TAG || "";
+            const nextTag = process.env.NEXT_TAG;
+            const repo = process.env.REPO;
 
+            const raw = execSync(`git log ${range} --no-merges --pretty=format:"%h%x1f%s"`, { encoding: "utf-8" }).trim();
+            const entries = raw ? raw.split("\n").map((line) => {
+              const [sha, subject] = line.split("\x1f");
+              return { sha, subject };
+            }) : [];
+
+            const buckets = {
+              breaking: [],
+              feat: [],
+              fix: [],
+              docs: [],
+              other: [],
+            };
+
+            const re = /^([a-z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/;
+            for (const { sha, subject } of entries) {
+              const m = re.exec(subject);
+              const link = `([\`${sha}\`](https://github.com/${repo}/commit/${sha}))`;
+              if (!m) {
+                buckets.other.push(`- ${subject} ${link}`);
+                continue;
+              }
+              const [, type, scope, bang, desc] = m;
+              const prefix = scope ? `**${scope}:** ` : "";
+              const line = `- ${prefix}${desc} ${link}`;
+              if (bang) buckets.breaking.push(line);
+              else if (type === "feat") buckets.feat.push(line);
+              else if (type === "fix" || type === "perf" || type === "revert") buckets.fix.push(line);
+              else if (type === "docs" || type === "ci" || type === "chore" || type === "build" || type === "refactor" || type === "test") buckets.docs.push(line);
+              else buckets.other.push(line);
+            }
+
+            const sections = [];
+            if (buckets.breaking.length) sections.push("## Breaking changes\n\n" + buckets.breaking.join("\n"));
+            if (buckets.feat.length) sections.push("## What\x27s new\n\n" + buckets.feat.join("\n"));
+            if (buckets.fix.length) sections.push("## Fixes\n\n" + buckets.fix.join("\n"));
+            if (buckets.docs.length) sections.push("## Documentation & maintenance\n\n" + buckets.docs.join("\n"));
+            if (buckets.other.length) sections.push("## Other changes\n\n" + buckets.other.join("\n"));
+
+            const compareUrl = lastTag
+              ? `https://github.com/${repo}/compare/${lastTag}...${nextTag}`
+              : `https://github.com/${repo}/commits/${nextTag}`;
+            sections.push(`**Full Changelog**: ${compareUrl}`);
+
+            fs.writeFileSync("release-notes.md", sections.join("\n\n") + "\n");
+          '
+
+          echo "Creating GitHub Release ${NEXT_TAG} (previous: ${LAST_TAG:-none})"
           gh release create "$NEXT_TAG" \
             --target "${GITHUB_SHA}" \
             --title "$NEXT_TAG" \
-            "${NOTES_ARGS[@]}"
+            --notes-file release-notes.md
