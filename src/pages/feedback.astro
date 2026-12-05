@@ -108,7 +108,7 @@ const KIND_ICONS: Record<FeedbackKind, string> = {
         <label>Website <input id="feedback-website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" /></label>
       </div>
 
-      <p id="feedback-error" class="hidden border-l-2 border-[var(--accent)] pl-3 text-sm text-[var(--accent-text)]" role="alert"></p>
+      <p id="feedback-error" class="hidden rounded-[var(--radius-sm)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3.5 py-2.5 text-sm text-[var(--accent-text)]" role="alert"></p>
 
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t hairline pt-8">
         <button type="submit" id="feedback-submit" class="btn btn-primary btn-lg"><span id="feedback-submit-label">Send feedback</span> <span class="arrow" aria-hidden="true">&rarr;</span></button>
