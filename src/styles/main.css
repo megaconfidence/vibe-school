@@ -9,6 +9,10 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Parts for enrolled students (`hidden enrolled:block`) or visitors
+   (`enrolled:hidden`), decided before first paint: school.js adds
+   .is-enrolled to <html> in <head>. */
+@custom-variant enrolled (&:where(.is-enrolled, .is-enrolled *));
 
 /* ALT Mistral is Mistral's licensed display face (internal use only, keep
    the repo private; see README). Headings fall back to Inter 500 if it is

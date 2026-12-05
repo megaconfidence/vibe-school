@@ -236,6 +236,10 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
         return;
       }
       school.markLessonVisited(lessonSlug);
+      // Tell the server which lesson this browser is on, so Vibe and the
+      // student's other browsers can follow. After the first fetch, so it's
+      // skipped when the server already has it. Never touches progress.
+      school.ready.then(function () { school.reportSession({ lessonSlug: lessonSlug }); });
 
       // ---- Path-aware navigation and progress ----
       var nextLink = $("next-link");

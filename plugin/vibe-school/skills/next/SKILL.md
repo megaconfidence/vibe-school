@@ -30,7 +30,10 @@ to report the surface and artifacts. Make every API call with `curl -s`.
    `curl -s "<origin>/api/lessons?studentId=<studentId>"` for the first
    incomplete lesson with `"inPath": true` if `nextLesson` is missing. If the
    student named a specific lesson or asked to skip ahead, use that instead.
-3. Tell the student in one line which lesson you are starting, then fetch
+3. Report your active surface and lesson so the student's browser stays in
+   sync without resetting progress:
+   `curl -s -X PUT -H 'Content-Type: application/json' -d '{"surface":"<cli|vscode|desktop>","lessonSlug":"<slug>"}' <origin>/api/session/<studentId>`
+4. Tell the student in one line which lesson you are starting, then fetch
    `<origin>/api/lessons/<slug>?studentId=<studentId>` and teach it as its
    `agentInstructions` say.
 

@@ -7,7 +7,9 @@ import {
   markExerciseIncomplete,
   markLessonComplete,
   markLessonIncomplete,
+  mergeStudentProgress,
   resetProgress,
+  updateActiveSession,
   updateProfile,
   withPathSummary,
 } from "./progress";
@@ -297,5 +299,50 @@ describe("withPathSummary", () => {
       "plugins",
     ]);
     expect(summary.nextLesson).toBe("interview");
+  });
+});
+
+describe("updateActiveSession & mergeStudentProgress", () => {
+  it("tracks active surface/lesson without resetting progress", async () => {
+    const kv = createFakeKv();
+    await createStudent(kv, "steady-mistral-4821");
+    await markLessonComplete(kv, "steady-mistral-4821", "installation");
+
+    const updated = await updateActiveSession(kv, "steady-mistral-4821", {
+      surface: "vscode",
+      lessonSlug: "skills",
+    });
+    expect(updated?.activeSession?.surface).toBe("vscode");
+    expect(updated?.activeSession?.lessonSlug).toBe("skills");
+    expect(updated?.completedLessons).toHaveLength(1);
+    expect(updated?.surfacesUsed).toContain("vscode");
+  });
+
+  it("merges completions and surfaces non-destructively across student IDs", async () => {
+    const kv = createFakeKv();
+    await createStudent(kv, "steady-mistral-4821");
+    await createStudent(kv, "swift-bise-1911");
+    await markLessonComplete(
+      kv,
+      "steady-mistral-4821",
+      "installation",
+      "browser",
+    );
+    await markLessonComplete(kv, "swift-bise-1911", "skills", "agent", {
+      surface: "cli",
+      artifacts: [{ kind: "skill", name: "new-command" }],
+    });
+
+    const merged = await mergeStudentProgress(
+      kv,
+      "steady-mistral-4821",
+      "swift-bise-1911",
+    );
+    expect(merged?.completedLessons.map((l) => l.slug).sort()).toEqual([
+      "installation",
+      "skills",
+    ]);
+    expect(merged?.surfacesUsed).toContain("cli");
+    expect(merged?.artifacts).toHaveLength(1);
   });
 });

@@ -44,6 +44,19 @@ export interface CompletedExercise {
   surface?: Surface;
 }
 
+export interface ActiveSession {
+  surface?: Surface;
+  lessonSlug?: string;
+  updatedAt: string;
+}
+
+export interface LinkedAccount {
+  mistralUserId: string;
+  email?: string;
+  name?: string;
+  linkedAt: string;
+}
+
 export interface StudentProgress {
   completedLessons: CompletedLesson[];
   completedExercises: CompletedExercise[];
@@ -52,6 +65,10 @@ export interface StudentProgress {
   artifacts: Artifact[];
   /** Surfaces the tutor has run in, in the order first seen. */
   surfacesUsed: string[];
+  /** Latest active surface/lesson reported by the browser or local tutor. */
+  activeSession?: ActiveSession;
+  /** Linked Mistral account metadata when signed in via OAuth. */
+  linkedAccount?: LinkedAccount;
   createdAt: string;
   updatedAt: string;
   deviceId?: string;
@@ -321,6 +338,112 @@ export async function getProfile(
   const progress = await getProgress(kv, studentId);
   if (!progress) return null;
   return progress.profile ?? {};
+}
+
+/**
+ * Update the student's active surface and/or current lesson without ever
+ * resetting completions, artifacts, or profile fields.
+ */
+export async function updateActiveSession(
+  kv: KVNamespace,
+  studentId: string,
+  session: { surface?: Surface; lessonSlug?: string },
+): Promise<StudentProgress | null> {
+  const progress = await getProgress(kv, studentId);
+  if (!progress) return null;
+
+  const now = new Date().toISOString();
+  const prev = progress.activeSession;
+  progress.activeSession = {
+    surface: session.surface ?? prev?.surface,
+    lessonSlug: session.lessonSlug ?? prev?.lessonSlug,
+    updatedAt: now,
+  };
+  progress.surfacesUsed = mergeSurfaces(progress.surfacesUsed, session.surface);
+  progress.updatedAt = now;
+  await kv.put(kvKey(studentId), JSON.stringify(progress));
+  return progress;
+}
+
+/** Attach a verified Mistral account to an existing student record. */
+export async function attachLinkedAccount(
+  kv: KVNamespace,
+  studentId: string,
+  account: LinkedAccount,
+): Promise<StudentProgress | null> {
+  const progress = await getProgress(kv, studentId);
+  if (!progress) return null;
+  progress.linkedAccount = account;
+  progress.updatedAt = new Date().toISOString();
+  await kv.put(kvKey(studentId), JSON.stringify(progress));
+  return progress;
+}
+
+/**
+ * Non-destructively merge progress from `sourceStudentId` into `targetStudentId`
+ * (used when linking two surfaces or signing into an existing Mistral account).
+ */
+export async function mergeStudentProgress(
+  kv: KVNamespace,
+  targetStudentId: string,
+  sourceStudentId: string,
+): Promise<StudentProgress | null> {
+  const target = await getProgress(kv, targetStudentId);
+  if (!target) return null;
+  if (targetStudentId === sourceStudentId) return target;
+
+  const source = await getProgress(kv, sourceStudentId);
+  if (!source) return target;
+
+  const lessonBySlug = new Map(target.completedLessons.map((l) => [l.slug, l]));
+  for (const item of source.completedLessons) {
+    if (!lessonBySlug.has(item.slug)) {
+      lessonBySlug.set(item.slug, item);
+    }
+  }
+  target.completedLessons = [...lessonBySlug.values()];
+
+  const exerciseBySlug = new Map(
+    target.completedExercises.map((e) => [e.slug, e]),
+  );
+  for (const item of source.completedExercises) {
+    if (!exerciseBySlug.has(item.slug)) {
+      exerciseBySlug.set(item.slug, item);
+    }
+  }
+  target.completedExercises = [...exerciseBySlug.values()];
+
+  for (const a of source.artifacts) {
+    target.artifacts = mergeArtifacts(
+      target.artifacts,
+      [{ kind: a.kind, ...(a.name ? { name: a.name } : {}) }],
+      { lesson: a.lesson, surface: a.surface, at: a.at },
+    );
+  }
+
+  for (const s of source.surfacesUsed) {
+    target.surfacesUsed = mergeSurfaces(target.surfacesUsed, s as Surface);
+  }
+
+  if (source.profile) {
+    target.profile = { ...source.profile, ...target.profile };
+  }
+
+  if (
+    source.activeSession &&
+    (!target.activeSession ||
+      source.activeSession.updatedAt > target.activeSession.updatedAt)
+  ) {
+    target.activeSession = source.activeSession;
+  }
+
+  if (source.createdAt < target.createdAt) {
+    target.createdAt = source.createdAt;
+  }
+
+  target.updatedAt = new Date().toISOString();
+  await kv.put(kvKey(targetStudentId), JSON.stringify(target));
+  return target;
 }
 
 /**

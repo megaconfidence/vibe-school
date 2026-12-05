@@ -65,6 +65,34 @@
     return p === "all" || Array.isArray(PATHS[p]);
   }
 
+  // [{id, label, icon}] for every surface, from src/lib/tracks.ts.
+  const SURFACES = window.__schoolSurfaces || [];
+
+  function isSurface(s) {
+    return SURFACES.some((x) => x.id === s);
+  }
+
+  // Writes to the student's record go out one at a time. The API reads,
+  // changes and saves the whole record, so two writes in flight together (a
+  // surface report and a path change, say) could undo each other.
+  let writing = Promise.resolve();
+  function serial(task) {
+    const run = writing.then(() => task());
+    writing = run.catch(() => null);
+    return run;
+  }
+
+  // Cross-surface session sync: the newest session followed here, the last
+  // one this browser reported, and the one whose strip was dismissed (each
+  // by its updatedAt).
+  const SESSION_KEYS = [
+    "school:session-seen",
+    "school:session-mine",
+    "school:session-dismissed",
+  ];
+  // True while following a surface picked elsewhere, so it isn't sent back.
+  let following = false;
+
   window.school = {
     read: read,
     write: write,
@@ -72,6 +100,10 @@
 
     getStudentId: () => read("studentId"),
     setStudentId: (id) => {
+      // Another student: session sync starts over.
+      if (read("studentId") !== id) {
+        for (const key of SESSION_KEYS) remove(key);
+      }
       write("studentId", id);
     },
     getDeviceId: deviceId,
@@ -79,13 +111,22 @@
     // Preferences picked on /start. Surface also drives <SurfaceTabs>.
     getSurface: () => read("school:surface"),
     // Every surface picker on the page (SurfaceTabs, the launch bar)
-    // listens for "school:surface" so they stay in sync.
-    setSurface: (s) => {
+    // listens for "school:surface" so they stay in sync. A pick made here
+    // also goes to the server, so Vibe and the student's other browsers
+    // follow; a surface followed from there isn't sent back.
+    setSurface: function (s) {
       write("school:surface", s);
       document.documentElement.dataset.surface = s;
       document.dispatchEvent(
         new CustomEvent("school:surface", { detail: { surface: s } }),
       );
+      if (following || !this.getStudentId()) return;
+      // The session known now is older than this pick: never follow it back.
+      const known = this.getActiveSession();
+      if (known?.updatedAt > (read("school:session-seen") || "")) {
+        write("school:session-seen", known.updatedAt);
+      }
+      this.reportSession({ surface: s });
     },
     getRole: () => read("school:role"),
     setRole: (r) => {
@@ -188,6 +229,16 @@
       const p = this.getCachedProgress();
       return p?.surfacesUsed || [];
     },
+    /** Where the student is active: { surface, lessonSlug, updatedAt }. */
+    getActiveSession: function () {
+      const p = this.getCachedProgress();
+      return p?.activeSession || null;
+    },
+    /** True when this browser reported the session (not Vibe elsewhere). */
+    isOwnSession: (session) =>
+      !!session?.updatedAt && session.updatedAt === read("school:session-mine"),
+    /** { id, label, icon } for a surface, or null. */
+    surfaceInfo: (id) => SURFACES.find((s) => s.id === id) || null,
 
     getVisitedLessons: () => {
       try {
@@ -220,20 +271,22 @@
       return data;
     },
 
-    saveProfile: async function (fields) {
+    saveProfile: function (fields) {
       const id = this.getStudentId();
-      if (!id) return null;
-      try {
-        const res = await fetch(`/api/profile/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(fields),
-          keepalive: true,
-        });
-        return res.ok ? res.json() : null;
-      } catch (_e) {
-        return null;
-      }
+      if (!id) return Promise.resolve(null);
+      return serial(async () => {
+        try {
+          const res = await fetch(`/api/profile/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(fields),
+            keepalive: true,
+          });
+          return res.ok ? res.json() : null;
+        } catch (_e) {
+          return null;
+        }
+      });
     },
 
     // Never rejects: offline or a restarting server just returns null.
@@ -245,10 +298,78 @@
         if (!res.ok) return null;
         const progress = await res.json();
         this.setCachedProgress(progress);
+        this._followSession(progress);
         return progress;
       } catch (_e) {
         return null;
       }
+    },
+
+    // A session newer than any seen here (Vibe starting a lesson in the CLI,
+    // another browser picking a surface): take its surface as this
+    // browser's too. Only the preference changes, never progress.
+    _followSession: function (progress) {
+      const s = progress?.activeSession;
+      if (!s?.updatedAt || s.updatedAt <= (read("school:session-seen") || ""))
+        return;
+      write("school:session-seen", s.updatedAt);
+      if (!isSurface(s.surface) || s.surface === read("school:surface")) return;
+      following = true;
+      try {
+        this.setSurface(s.surface);
+      } finally {
+        following = false;
+      }
+    },
+
+    // Tells the server which surface or lesson this browser is on, so Vibe
+    // and the student's other browsers can follow. Only the active session
+    // changes, never progress. Skipped when the server already has it, so
+    // repeats are free. Never rejects; there's no need to await it.
+    reportSession: function (fields) {
+      const id = this.getStudentId();
+      const body = {};
+      if (isSurface(fields?.surface)) body.surface = fields.surface;
+      if (typeof fields?.lessonSlug === "string" && fields.lessonSlug) {
+        body.lessonSlug = fields.lessonSlug;
+      }
+      if (!id || !(body.surface || body.lessonSlug)) {
+        return Promise.resolve(null);
+      }
+      return serial(async () => {
+        // Checked when its turn comes, after earlier reports have landed.
+        if (this.getStudentId() !== id) return null;
+        const known = this.getActiveSession();
+        if (
+          known &&
+          (!body.surface || body.surface === known.surface) &&
+          (!body.lessonSlug || body.lessonSlug === known.lessonSlug)
+        ) {
+          return null;
+        }
+        try {
+          const res = await fetch(`/api/session/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            keepalive: true,
+          });
+          if (!res.ok) return null;
+          const progress = await res.json();
+          if (this.getStudentId() !== id) return null;
+          this.setCachedProgress(progress);
+          const at = progress.activeSession?.updatedAt;
+          if (at) {
+            write("school:session-mine", at);
+            if (at > (read("school:session-seen") || "")) {
+              write("school:session-seen", at);
+            }
+          }
+          return progress;
+        } catch (_e) {
+          return null;
+        }
+      });
     },
 
     // Resolves after the first server fetch on this page (or right away when
@@ -341,23 +462,25 @@
       return navigator.clipboard.writeText(text);
     },
 
-    _complete: async function (body) {
+    _complete: function (body) {
       const id = this.getStudentId();
-      if (!id) return null;
+      if (!id) return Promise.resolve(null);
       body.source = "browser";
-      try {
-        const res = await fetch(`/api/progress/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) return null;
-        const progress = await res.json();
-        this.setCachedProgress(progress);
-        return progress;
-      } catch (_e) {
-        return null;
-      }
+      return serial(async () => {
+        try {
+          const res = await fetch(`/api/progress/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (!res.ok) return null;
+          const progress = await res.json();
+          this.setCachedProgress(progress);
+          return progress;
+        } catch (_e) {
+          return null;
+        }
+      });
     },
     markComplete: function (lessonSlug) {
       return this._complete({ lessonSlug: lessonSlug });
@@ -482,6 +605,7 @@
           "school:role",
           "school:path",
           "school:surface",
+          ...SESSION_KEYS,
         ]) {
           remove(key);
         }

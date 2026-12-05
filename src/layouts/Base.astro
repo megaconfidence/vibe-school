@@ -11,7 +11,7 @@ import "@fontsource/inter/600.css";
 import "../styles/main.css";
 import { getCollection } from "astro:content";
 import { PATHS } from "../lib/paths";
-import { TRACK_LABELS, type Track } from "../lib/tracks";
+import { SURFACE_ICONS, SURFACE_LABELS, SURFACES, TRACK_LABELS, type Track } from "../lib/tracks";
 
 interface Props {
 	title?: string;
@@ -55,6 +55,8 @@ const courseIndex = lessons.map((l) => ({
 	minutes: l.data.minutes ?? null,
 	surfaces: l.data.surfaces,
 }));
+// Every surface with its label and icon (school.surfaceInfo, session sync).
+const surfaceIndex = SURFACES.map((s) => ({ id: s, label: SURFACE_LABELS[s], icon: SURFACE_ICONS[s] }));
 
 const nav = [
 	{ href: "/", label: "Course" },
@@ -124,7 +126,7 @@ const isActive = (href: string) =>
         };
       })();
     </script>
-    <script is:inline define:vars={{ paths: PATHS, course: courseIndex }}>window.__schoolPaths = paths; window.__schoolCourse = course;</script>
+    <script is:inline define:vars={{ paths: PATHS, course: courseIndex, surfaces: surfaceIndex }}>window.__schoolPaths = paths; window.__schoolCourse = course; window.__schoolSurfaces = surfaces;</script>
     <script is:inline src="/school.js"></script>
   </head>
   <body class="min-h-screen flex flex-col">
@@ -203,6 +205,18 @@ const isActive = (href: string) =>
         </aside>
       )}
       <main id="main" tabindex="-1" class="min-w-0 py-10 lg:py-12 focus:outline-none">
+        <!-- Live session: the lesson Vibe (or another browser) is on, when it
+             isn't this page. Filled in and shown by the script below. -->
+        <section id="session-sync-bar" aria-label="Live session" class="panel banner-in mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-sm shadow-[inset_3px_0_0_var(--accent)]" hidden>
+          <span class="flex min-w-0 flex-1 basis-56 items-center gap-3">
+            <img id="session-sync-icon" src="/pixel/computer.svg" alt="" class="pixel w-6 h-6 shrink-0" width="24" height="24" />
+            <span class="min-w-0"><span id="session-sync-where">Active in Vibe</span>: <strong id="session-sync-lesson" class="font-medium"></strong></span>
+          </span>
+          <span class="flex items-center gap-4">
+            <a id="session-sync-go" href="/" class="btn btn-primary px-3 py-1.5 text-xs whitespace-nowrap">Go to lesson <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <button type="button" id="session-sync-dismiss" class="label hover:text-[var(--text)] cursor-pointer">Dismiss</button>
+          </span>
+        </section>
         <slot />
       </main>
     </div>
@@ -288,10 +302,53 @@ const isActive = (href: string) =>
           document.getElementById("header-progress-text").textContent = p.done + "/" + p.total;
         }
 
+        // Live session: when Vibe (or another browser) is on a lesson other
+        // than this page, a quiet strip links to it. Not for this browser's
+        // own reports, not after two hours, and not once dismissed (until the
+        // session moves on).
+        var bar = document.getElementById("session-sync-bar");
+        var dismiss = document.getElementById("session-sync-dismiss");
+        var pageEl = document.querySelector("[data-page-slug]");
+        var pageSlug = pageEl ? pageEl.getAttribute("data-page-slug") : null;
+        var barAt = null;
+        function renderSessionBar() {
+          var s = school.getStudentId() ? school.getActiveSession() : null;
+          var lesson = s && s.lessonSlug ? school.lessonInfo(s.lessonSlug) : null;
+          var show = !!lesson &&
+            s.lessonSlug !== pageSlug &&
+            Date.now() - Date.parse(s.updatedAt) < 2 * 60 * 60 * 1000 &&
+            !school.isOwnSession(s) &&
+            school.read("school:session-dismissed") !== s.updatedAt;
+          if (!show) {
+            bar.hidden = true;
+            barAt = null;
+            return;
+          }
+          // Only on change, so polling doesn't redraw it every two seconds.
+          if (s.updatedAt === barAt) return;
+          barAt = s.updatedAt;
+          var where = school.surfaceInfo(s.surface);
+          var icon = document.getElementById("session-sync-icon");
+          icon.hidden = !where;
+          if (where) icon.src = where.icon;
+          document.getElementById("session-sync-where").textContent = where ? "Active in " + where.label : "Active in another browser";
+          document.getElementById("session-sync-lesson").textContent = lesson.title;
+          document.getElementById("session-sync-go").href = "/lessons/" + lesson.slug;
+          bar.hidden = false;
+        }
+        dismiss.addEventListener("click", function () {
+          if (barAt) school.write("school:session-dismissed", barAt);
+          if (document.activeElement === dismiss) document.getElementById("main").focus({ preventScroll: true });
+          bar.hidden = true;
+          barAt = null;
+        });
+
         school.refreshHeader = refreshHeader;
         school.onProgress(refreshHeader);
+        school.onProgress(renderSessionBar);
         school.updateEnrolledIndicator();
         refreshHeader();
+        renderSessionBar();
         if (school.getStudentId()) {
           school.updateAllCheckmarks();
           school.fetchProgress().then(function () { school.updateAllCheckmarks(); });
