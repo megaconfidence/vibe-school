@@ -11,11 +11,18 @@ credit-card student ID, confetti or left sidebar.
 
 ## Design system
 
+Read `DESIGN.md` (and load the repo skill `.vibe/skills/vibe-school-ui/SKILL.md`)
+before changing any page, component, or stylesheet. Automated regressions are
+enforced by `src/lib/ui-guardrails.test.ts` (`npm test`).
+
 - Tokens live in `src/styles/main.css` (`--bg`, `--text`, `--text-muted`,
   `--accent`, `--accent-text`, `--hair`). Use them, not Tailwind gray/stone.
-- Building blocks: `.label` (Space Mono caps), `.panel`, `.btn btn-primary`
-  (ink button, orange arrow), `.btn-ghost`, `.chip`, `.choice` (selectable
-  card with `aria-pressed`/`aria-checked`), `.sunset-bar`.
+- Building blocks: `.label` (Space Mono caps, `0.78rem` floor — never `text-xs`),
+  `.panel`, `.popover`, `.field` (for inputs/selects/textareas), `.choice`
+  (selectable cards only), `.back-link`, `.btn btn-primary`, `.btn-ghost`,
+  `.chip`, `.callout`, `.sunset-bar`.
+- No curved left-border accents (`border-l-*` / `box-shadow: inset Npx 0 0`) on
+  UI elements; use soft tints, crisp full borders, or a 6px pixel square.
 - Headings use `font-display` (ALT Mistral, falls back to Inter 500).
 - Pixel icons from `public/pixel/` with the `pixel` class and `alt=""`.
   Sunset gradient only for signature moments (top bar, Vibe Pass).
