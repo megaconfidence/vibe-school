@@ -1,0 +1,83 @@
+name: Automatic GitHub Releases
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional explicit tag (e.g. v0.2.0); leave blank to auto-bump from Conventional Commits"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next semantic version and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          LAST_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)"
+
+          if [ -n "$LAST_TAG" ]; then
+            COMMITS="$(git log "${LAST_TAG}..HEAD" --pretty=format:'%s')"
+          else
+            COMMITS="$(git log --pretty=format:'%s')"
+          fi
+
+          if [ -z "$COMMITS" ] && [ -z "$INPUT_TAG" ]; then
+            echo "No new commits since ${LAST_TAG:-beginning}; skipping release."
+            exit 0
+          fi
+
+          if [ -n "$INPUT_TAG" ]; then
+            NEXT_TAG="$INPUT_TAG"
+          elif [ -z "$LAST_TAG" ]; then
+            NEXT_TAG="v0.1.0"
+          else
+            VER="${LAST_TAG#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VER"
+            MAJOR="${MAJOR:-0}"
+            MINOR="${MINOR:-0}"
+            PATCH="${PATCH:-0}"
+
+            if printf '%s\n' "$COMMITS" | grep -qE '^[a-z]+(\([^)]+\))?!:'; then
+              MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0
+            elif printf '%s\n' "$COMMITS" | grep -qE '^feat(\([^)]+\))?:'; then
+              MINOR=$((MINOR + 1)); PATCH=0
+            elif printf '%s\n' "$COMMITS" | grep -qE '^(fix|perf|revert)(\([^)]+\))?:'; then
+              PATCH=$((PATCH + 1))
+            else
+              echo "Only docs/chore/ci commits since ${LAST_TAG}; skipping automatic release."
+              exit 0
+            fi
+            NEXT_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+          fi
+
+          if git rev-parse -q --verify "refs/tags/${NEXT_TAG}" >/dev/null; then
+            echo "Tag ${NEXT_TAG} already exists; skipping."
+            exit 0
+          fi
+
+          echo "Creating GitHub Release ${NEXT_TAG} (previous: ${LAST_TAG:-none})"
+          NOTES_ARGS=(--generate-notes)
+          if [ -n "$LAST_TAG" ]; then
+            NOTES_ARGS+=(--notes-start-tag "$LAST_TAG")
+          fi
+
+          gh release create "$NEXT_TAG" \
+            --target "${GITHUB_SHA}" \
+            --title "$NEXT_TAG" \
+            "${NOTES_ARGS[@]}"

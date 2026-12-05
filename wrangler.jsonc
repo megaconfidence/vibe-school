@@ -22,16 +22,14 @@
     }
   ],
   // D1 database for learner feedback (Release 3) and analytics / account
-  // linking (Release 4). One-time production setup:
-  //   npx wrangler d1 create vibe-school-db
-  //   (paste the returned database_id below)
-  //   npx wrangler d1 migrations apply vibe-school-db --remote
+  // linking (Release 4). Migrations live in `migrations/`.
   // Optional Notion forwarding secrets (set via `npx wrangler secret put`):
   //   NOTION_TOKEN, NOTION_DATABASE_ID
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "vibe-school-db",
+      "database_id": "18aada9f-f00e-44b6-96d6-9ee34f72ef12",
       "migrations_dir": "migrations"
     }
   ],
