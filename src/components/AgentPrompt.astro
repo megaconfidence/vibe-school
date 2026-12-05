@@ -4,160 +4,188 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified for Vibe School.
 //
-// "Start in Vibe" card. One prompt, a compact "where are you?" selector that
-// only offers surfaces this lesson works in, and the plugin command as an
-// alternative. Lesson and exercise pages render it once at the top.
+// "Start in Vibe" card: one prompt to paste into Vibe, tabs for where the
+// student runs it (the local surfaces this lesson works in, all three for a
+// browser lesson, plus the plugin command), and one line on where to paste
+// it. Lesson and exercise pages render it once, near the top. It stays
+// hidden for visitors: the prompt carries the student ID.
+import { SURFACE_LABELS } from "../lib/tracks";
+
 interface Props {
 	title: string;
 	prompt?: string;
 	slug?: string;
 	kind?: "lesson" | "exercise";
 	surfaces?: string[];
-	/** Lesson order, so early lessons don't mention vibe-todo. */
+	/** The lesson runs inside vibe-todo, so the hints say to open Vibe there. */
+	project?: boolean;
+	/** Ignored. exercises/[slug].astro still passes it: remove both together. */
 	order?: number;
 }
 
-const { title, prompt, slug, kind, surfaces, order } = Astro.props;
+const { title, prompt, slug, kind, surfaces, project } = Astro.props;
+
+// The tutor always runs locally. A browser lesson (Work, Code Web) lists
+// where its hands-on part happens, not where the tutor runs, so it offers
+// all three.
+const LOCAL = ["cli", "vscode", "desktop"] as const;
+const browserLesson = surfaces?.some((s) => s === "work" || s === "code-web");
+const supported = browserLesson ? [] : LOCAL.filter((s) => surfaces?.includes(s));
+const options = [...(supported.length > 0 ? supported : LOCAL), "plugin"] as const;
+const OPTION_LABELS: Record<(typeof options)[number], string> = {
+	cli: SURFACE_LABELS.cli,
+	vscode: SURFACE_LABELS.vscode,
+	desktop: SURFACE_LABELS.desktop,
+	plugin: "Plugin",
+};
 ---
 
 <section
-    class="agent-prompt-card launch hidden not-prose"
-    aria-labelledby="start-card-title"
-    data-lesson-title={title}
-    data-prompt={prompt}
-    data-slug={slug}
-    data-kind={kind}
-    data-order={order}
-    data-surfaces={surfaces?.join(",")}
-  >
-    <div class="launch-head flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-      <h2 id="start-card-title" class="font-display text-lg">Start in Vibe</h2>
-      <label class="flex items-center gap-2.5 text-sm">
-        <span class="label">I'm using</span>
-        <select class="agent-prompt-where choice px-2.5 py-1.5 text-sm cursor-pointer"></select>
-      </label>
+  class="agent-prompt-card launch hidden not-prose"
+  aria-labelledby="start-card-title"
+  data-lesson-title={title}
+  data-prompt={prompt}
+  data-slug={slug}
+  data-kind={kind}
+  data-project={project ? "1" : undefined}
+  data-surfaces={surfaces?.join(",")}
+>
+  <div class="launch-head flex flex-col items-start sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+    <h2 id="start-card-title" class="px-5 pt-4 pb-1 font-display text-lg leading-tight sm:px-6 sm:py-3.5">Start in Vibe</h2>
+    <div class="agent-prompt-where -mb-px flex flex-wrap px-2 sm:px-3" role="tablist" aria-label="Where you use Vibe">
+      {options.map((o) => (
+        <button
+          type="button"
+          role="tab"
+          id={`start-tab-${o}`}
+          class="launch-tab cursor-pointer"
+          aria-selected="false"
+          aria-controls="start-prompt"
+          tabindex="-1"
+          data-where={o}
+        >{OPTION_LABELS[o]}</button>
+      ))}
     </div>
-    <div class="relative">
-      <pre class="agent-prompt-text px-6 pr-28 py-5 text-[0.9rem] whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
-      <button type="button" class="agent-prompt-copy btn btn-primary absolute top-4 right-4 px-3.5 py-1.5 text-sm">Copy</button>
+  </div>
+  <div id="start-prompt" role="tabpanel" aria-labelledby={`start-tab-${options[0]}`}>
+    <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:gap-6 sm:p-6">
+      <pre class="agent-prompt-text min-w-0 flex-1 whitespace-pre-wrap text-[0.9rem] leading-relaxed text-[var(--text)] [overflow-wrap:anywhere]"></pre>
+      <button type="button" class="agent-prompt-copy btn btn-primary btn-md w-full shrink-0 sm:w-auto sm:min-w-[5.5rem]">Copy</button>
     </div>
-    <div class="flex flex-wrap items-center gap-3 border-t hairline px-6 py-3.5">
-      <p class="agent-prompt-hint text-sm text-[var(--text-muted)] flex-1 min-w-[14rem]"></p>
-    </div>
-  </section>
+    <p class="agent-prompt-hint border-t hairline px-5 py-3.5 text-sm leading-relaxed text-[var(--text-muted)] sm:px-6"></p>
+  </div>
+</section>
 
-  <script is:inline>
-    (function () {
-      if (!window.school) return;
-      var studentId = window.school.getStudentId();
-      if (!studentId) return;
+<script is:inline>
+  (function () {
+    var school = window.school;
+    if (!school) return;
+    var studentId = school.getStudentId();
+    if (!studentId) return;
 
-      var LABELS = { cli: "the CLI", vscode: "VS Code", desktop: "Vibe Desktop", plugin: "the Vibe School plugin" };
-      var card = document.querySelector(".agent-prompt-card");
-      if (!card || card.dataset.ready) return;
-      card.dataset.ready = "1";
+    var card = document.querySelector(".agent-prompt-card");
+    if (!card || card.dataset.ready) return;
+    card.dataset.ready = "1";
 
-      var title = card.getAttribute("data-lesson-title");
-      var custom = card.getAttribute("data-prompt");
-      var slug = card.getAttribute("data-slug");
-      var kind = card.getAttribute("data-kind") || "lesson";
-      var order = Number(card.getAttribute("data-order") || 0);
-      var lessonSurfaces = (card.getAttribute("data-surfaces") || "").split(",").filter(Boolean);
-      var pre = card.querySelector(".agent-prompt-text");
-      var copy = card.querySelector(".agent-prompt-copy");
-      var hint = card.querySelector(".agent-prompt-hint");
-      var where = card.querySelector(".agent-prompt-where");
+    // Where the copied text goes, for the confirmation toast.
+    var PASTE_INTO = { cli: "the CLI", vscode: "VS Code", desktop: "Vibe Desktop", plugin: "Vibe" };
 
-      // Only offer local surfaces this lesson works in (all three when the
-      // lesson is browser-only, since the tutor still runs locally).
-      var local = ["cli", "vscode", "desktop"].filter(function (s) {
-        return lessonSurfaces.indexOf(s) !== -1;
-      });
-      if (local.length === 0) local = ["cli", "vscode", "desktop"];
-      var options = local.concat(["plugin"]);
-      options.forEach(function (o) {
-        var opt = document.createElement("option");
-        opt.value = o;
-        opt.textContent = o === "plugin" ? "The plugin" : o === "cli" ? "CLI" : o === "vscode" ? "VS Code" : "Desktop";
-        where.appendChild(opt);
-      });
+    var title = card.getAttribute("data-lesson-title");
+    var custom = card.getAttribute("data-prompt");
+    var slug = card.getAttribute("data-slug");
+    var kind = card.getAttribute("data-kind") || "lesson";
+    var pre = card.querySelector(".agent-prompt-text");
+    var copy = card.querySelector(".agent-prompt-copy");
+    var hint = card.querySelector(".agent-prompt-hint");
+    var panel = card.querySelector('[role="tabpanel"]');
+    var tabs = Array.prototype.slice.call(card.querySelectorAll("[data-where]"));
+    // The local surfaces this lesson works in, as rendered (the plugin aside).
+    var local = tabs
+      .map(function (t) { return t.getAttribute("data-where"); })
+      .filter(function (w) { return w !== "plugin"; });
 
-      var project = order >= 8 && kind === "lesson";
-      var where2 = project ? "your vibe-todo folder" : "any folder";
-      var HINTS = {
-        cli: "Run vibe in " + where2 + ", then paste this.",
-        vscode: "Open " + where2 + " in VS Code, then paste this into a new Vibe chat.",
-        desktop: "Start a local session on " + where2 + " in Vibe Desktop, then paste this.",
-        plugin: "Type this in Vibe. It needs the Vibe School plugin.",
-      };
+    var project = card.getAttribute("data-project") === "1";
+    var folder = project ? "your vibe-todo folder" : "any folder";
+    var HINTS = {
+      cli: "Run vibe in " + folder + ", then paste this.",
+      vscode: "Open " + folder + " in VS Code, then paste this into a new Vibe chat.",
+      desktop: "Start a local session on " + folder + " in Vibe Desktop, then paste this.",
+      plugin: "Type this in Vibe. It needs the Vibe School plugin.",
+    };
 
-      var pasted =
-        "I'm enrolled in Vibe School as " + studentId + "\n\n" +
-        (custom || "Let's work on the \"" + title + "\" " + kind + " together!") +
-        "\n\nRun `curl -s " + window.location.origin + "/llms.txt` for instructions.";
-      var plugin = slug ? "/vibe-school:" + kind + " " + slug : "/vibe-school:next";
+    var pasted =
+      "I'm enrolled in Vibe School as " + studentId + "\n\n" +
+      (custom || "Let's work on the \"" + title + "\" " + kind + " together!") +
+      "\n\nRun `curl -s " + window.location.origin + "/llms.txt` for instructions.";
+    var plugin = slug ? "/vibe-school:" + kind + " " + slug : "/vibe-school:next";
+    var current = null;
+    var syncTabs = function () {};
 
-      // Render the prompt with the student ID kept on one line (a hyphen
-      // break would make it look like two words on phones).
-      function renderPrompt(text) {
-        pre.textContent = "";
-        var parts = text.split(studentId);
-        parts.forEach(function (part, i) {
-          pre.appendChild(document.createTextNode(part));
-          if (i < parts.length - 1) {
-            var id = document.createElement("span");
-            id.className = "whitespace-nowrap";
-            id.textContent = studentId;
-            pre.appendChild(id);
-          }
-        });
-      }
-
-      function show(which) {
-        where.value = which;
-        renderPrompt(which === "plugin" ? plugin : pasted);
-        hint.textContent = HINTS[which] + " ";
-        if (which === "plugin") {
-          var a = document.createElement("a");
-          a.className = "theme-link";
-          a.href = "/plugin";
-          a.textContent = "Install it.";
-          hint.appendChild(a);
-        }
-        copy.textContent = "Copy";
-      }
-
-      where.addEventListener("change", function () {
-        var v = where.value;
-        if (v === "plugin") {
-          window.school.write("school:launch", "plugin");
-          show("plugin");
-        } else {
-          window.school.write("school:launch", "prompt");
-          window.school.setSurface(v);
+    // Render the prompt with the student ID kept on one line (a hyphen
+    // break would make it look like two words on phones).
+    function renderPrompt(text) {
+      pre.textContent = "";
+      var parts = text.split(studentId);
+      parts.forEach(function (part, i) {
+        pre.appendChild(document.createTextNode(part));
+        if (i < parts.length - 1) {
+          var id = document.createElement("span");
+          id.className = "whitespace-nowrap";
+          id.textContent = studentId;
+          pre.appendChild(id);
         }
       });
-      document.addEventListener("school:surface", function (e) {
-        if (local.indexOf(e.detail.surface) !== -1 && where.value !== "plugin") show(e.detail.surface);
-      });
+    }
 
-      copy.addEventListener("click", function () {
-        window.school.copy(where.value === "plugin" ? plugin : pasted).then(function () {
-          copy.textContent = "Copied";
-          window.school.toast("Copied. Paste it into " + LABELS[where.value] + ".");
-          setTimeout(function () { copy.textContent = "Copy"; }, 1600);
-        }, function () {
-          window.school.toast("Couldn't copy. Select the text and copy it.");
-        });
+    function show(which) {
+      current = which;
+      tabs.forEach(function (t) {
+        t.setAttribute("aria-selected", t.getAttribute("data-where") === which ? "true" : "false");
       });
+      panel.setAttribute("aria-labelledby", "start-tab-" + which);
+      syncTabs();
+      renderPrompt(which === "plugin" ? plugin : pasted);
+      hint.textContent = HINTS[which] + " ";
+      if (which === "plugin") {
+        var a = document.createElement("a");
+        a.className = "theme-link";
+        a.href = "/plugin";
+        a.textContent = "Install it.";
+        hint.appendChild(a);
+      }
+      copy.textContent = "Copy";
+    }
 
-      // Default: the plugin if the student chose it before, else their
-      // surface if this lesson supports it, else the first one that does.
-      var saved = window.school.getSurface();
-      var first = window.school.read("school:launch") === "plugin"
-        ? "plugin"
-        : local.indexOf(saved) !== -1 ? saved : local[0];
-      show(first);
-      card.classList.remove("hidden");
-    })();
-  </script>
+    // The plugin choice is remembered in this browser. A surface goes
+    // through school.setSurface, so the tabs in the notes, the handoff card
+    // and the student's other surfaces follow it.
+    syncTabs = school.rovingGroup(tabs, "aria-selected", function (t) {
+      var v = t.getAttribute("data-where");
+      school.write("school:launch", v === "plugin" ? "plugin" : "prompt");
+      show(v);
+      if (v !== "plugin") school.setSurface(v);
+    });
+    document.addEventListener("school:surface", function (e) {
+      if (local.indexOf(e.detail.surface) !== -1 && current !== "plugin") show(e.detail.surface);
+    });
+
+    copy.addEventListener("click", function () {
+      school.copy(current === "plugin" ? plugin : pasted).then(function () {
+        copy.textContent = "Copied";
+        school.toast("Copied. Paste it into " + PASTE_INTO[current] + ".");
+        setTimeout(function () { copy.textContent = "Copy"; }, 1600);
+      }, function () {
+        school.toast("Couldn't copy. Select the text and copy it.");
+      });
+    });
+
+    // Default: the plugin if the student chose it before, else their
+    // surface if this lesson supports it, else the first one that does.
+    var saved = school.getSurface();
+    var first = school.read("school:launch") === "plugin"
+      ? "plugin"
+      : local.indexOf(saved) !== -1 ? saved : local[0];
+    show(first);
+    card.classList.remove("hidden");
+  })();
+</script>

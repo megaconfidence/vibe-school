@@ -1,90 +1,162 @@
 ---
-// Install page for the vibe-school Vibe plugin (plugin/vibe-school/).
+// Install page for the vibe-school Vibe plugin (plugin/vibe-school/): the
+// install command with the student's ID, how to load it on each surface,
+// and the commands it adds, each one a click to copy.
 export const prerender = true;
 
+import PixelM from "../components/PixelM.astro";
 import Base from "../layouts/Base.astro";
 
-const commands = [
+// One per skill in plugin/vibe-school/skills/. `arg` is an example argument,
+// copied along with the command.
+const commands: { cmd: string; arg?: string; what: string; more?: { href: string; text: string } }[] = [
 	{ cmd: "/vibe-school:next", what: "Start or continue your next lesson." },
-	{ cmd: "/vibe-school:lesson skills", what: "Run a specific lesson by its slug." },
-	{ cmd: "/vibe-school:exercise build-a-website", what: "Run an exercise." },
+	{ cmd: "/vibe-school:lesson", arg: "skills", what: "Run a specific lesson by its slug." },
+	{ cmd: "/vibe-school:exercise", arg: "build-a-website", what: "Run an exercise by its slug." },
 	{ cmd: "/vibe-school:status", what: "See your progress, what you've built, and what's next." },
+	{
+		cmd: "/vibe-school:link",
+		what: "Link this surface to your Vibe Pass with a 6-character code. Progress is kept.",
+		more: { href: "/link", text: "Get a code" },
+	},
 ];
+const skills = commands.map((c) => c.cmd.slice("/vibe-school:".length));
+
+// Inline code outside prose, in the same style as prose code.
+const inlineCode = "rounded-[4px] border hairline sunk px-[0.375em] py-[0.1em] font-mono text-[0.875em] text-[var(--text)]";
 ---
 
 <Base title="Vibe School plugin" description="Install the Vibe School plugin and take the course from inside Vibe with /vibe-school:next.">
-  <header class="mb-10 rise" style="--d:0">
-    <p class="label">Optional</p>
-    <div class="mt-3 flex items-center gap-4">
-      <img src="/pixel/plugins-red.svg" alt="" class="pixel w-12 h-12" width="48" height="48" />
-      <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Take the course from inside Vibe</h1>
-    </div>
-    <p class="mt-4 text-lg text-[var(--text-muted)]">
-      The Vibe School plugin is a small Vibe plugin with four skills. Install it once, and type <code class="font-mono">/vibe-school:next</code> in the CLI, VS Code or Vibe Desktop instead of copying a prompt for every lesson. Pasting prompts keeps working too.
+  <div class="rise" style="--d:0">
+    <a href="/" class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; Course</a>
+  </div>
+
+  <header class="mt-8 border-b hairline pb-10 rise" style="--d:1">
+    <h1 class="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl">Take the course from inside Vibe</h1>
+    <p class="mt-4 max-w-2xl text-lg text-pretty text-[var(--text-muted)]">
+      Install the plugin once, then type <code class={inlineCode}>/vibe-school:next</code> in the CLI, VS Code or Vibe Desktop instead of pasting a prompt for every lesson. It's optional: pasted prompts keep working.
     </p>
   </header>
 
-  <section class="panel p-6" aria-labelledby="install-heading">
-    <h2 id="install-heading" class="font-display text-2xl">Install</h2>
-    <div id="install-guest" class="mt-3 text-[var(--text-muted)]">
-      <a href="/start" class="theme-link underline">Get a Vibe Pass</a> first. The install command includes your student ID.
-    </div>
-    <div id="install-enrolled" class="hidden">
-      <p class="mt-2 text-sm text-[var(--text-muted)]">Run this in a terminal. It puts the plugin in <code class="font-mono">~/.vibe/plugins/vibe-school/</code> (or under <code class="font-mono">$VIBE_HOME</code> if you set it) with your student ID, so it works in every project.</p>
-      <div class="launch mt-4">
-        <div class="launch-head flex" role="tablist" aria-label="Operating system">
-          <button type="button" role="tab" id="os-tab-unix" aria-controls="install-panel" class="launch-tab cursor-pointer" data-os="unix" aria-selected="true">macOS / Linux</button>
-          <button type="button" role="tab" id="os-tab-win" aria-controls="install-panel" class="launch-tab cursor-pointer" data-os="win" aria-selected="false">Windows (PowerShell)</button>
-        </div>
-        <div class="relative" id="install-panel" role="tabpanel" aria-labelledby="os-tab-unix">
-          <pre id="install-cmd" class="px-5 pr-24 py-4 text-sm whitespace-pre-wrap break-all leading-relaxed"></pre>
-          <button id="install-copy" type="button" class="btn btn-primary absolute top-3 right-3 px-3 py-1.5 text-xs">Copy</button>
-        </div>
-      </div>
-      <p class="mt-4 text-sm text-[var(--text-muted)]">
-        Then load it:
-      </p>
-      <ul class="mt-2 text-sm text-[var(--text-muted)] grid gap-1 list-disc pl-5">
-        <li><strong>CLI:</strong> run <code class="font-mono">/reload-plugins</code>, or start a new session. Check it with <code class="font-mono">/plugins</code>.</li>
-        <li><strong>VS Code:</strong> run <strong>Developer: Reload Window</strong> from the Command Palette, or restart VS Code. A new chat or <code class="font-mono">/reload</code> isn't enough.</li>
-        <li><strong>Desktop:</strong> start a new session.</li>
-      </ul>
-      <p class="mt-3 text-sm text-[var(--text-muted)]">
-        Prefer to ask Vibe? Paste the command into Vibe and ask it to run it.
-      </p>
-    </div>
-  </section>
+  <ol class="mt-10 rise" style="--d:2">
+    <li class="grid gap-x-6 gap-y-2 sm:grid-cols-[2.5rem_minmax(0,1fr)]">
+      <span class="label pt-2" aria-hidden="true">01</span>
+      <section class="min-w-0" aria-labelledby="install-heading">
+        <h2 id="install-heading" class="font-display text-2xl tracking-[-0.01em]">Install</h2>
 
-  <section class="mt-10" aria-labelledby="use-heading">
-    <h2 id="use-heading" class="font-display text-2xl">Use it</h2>
-    <ul class="mt-4 grid gap-2">
-      {commands.map((c) => (
-        <li class="panel px-4 py-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <code class="font-mono text-sm">{c.cmd}</code>
-          <span class="text-sm text-[var(--text-muted)]">{c.what}</span>
-        </li>
-      ))}
-    </ul>
-  </section>
+        <!-- Visitors: the command needs a student ID. Decided before first paint. -->
+        <div id="install-guest" class="mt-3 enrolled:hidden">
+          <p class="text-[var(--text-muted)]">No Vibe Pass in this browser yet. The install command includes your student ID, so get one first.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a href="/start" class="btn btn-primary btn-md">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <a href="/link" class="theme-link text-[0.9375rem]">Have one elsewhere? Link this browser</a>
+          </div>
+        </div>
 
-  <section class="mt-10 prose dark:prose-invert max-w-none">
-    <h2>What's inside</h2>
+        <div id="install-enrolled" class="hidden enrolled:block">
+          <p class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--text-muted)]">
+            <PixelM class="h-auto w-6 shrink-0" />
+            <span>For your Vibe Pass</span>
+            <code id="install-id" class="font-mono break-all text-[var(--text)]"></code>
+          </p>
+          <div class="launch mt-5">
+            <div class="launch-head flex" role="tablist" aria-label="Operating system">
+              <button type="button" role="tab" id="os-tab-unix" aria-controls="install-panel" class="launch-tab cursor-pointer" data-os="unix" aria-selected="true">macOS / Linux</button>
+              <button type="button" role="tab" id="os-tab-win" aria-controls="install-panel" class="launch-tab cursor-pointer" data-os="win" aria-selected="false">Windows (PowerShell)</button>
+            </div>
+            <div class="relative" id="install-panel" role="tabpanel" aria-labelledby="os-tab-unix">
+              <pre id="install-cmd" class="px-5 py-4 pr-24 text-sm leading-relaxed break-all whitespace-pre-wrap"></pre>
+              <button id="install-copy" type="button" class="btn btn-primary btn-sm absolute top-3 right-3">Copy</button>
+            </div>
+          </div>
+          <p class="mt-4 text-[0.9375rem] text-pretty text-[var(--text-muted)]">
+            Run it in a terminal, or paste it into Vibe and ask it to run it. It puts the plugin in <code class={inlineCode}>~/.vibe/plugins/vibe-school/</code> (or under <code class={inlineCode}>$VIBE_HOME</code> if you set it) with your student ID, so it works in every project.
+          </p>
+        </div>
+      </section>
+    </li>
+
+    <li class="mt-12 grid gap-x-6 gap-y-2 border-t hairline pt-10 sm:grid-cols-[2.5rem_minmax(0,1fr)]">
+      <span class="label pt-2" aria-hidden="true">02</span>
+      <section class="min-w-0" aria-labelledby="load-heading">
+        <h2 id="load-heading" class="font-display text-2xl tracking-[-0.01em]">Load it</h2>
+        <dl class="mt-4 divide-y divide-[var(--hair)] text-[0.9375rem]">
+          <div class="grid gap-x-6 gap-y-1 pb-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+            <dt class="font-medium">CLI</dt>
+            <dd class="text-[var(--text-muted)]">Run <code class={inlineCode}>/reload-plugins</code>, or start a new session. Check it with <code class={inlineCode}>/plugins</code>.</dd>
+          </div>
+          <div class="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+            <dt class="font-medium">VS Code</dt>
+            <dd class="text-[var(--text-muted)]">Run <strong class="font-medium text-[var(--text)]">Developer: Reload Window</strong> from the Command Palette, or restart VS Code. A new chat or <code class={inlineCode}>/reload</code> isn't enough.</dd>
+          </div>
+          <div class="grid gap-x-6 gap-y-1 pt-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+            <dt class="font-medium">Desktop</dt>
+            <dd class="text-[var(--text-muted)]">Start a new session.</dd>
+          </div>
+        </dl>
+      </section>
+    </li>
+
+    <li class="mt-12 grid gap-x-6 gap-y-2 border-t hairline pt-10 sm:grid-cols-[2.5rem_minmax(0,1fr)]">
+      <span class="label pt-2" aria-hidden="true">03</span>
+      <section class="min-w-0" aria-labelledby="use-heading">
+        <h2 id="use-heading" class="font-display text-2xl tracking-[-0.01em]">Use it</h2>
+        <p class="mt-3 text-[0.9375rem] text-pretty text-[var(--text-muted)]">Type a command in Vibe. Lessons and exercises take their slug, the last part of the page's address.</p>
+        <ul class="mt-5 divide-y divide-[var(--hair)] border-y hairline">
+          {commands.map((c) => {
+            const full = c.arg ? `${c.cmd} ${c.arg}` : c.cmd;
+            return (
+              <li class="flex items-center gap-4 py-4">
+                <div class="min-w-0 flex-1">
+                  <code class="block font-mono text-[0.9375rem] break-words text-[var(--text)]">{c.cmd}{c.arg && <span class="text-[var(--text-muted)]">{` ${c.arg}`}</span>}</code>
+                  <p class="mt-1 text-[0.9375rem] text-pretty text-[var(--text-muted)]">{c.what}{c.more && <Fragment>{" "}<a href={c.more.href} class="theme-link">{c.more.text}</a></Fragment>}</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm shrink-0" data-copy={full} aria-label={`Copy ${full}`}>Copy</button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </li>
+  </ol>
+
+  <article class="prose dark:prose-invert mt-14 max-w-none border-t hairline pt-10 rise" style="--d:3">
+    <h2 id="whats-inside"><a href="#whats-inside" class="heading-anchor">What's inside</a></h2>
     <p>
-      A <code>plugin.json</code> manifest, four skills (<code>next</code>, <code>lesson</code>, <code>exercise</code>, <code>status</code>), and a <code>student.json</code> file with your student ID and this site's address. The skills tell Vibe to read <code>/llms.txt</code> and follow the lesson, exactly like the pasted prompt does. Nothing else is installed and no code runs on its own. <a href="/plugin/vibe-school.zip">Download the zip</a> to read it first.
+      A <code>plugin.json</code> manifest and one skill per command: {skills.map((s, n) => <Fragment>{n > 0 && (n === skills.length - 1 ? " and " : ", ")}<code>{s}</code></Fragment>)}. The install command adds <code>student.json</code>, with your student ID and this site's address. The skills tell Vibe who you are and where the course lives, just like a pasted prompt. Nothing else is installed and no code runs on its own. <a href="/plugin/vibe-school.zip">Download the zip</a> to read it first.
     </p>
     <p>
       You'll build a plugin of your own in the <a href="/lessons/plugins">Plugins</a> lesson. This one is a good example to compare against.
     </p>
-    <h2>Remove it</h2>
-    <p>Delete <code>~/.vibe/plugins/vibe-school/</code>, or turn it off without deleting by adding <code>disabled_plugins = ["vibe-school"]</code> to <code>~/.vibe/config.toml</code>.</p>
-  </section>
+
+    <h2 id="remove-it"><a href="#remove-it" class="heading-anchor">Remove it</a></h2>
+    <p>Delete <code>~/.vibe/plugins/vibe-school/</code>, or turn it off without deleting it by adding <code>disabled_plugins = ["vibe-school"]</code> to <code>~/.vibe/config.toml</code>.</p>
+  </article>
 
   <script is:inline>
     (function () {
-      var id = window.school && window.school.getStudentId();
+      var school = window.school;
+      if (!school) return;
+
+      // Command copy buttons, for visitors too.
+      document.querySelectorAll("[data-copy]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var text = b.getAttribute("data-copy");
+          school.copy(text).then(function () {
+            b.textContent = "Copied";
+            school.toast("Copied " + text);
+            setTimeout(function () { b.textContent = "Copy"; }, 1600);
+          }, function () {
+            school.toast("Couldn't copy. Select the command and copy it.");
+          });
+        });
+      });
+
+      var id = school.getStudentId();
       if (!id) return;
       document.getElementById("install-guest").classList.add("hidden");
       document.getElementById("install-enrolled").classList.remove("hidden");
+      document.getElementById("install-id").textContent = id;
       var origin = window.location.origin;
       var unix =
         "P=\"${VIBE_HOME:-$HOME/.vibe}/plugins\" && mkdir -p \"$P\" && curl -fsSL " + origin + "/plugin/vibe-school.zip -o /tmp/vibe-school.zip && " +
@@ -108,10 +180,14 @@ const commands = [
         pre.textContent = os === "win" ? win : unix;
         copy.textContent = "Copy";
       }
-      var sync = window.school.rovingGroup(tabs, "aria-selected", function (t) { show(t.getAttribute("data-os")); });
+      var sync = school.rovingGroup(tabs, "aria-selected", function (t) { show(t.getAttribute("data-os")); });
       copy.addEventListener("click", function () {
-        window.school.copy(pre.textContent).then(
-          function () { copy.textContent = "Copied"; },
+        school.copy(pre.textContent).then(
+          function () {
+            copy.textContent = "Copied";
+            school.toast("Copied. Paste it into a terminal.");
+            setTimeout(function () { copy.textContent = "Copy"; }, 1600);
+          },
           function () { copy.textContent = "Select and copy"; }
         );
       });

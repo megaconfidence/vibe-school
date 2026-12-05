@@ -3,471 +3,447 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 // Modified for Vibe School.
-// Vibe School homepage: a short hero for visitors (enrollment lives on
-// /start), course dashboard (Vibe Pass, setup panel, tracks) for enrolled
-// students.
+// Vibe School homepage: a short hero for visitors, what Vibe is, and a
+// read-only list of every lesson (enrollment lives on /start). Students get
+// two blocks: the one lesson to do next, and their path as a single numbered
+// list. The Vibe Pass lives in the top bar.
 
 import { getCollection } from "astro:content";
 import PixelM from "../components/PixelM.astro";
 import Base from "../layouts/Base.astro";
-import { PATH_IDS, PATH_LABELS } from "../lib/paths";
+import { PATH_IDS, PATH_LABELS, pathSlugs } from "../lib/paths";
 import { SETUP_ROWS } from "../lib/setup";
-import {
-	SURFACE_ICONS,
-	SURFACE_LABELS,
-	SURFACES,
-	TRACK_BLURBS,
-	TRACK_ICONS,
-	TRACK_LABELS,
-	TRACKS,
-} from "../lib/tracks";
+import { SURFACE_ICONS, SURFACES } from "../lib/tracks";
 
 export const prerender = true;
 
 const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order);
-const exercises = (await getCollection("exercises")).sort((a, b) => a.data.order - b.data.order);
+const slugs = lessons.map((l) => l.data.slug);
+// "Change path" lists every path with its length.
+const paths = PATH_IDS.map((id) => ({ id, label: PATH_LABELS[id], count: pathSlugs(id, slugs).length }));
+// What the Up next card holds until the script fills in the student's own.
+const first = lessons[0].data;
 
-const groups = TRACKS.map((track) => ({
-	track,
-	label: TRACK_LABELS[track],
-	blurb: TRACK_BLURBS[track],
-	icon: TRACK_ICONS[track],
-	lessons: lessons.filter((l) => l.data.track === track),
-})).filter((g) => g.lessons.length > 0);
+// The specimen Vibe Pass in the hero: a terminal developer, five lessons in.
+const specimenUsed: string[] = ["cli", "vscode"];
+const specimenTotal = pathSlugs("cli", slugs).length;
+const specimenDone = 5;
+const specimenPct = Math.round((100 * specimenDone) / specimenTotal);
 ---
 
 <Base wide>
-  <!-- ============ Visitor: hero ============ -->
+  <!-- ============ Visitors: the hero ============ -->
   <!-- Enrollment (surface, role, Vibe Pass) lives on its own page, /start. -->
-  <section id="visitor" class="grid-bg -mx-5 px-5 pb-16 lg:pb-24 border-b hairline">
-    <div class="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-12 items-center pt-6 lg:pt-16">
+  <section id="visitor" class="overflow-x-clip" aria-labelledby="hero-heading">
+    <div class="grid items-center gap-16 pt-4 pb-20 sm:pt-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12 lg:pt-16 lg:pb-28">
       <div class="min-w-0 rise" style="--d:0">
         <p class="label">Mistral Vibe</p>
-        <h1 class="mt-5 font-display text-[2.75rem] sm:text-6xl lg:text-7xl leading-[0.95] tracking-[-0.02em]">
+        <h1 id="hero-heading" class="mt-6 font-display text-[2.75rem] leading-[0.95] tracking-[-0.025em] text-balance sm:text-6xl lg:text-7xl">
           Learn Vibe from <span class="text-[var(--accent-text)]">zero to 60.</span>
         </h1>
-        <p class="mt-7 text-lg sm:text-xl leading-relaxed text-[var(--text-muted)] max-w-xl">
-          Vibe itself teaches each lesson, then checks your work.
-        </p>
+        <p class="mt-7 max-w-lg text-lg leading-relaxed text-[var(--text-muted)] sm:text-xl">A free course where Vibe itself teaches each lesson, then checks your work.</p>
         <div class="mt-10 flex flex-wrap items-center gap-3">
-          <a href="/start" class="btn btn-primary px-6 py-3 text-base">Start the course <span class="arrow" aria-hidden="true">&rarr;</span></a>
-          <a href="/examples/agents-skills-instructions" class="btn btn-ghost px-5 py-3 text-base">See the example project</a>
+          <a href="/start" class="btn btn-primary btn-lg">Start the course <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          <a href="#visitor-lessons" class="btn btn-ghost btn-lg">See the lessons</a>
         </div>
-        <p class="mt-5 text-sm text-[var(--text-muted)]">Free, no account needed.</p>
       </div>
 
-      <div class="panel p-8 relative overflow-hidden min-w-0 hidden sm:block rise lift" style="--d:2" aria-hidden="true">
-        <div class="flex items-start justify-between">
-          <p class="label">Vibe Pass</p>
-          <p class="label">No. 0060</p>
+      <!-- A specimen Vibe Pass on a drafting grid. Decorative. -->
+      <div class="relative mx-auto w-full max-w-sm rise" style="--d:1" aria-hidden="true">
+        <div class="grid-bg pointer-events-none absolute -inset-x-4 -inset-y-10 [mask-image:radial-gradient(closest-side,black_45%,transparent)] sm:-inset-x-14 sm:-inset-y-12 lg:-inset-x-10"></div>
+        <div class="panel-float relative overflow-hidden">
+          <div class="sunset-bar"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="px-7 pt-6 pb-8 sm:px-8">
+            <div class="flex items-baseline justify-between gap-4">
+              <p class="label">Vibe Pass</p>
+              <p class="label">No. 0060</p>
+            </div>
+            <PixelM build class="mt-10 h-auto w-32 sm:w-36" />
+            <p class="mt-10 font-mono text-xl">steady-mistral-4821</p>
+            <p class="mt-1.5 text-sm text-[var(--text-muted)]">{PATH_LABELS.cli}</p>
+          </div>
+          <div class="flex items-center justify-between gap-4 border-t hairline px-7 py-4 sm:px-8">
+            <ul class="flex items-center gap-2">
+              {SURFACES.map((s) => (
+                <li class:list={["surface-dot", specimenUsed.includes(s) && "is-used"]}>
+                  <img src={SURFACE_ICONS[s]} alt="" class="pixel h-5 w-5" width="20" height="20" />
+                </li>
+              ))}
+            </ul>
+            <p class="flex items-center gap-2.5">
+              <span class="progress-track block w-14"><span class="progress-fill block" style={`width: ${specimenPct}%`}></span></span>
+              <span class="pass-count">{specimenDone}/{specimenTotal}</span>
+            </p>
+          </div>
         </div>
-        <PixelM class="mt-10 w-40 h-auto" />
-        <p class="mt-10 font-mono text-xl">steady-mistral-4821</p>
-        <div class="mt-6 flex gap-3.5">
-          {SURFACES.map((s) => <img src={SURFACE_ICONS[s]} alt="" class="pixel w-8 h-8" width="32" height="32" />)}
-        </div>
-        <img src="/pixel/walking-orange.svg" alt="" class="pixel absolute right-6 bottom-6 w-16 h-16" width="64" height="64" />
       </div>
     </div>
   </section>
 
-  <!-- ============ Enrolled: dashboard ============ -->
-  <!-- One clear next step first; everything else is a click away. -->
-  <section id="dashboard" class="max-w-3xl mx-auto" aria-labelledby="dash-heading">
-    <!-- One card: how far you are, and the one thing to do next -->
-    <div id="up-next" class="panel overflow-hidden rise" style="--d:0">
-      <div class="px-7 sm:px-9 pt-7">
-        <div class="flex items-center gap-4">
-          <PixelM class="w-10 h-auto shrink-0" />
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h1 id="dash-heading" class="font-display text-xl tracking-tight"><span id="progress-headline">Your course</span></h1>
-              <p class="text-sm text-[var(--text-muted)]"><span id="progress-count">0 of 0</span> · <span id="path-name">Full course</span></p>
-            </div>
-            <div class="progress-track mt-2.5" role="progressbar" aria-labelledby="dash-heading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
-              <div id="progress-fill" class="progress-fill"></div>
+  <!-- ============ Visitors: what Vibe is ============ -->
+  <section id="explainer" class="border-t hairline pt-14" aria-labelledby="explainer-heading">
+    <h2 id="explainer-heading" class="label">New to Vibe?</h2>
+    <div class="mt-8 grid gap-x-12 gap-y-10 md:grid-cols-3">
+      <div>
+        <img src="/pixel/computer.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
+        <h3 class="mt-4 font-display text-xl tracking-tight">What Vibe is</h3>
+        <p class="mt-2 leading-relaxed text-[var(--text-muted)]">Mistral's agent for coding and everyday work. By default it edits files in your project and asks before running shell commands.</p>
+      </div>
+      <div>
+        <img src="/pixel/layers-stack.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
+        <h3 class="mt-4 font-display text-xl tracking-tight">Two modes, five surfaces</h3>
+        <p class="mt-2 leading-relaxed text-[var(--text-muted)]"><strong class="font-medium text-[var(--text)]">Vibe Code</strong> runs in the CLI, VS Code, Desktop and Code Web. <strong class="font-medium text-[var(--text)]">Vibe Work</strong> handles research, documents and tasks in chat.mistral.ai and Desktop.</p>
+      </div>
+      <div>
+        <img src="/pixel/m-lightbulb.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
+        <h3 class="mt-4 font-display text-xl tracking-tight">Start lessons from Vibe</h3>
+        <p class="mt-2 leading-relaxed text-[var(--text-muted)]">Install the <a class="theme-link" href="/plugin">Vibe School plugin</a>, then type <code class="font-mono text-[var(--text)]">/vibe-school:next</code> and Vibe starts your next lesson.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Visitors: every lesson, read-only ============ -->
+  <!-- No data-lesson-slug: progress, path numbers and "up next" belong to the
+       students' #syllabus below. -->
+  <section id="visitor-lessons" class="mt-20 scroll-mt-[calc(var(--header-h)+1.5rem)] border-t hairline pt-14 lg:mt-28 enrolled:hidden" aria-labelledby="visitor-lessons-heading">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+      <h2 id="visitor-lessons-heading" class="label">The lessons</h2>
+      <p class="text-sm text-[var(--text-muted)]">{lessons.length} lessons. Your path picks the ones you need.</p>
+    </div>
+    <ol class="mt-8 md:columns-2 md:gap-x-12">
+      {lessons.map((l) => (
+        <li class="break-inside-avoid border-b hairline">
+          <a href={`/lessons/${l.data.slug}`} class="lesson-row lesson-link flex items-center gap-4 px-3 py-3.5 focus-visible:-outline-offset-2 sm:gap-5 sm:px-4">
+            <span class="w-7 shrink-0 text-center font-label text-sm text-[var(--text-label)]" aria-hidden="true">{String(l.data.order).padStart(2, "0")}</span>
+            <span class="lesson-title min-w-0 flex-1 truncate">{l.data.title}</span>
+            {l.data.minutes ? <span class="shrink-0 text-sm text-[var(--text-muted)] tabular-nums">{l.data.minutes} min</span> : null}
+          </a>
+        </li>
+      ))}
+    </ol>
+    <div class="mt-10">
+      <a href="/start" class="btn btn-primary btn-lg">Start the course <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </section>
+
+  <!-- ============ Students: the course ============ -->
+  <!-- Two blocks: the one lesson to do next, then the whole path. Drawn from
+       cached progress before first paint by the script at the end. -->
+  <section id="dashboard" aria-labelledby="dash-heading">
+    <div class="mx-auto max-w-3xl">
+      <!-- 1. Continue: how far along the path, and the one thing to do next -->
+      <div id="up-next" class="panel overflow-hidden rise" style="--d:0">
+        <div id="done-bar" class="sunset-bar" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="px-6 pt-6 sm:px-10 sm:pt-8">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h1 id="dash-heading" class="font-display text-xl tracking-tight"><span class="sr-only">Your course: </span><span id="progress-headline">Let's get going.</span></h1>
+            <p class="text-sm text-[var(--text-muted)]"><span id="path-name">{PATH_LABELS.all}</span> · <span id="progress-count">0 of {lessons.length} lessons</span></p>
+          </div>
+          <div id="progress-bar" class="progress-track mt-3" role="progressbar" aria-label="Lessons done on your path" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="up-next-body" class="px-6 pt-10 pb-8 sm:px-10 sm:pt-12 sm:pb-10">
+          <p class="label">Up next</p>
+          <h2 id="up-next-title" class="mt-3 font-display text-4xl leading-[1.05] tracking-[-0.02em] sm:text-5xl">{first.title}</h2>
+          <p id="up-next-desc" class="mt-4 max-w-xl text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">{first.description}</p>
+          <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a id="up-next-cta" href={`/lessons/${first.slug}`} class="btn btn-primary btn-lg"><span id="up-next-cta-label">Start lesson</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <span id="up-next-meta" class="text-sm text-[var(--text-muted)]">{first.minutes ? `About ${first.minutes} min` : ""}</span>
+          </div>
+        </div>
+
+        <div id="course-done" class="px-6 pt-10 pb-8 sm:px-10 sm:pt-12 sm:pb-10" hidden>
+          <img src="/pixel/trophy.svg" alt="" class="pixel h-12 w-12" width="48" height="48" />
+          <h2 class="mt-5 font-display text-4xl leading-[1.05] tracking-[-0.02em] sm:text-5xl">You hit 60.</h2>
+          <p class="mt-4 max-w-xl text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">Every lesson on your path is done. Your certificate and sticker are ready.</p>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href="/trophy" class="btn btn-primary btn-lg">Claim certificate &amp; sticker <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <a href="/exercises" class="btn btn-ghost btn-lg">Try exercises</a>
+          </div>
+        </div>
+
+        <div id="plugin-tip" class="flex items-start gap-4 border-t hairline sunk-soft px-6 py-4 text-sm sm:items-center sm:px-10" hidden>
+          <img src="/pixel/m-lightbulb.svg" alt="" class="pixel h-5 w-5 shrink-0" width="20" height="20" />
+          <p class="min-w-0 flex-1 text-[var(--text-muted)]">Skip copying prompts: install the <a href="/plugin" class="theme-link">Vibe School plugin</a>, then type <code class="font-mono text-[var(--text)]">/vibe-school:next</code>.</p>
+          <button type="button" id="plugin-tip-close" class="shrink-0 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text)]" aria-label="Dismiss plugin tip">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- 2. The path: one numbered list, a tick for each lesson done -->
+      <section id="all-lessons" class="mt-16 scroll-mt-[calc(var(--header-h)+1.5rem)] rise" style="--d:1" aria-labelledby="lessons-heading">
+        <div class="flex items-end justify-between gap-4">
+          <h2 id="lessons-heading" class="font-display text-2xl tracking-tight">Your lessons</h2>
+          <div id="path-picker" class="relative">
+            <button type="button" id="path-trigger" class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" aria-controls="path-menu">
+              Change path
+              <svg class="nav-chevron" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4h2v1H2zM8 4h2v1H8zM3 5h2v1H3zM7 5h2v1H7zM4 6h2v1H4zM6 6h2v1H6zM5 7h2v1H5z" shape-rendering="crispEdges" /></svg>
+            </button>
+            <div id="path-popover" class="popover absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-2.5rem)]" hidden>
+              <p id="path-menu-label" class="label px-4 pt-3.5 pb-2">Learning path</p>
+              <div id="path-menu" role="menu" aria-labelledby="path-menu-label" class="grid gap-0.5 px-1.5">
+                {paths.map((p) => (
+                  <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-path={p.id} class="menu-item group aria-checked:font-medium">
+                    <span class="invisible w-3 shrink-0 text-[var(--accent-text)] group-aria-checked:visible" aria-hidden="true">&#10003;</span>
+                    <span class="path-label min-w-0 flex-1">{p.label}</span>
+                    <span class="shrink-0 text-sm font-normal text-[var(--text-muted)]">{p.count} lessons</span>
+                  </button>
+                ))}
+              </div>
+              <p class="mt-1.5 border-t hairline px-4 py-3 text-sm text-[var(--text-muted)]">Finished lessons stay finished.</p>
             </div>
           </div>
         </div>
-      </div>
-      <div id="up-next-body" class="px-7 sm:px-9 pt-9 pb-8">
-        <p class="label" id="up-next-kicker">Up next</p>
-        <h2 class="mt-2.5 font-display text-3xl sm:text-4xl tracking-tight" id="up-next-title">Installation</h2>
-        <p class="mt-3 text-base leading-relaxed text-[var(--text-muted)] max-w-xl" id="up-next-desc"></p>
-        <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <a id="up-next-cta" href="/lessons/installation" class="btn btn-primary px-6 py-3 text-base">Start lesson <span class="arrow" aria-hidden="true">&rarr;</span></a>
-          <span class="text-sm text-[var(--text-muted)]" id="up-next-meta"></span>
-        </div>
-      </div>
-      <div id="course-done" class="hidden px-7 sm:px-9 pt-9 pb-8">
-        <div class="flex items-center gap-4">
-          <img src="/pixel/trophy.svg" alt="" class="pixel w-12 h-12" width="48" height="48" />
-          <div>
-            <p class="font-display text-2xl">You hit 60.</p>
-            <p class="mt-1 text-base text-[var(--text-muted)]">Your certificate and sticker are ready.</p>
-          </div>
-        </div>
-        <div class="mt-7 flex flex-wrap items-center gap-3">
-          <a href="/trophy" class="btn btn-primary px-6 py-3 text-base">Claim your certificate &amp; sticker <span class="arrow" aria-hidden="true">&rarr;</span></a>
-          <a href="/exercises" class="btn btn-ghost px-5 py-3 text-base">Extra-credit exercises</a>
-        </div>
-      </div>
-      <div id="plugin-tip" class="hidden items-center gap-4 px-7 sm:px-9 py-3.5 border-t hairline sunk text-sm text-[var(--text-muted)]">
-        <p class="flex-1">Skip copying prompts: install the <a href="/plugin" class="theme-link">Vibe School plugin</a>, then type <code class="font-mono">/vibe-school:next</code>.</p>
-        <button type="button" id="plugin-tip-close" class="text-sm hover:text-[var(--text)] cursor-pointer" aria-label="Dismiss tip">Dismiss</button>
-      </div>
-    </div>
 
-    <!-- Your pass, on one quiet line -->
-    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 px-1 rise" style="--d:1">
-      <ul class="flex gap-2.5" aria-label="Surfaces you've used">
-        {SURFACES.map((s) => (
-          <li class="surface-dot" data-surface-dot={s} title={SURFACE_LABELS[s]}>
-            <img src={SURFACE_ICONS[s]} alt="" class="pixel w-8 h-8" width="32" height="32" />
-            <span class="sr-only">{SURFACE_LABELS[s]}: <span class="surface-state">not yet</span></span>
-          </li>
-        ))}
-      </ul>
-      <p class="text-sm text-[var(--text-muted)]">
-        <span class="label">Vibe Pass</span>
-        <span id="pass-id" class="font-mono text-[var(--text)]"></span>
-        <span id="pass-since" class="hidden sm:inline"></span>
-        <span aria-hidden="true">·</span>
-        <a href="/link" class="theme-link whitespace-nowrap">Sync surfaces</a>
-      </p>
-    </div>
-
-    <!-- Your Vibe setup: only once the project exists -->
-    <details id="setup-panel" class="panel mt-10 hidden group rise" style="--d:2">
-      <summary class="cursor-pointer list-none px-5 py-4 flex items-center gap-4">
-        <img src="/pixel/m-book.svg" alt="" class="pixel w-8 h-8" width="32" height="32" />
-        <span class="min-w-0 flex-1">
-          <span class="block font-medium">Your project: <code class="font-mono">vibe-todo/</code></span>
-          <span class="block text-sm text-[var(--text-muted)]"><span id="setup-count">0</span> of {SETUP_ROWS.length} pieces built</span>
-        </span>
-        <span class="label group-open:hidden">Show</span><span class="label hidden group-open:inline">Hide</span>
-      </summary>
-      <div class="px-5 pb-5">
-        <ul class="grid sm:grid-cols-2 gap-x-8 min-w-0">
-          {SETUP_ROWS.map((row) => (
-            <li class="tree-row flex items-baseline gap-2.5 py-2 border-b hairline" data-setup-kind={row.kind} data-setup-lesson={row.lesson}>
-              <span class="tick w-3 shrink-0" aria-hidden="true">&#9632;</span>
-              <a href={`/lessons/${row.lesson}`} class="shrink-0 hover:underline">{row.label}</a>
-              <span class="setup-names ml-auto min-w-0 truncate text-sm text-right" data-default-path={row.path}>{row.path}</span>
+        <ol id="syllabus" class="mt-5 border-t hairline" aria-labelledby="lessons-heading">
+          {lessons.map((l) => (
+            <li data-lesson-slug={l.data.slug} class="border-b hairline">
+              <a href={`/lessons/${l.data.slug}`} class="lesson-row lesson-link flex items-center gap-4 px-3 py-3.5 focus-visible:-outline-offset-2 sm:gap-5 sm:px-4">
+                <span class="flex w-7 shrink-0 justify-center font-label text-sm" aria-hidden="true">
+                  <span class="syllabus-num text-[var(--text-label)]">{String(l.data.order).padStart(2, "0")}</span>
+                  <span class="syllabus-check text-[var(--accent-text)]" hidden>&#10003;</span>
+                </span>
+                <span class="lesson-title min-w-0 flex-1 truncate">{l.data.title}</span>
+                {l.data.minutes ? <span class="shrink-0 text-sm text-[var(--text-muted)] tabular-nums">{l.data.minutes} min</span> : null}
+                <span class="syllabus-state sr-only"></span>
+              </a>
             </li>
           ))}
-        </ul>
-        <a href="/examples/agents-skills-instructions" class="mt-4 inline-block text-sm theme-link">Compare with the reference project</a>
-      </div>
-    </details>
+        </ol>
+      </section>
 
-    <!-- All lessons: only your path, current section open -->
-    <section id="all-lessons" class="mt-14 scroll-mt-20 rise" style="--d:3" aria-labelledby="lessons-heading">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="lessons-heading" class="font-display text-2xl tracking-tight">Your lessons</h2>
-        <details id="path-picker" class="relative">
-          <summary class="cursor-pointer list-none text-sm theme-link">Change path</summary>
-          <div class="absolute right-0 z-10 mt-2 w-64 panel p-2 shadow-lg grid gap-1" role="radiogroup" aria-label="Learning path">
-            {PATH_IDS.map((p) => (
-              <button type="button" role="radio" aria-checked="false" class="choice px-3.5 py-2.5 text-sm text-left cursor-pointer" data-path={p}>{PATH_LABELS[p]}</button>
+      <!-- Out of the way: the vibe-todo project, once it exists -->
+      <details id="setup-panel" class="group mt-12 border-y hairline rise" style="--d:2" hidden>
+        <summary class="flex cursor-pointer list-none items-center gap-4 py-4">
+          <img src="/pixel/m-book.svg" alt="" class="pixel h-6 w-6 shrink-0" width="24" height="24" />
+          <span class="min-w-0 flex-1">
+            <span class="font-medium">Your project</span> <code class="font-mono text-[0.9375rem]">vibe-todo/</code>
+            <span class="text-sm text-[var(--text-muted)]"> · <span id="setup-count">0</span> of <span id="setup-total">{SETUP_ROWS.length}</span> pieces built</span>
+          </span>
+          <span class="label group-open:hidden">Show</span><span class="label hidden group-open:inline">Hide</span>
+        </summary>
+        <div class="pb-6">
+          <ul class="grid gap-x-10 sm:grid-cols-2">
+            {SETUP_ROWS.map((row) => (
+              <li class="tree-row flex items-baseline gap-2.5 border-b hairline py-2" data-setup-kind={row.kind} data-setup-lesson={row.lesson}>
+                <span class="tick w-3 shrink-0" aria-hidden="true">&#9632;</span>
+                <a href={`/lessons/${row.lesson}`} class="shrink-0 hover:underline">{row.label}</a>
+                <span class="setup-names ml-auto min-w-0 truncate text-right" data-default-path={row.path}>{row.path}</span>
+                <span class="setup-state sr-only"></span>
+              </li>
             ))}
-          </div>
-        </details>
-      </div>
-      <p id="path-note" class="mt-1.5 text-sm text-[var(--text-muted)]"></p>
-
-      <div class="mt-5 panel overflow-hidden divide-y divide-[var(--hair)]">
-        {groups.map((g) => (
-          <details class="track-group" data-track={g.track} data-track-slugs={g.lessons.map((l) => l.data.slug).join(",")}>
-            <summary class="cursor-pointer list-none flex items-center gap-4 px-5 py-4 hover:bg-[var(--bg-sunk)] transition-colors">
-              <img src={g.icon} alt="" class="pixel w-8 h-8" width="32" height="32" />
-              <span class="min-w-0 flex-1">
-                <span class="block font-display text-lg tracking-tight">{g.label}</span>
-                <span class="track-status block text-sm text-[var(--text-muted)]"></span>
-              </span>
-              <span class="label progress-count w-12 text-right"></span>
-            </summary>
-            <ol class="border-t hairline sunk-soft">
-              {g.lessons.map((lesson) => {
-                const href = `/lessons/${lesson.data.slug}`;
-                return (
-                  <li data-lesson-slug={lesson.data.slug} class="border-b hairline last:border-b-0">
-                    <a href={href} class="lesson-row lesson-link flex items-center gap-4 px-5 py-3.5 text-[0.95rem]">
-                      <span class="lesson-status flex h-5 w-5 shrink-0 items-center justify-center border hairline" aria-hidden="true">
-                        <span class="lesson-status-dot h-1.5 w-1.5 bg-[var(--text-label)]"></span>
-                        <span class="lesson-check hidden text-sm leading-none font-bold">&#10003;</span>
-                      </span>
-                      <span class="label w-6 shrink-0">{String(lesson.data.order).padStart(2, "0")}</span>
-                      <span class="min-w-0 flex-1">
-                        <span class="lesson-title font-medium">{lesson.data.title}</span>
-                        <span class="block mt-0.5 text-sm text-[var(--text-muted)] line-clamp-1">{lesson.data.description}</span>
-                      </span>
-                      {lesson.data.minutes && <span class="label shrink-0 hidden sm:inline">{lesson.data.minutes} min</span>}
-                      <span class="sr-only lesson-sr-state"></span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ol>
-          </details>
-        ))}
-      </div>
-      <button type="button" id="show-all" class="mt-4 text-sm theme-link">Show all 26 lessons</button>
-    </section>
-
-    <!-- Exercises: after the lessons, out of the way until then -->
-    <details id="exercises-panel" class="mt-8 panel overflow-hidden rise" style="--d:4">
-      <summary class="cursor-pointer list-none flex items-center gap-4 px-5 py-4">
-        <img src="/pixel/rocket.svg" alt="" class="pixel w-8 h-8" width="32" height="32" />
-        <span class="min-w-0 flex-1">
-          <span class="block font-display text-lg tracking-tight">Exercises</span>
-          <span class="block text-sm text-[var(--text-muted)]">For after the lessons. <span id="ex-count"></span></span>
-        </span>
-      </summary>
-      <ol class="border-t hairline">
-        {exercises.map((ex) => (
-          <li data-exercise-slug={ex.data.slug} data-exercise-surfaces={ex.data.surfaces.join(",")} class="border-b hairline last:border-b-0">
-            <a href={`/exercises/${ex.data.slug}`} class="lesson-link flex items-center gap-4 px-5 py-3.5 text-[0.95rem]">
-              <span class="exercise-status flex h-5 w-5 shrink-0 items-center justify-center border hairline" aria-hidden="true">
-                <span class="exercise-status-dot h-1.5 w-1.5 bg-[var(--text-label)]"></span>
-                <span class="exercise-check hidden text-sm leading-none font-bold">&#10003;</span>
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="lesson-title font-medium">{ex.data.title}</span>
-                <span class="block mt-0.5 text-sm text-[var(--text-muted)] line-clamp-1">{ex.data.description}</span>
-              </span>
-              <span class="hidden md:flex gap-1.5 shrink-0">{ex.data.surfaces.map((sf) => <span class="surface-chip">{SURFACE_LABELS[sf]}</span>)}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-      <p class="px-5 py-3.5 border-t hairline text-sm"><a href="/exercises" class="theme-link">All exercises</a></p>
-    </details>
-  </section>
-
-  <!-- ============ About Vibe (visitors) ============ -->
-  <section id="explainer" class="pt-12 pb-10" aria-labelledby="explainer-heading">
-    <h2 id="explainer-heading" class="label">New to Vibe?</h2>
-    <div class="mt-5 grid md:grid-cols-3 gap-x-10 gap-y-8">
-      <div class="flex gap-4">
-        <img src="/pixel/computer.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
-        <div>
-          <h3 class="font-display text-lg">What Vibe is</h3>
-          <p class="mt-1 text-sm text-[var(--text-muted)]">Mistral's agent for coding and everyday work. It reads, writes and runs commands, and asks before anything risky.</p>
+          </ul>
+          <a href="/examples/agents-skills-instructions" class="mt-5 inline-block text-sm theme-link">Compare with the reference project</a>
         </div>
-      </div>
-      <div class="flex gap-4">
-        <img src="/pixel/layers-stack.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
-        <div>
-          <h3 class="font-display text-lg">Two modes, five surfaces</h3>
-          <p class="mt-1 text-sm text-[var(--text-muted)]"><strong class="font-medium text-[var(--text)]">Vibe Code</strong> runs in the CLI, VS Code, Desktop and Code Web. <strong class="font-medium text-[var(--text)]">Vibe Work</strong> handles research, documents and tasks in chat.mistral.ai and Desktop.</p>
-        </div>
-      </div>
-      <div class="flex gap-4">
-        <img src="/pixel/m-lightbulb.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
-        <div>
-          <h3 class="font-display text-lg">No copying with the plugin</h3>
-          <p class="mt-1 text-sm text-[var(--text-muted)]">Install the <a class="theme-link" href="/plugin">Vibe School plugin</a> and type <code class="font-mono">/vibe-school:next</code> to start each lesson from Vibe.</p>
-        </div>
-      </div>
+      </details>
     </div>
-  </section>
 
-  <div id="home-data" hidden data-lesson-count={lessons.length}></div>
+    <script is:inline>
+      // Students: draw the dashboard from cached progress now, before first
+      // paint, then again on every progress change (Base.astro polls, and
+      // school.updateAllCheckmarks() calls every onProgress listener).
+      (function () {
+        var school = window.school;
+        if (!school || !school.getStudentId()) return;
+        var $ = function (id) { return document.getElementById(id); };
+        var setText = function (el, text) {
+          if (el.textContent !== text) el.textContent = text;
+        };
+        var HEADLINES = [
+          [100, "Path complete."],
+          [75, "Nearly there."],
+          [50, "Halfway to 60."],
+          [25, "Picking up speed."],
+          [1, "Good start."],
+          [0, "Let's get going."],
+        ];
 
-  <script>
-    // Bundled (not inline) so it shares tested logic from src/lib.
-    import { exerciseFits, PATH_LABELS, PATH_SURFACE, type PathId } from "../lib/paths";
+        // ---- 1. Continue: progress, and the next lesson or the trophy ----
+        function renderCard(path, prog) {
+          var next = prog.next;
+          var headline = HEADLINES.find(function (h) { return prog.pct >= h[0]; }) || HEADLINES[HEADLINES.length - 1];
+          setText($("progress-headline"), headline[1]);
+          setText($("path-name"), labelOf(path));
+          setText($("progress-count"), prog.done + " of " + prog.total + " lessons");
+          $("progress-fill").style.width = prog.pct + "%";
+          var bar = $("progress-bar");
+          bar.setAttribute("aria-valuenow", String(prog.pct));
+          bar.setAttribute("aria-valuetext", prog.done + " of " + prog.total + " lessons done");
 
-    // biome-ignore lint/suspicious/noExplicitAny: window.school is plain JS (public/school.js)
-    const school = (window as unknown as { school: any }).school;
-    const $ = (id: string) => document.getElementById(id) as HTMLElement;
-
-    // A radio group with roving tabindex, arrows, Home and End.
-    function radio(attr: string, onPick?: (v: string) => void) {
-      const items = Array.from(document.querySelectorAll<HTMLElement>(`button[${attr}]`));
-      const pick = (el: HTMLElement) => {
-        for (const b of items) b.setAttribute("aria-checked", b === el ? "true" : "false");
-        onPick?.(el.getAttribute(attr) || "");
-      };
-      const sync = school.rovingGroup(items, "aria-checked", pick);
-      return {
-        set: (v: string) => {
-          const el = items.find((b) => b.getAttribute(attr) === v);
-          if (el) {
-            for (const b of items) b.setAttribute("aria-checked", b === el ? "true" : "false");
-            sync();
+          $("up-next-body").hidden = !next;
+          $("course-done").hidden = !!next;
+          $("done-bar").hidden = !!next;
+          if (next) {
+            setText($("up-next-title"), next.title);
+            setText($("up-next-desc"), next.description || "");
+            setText($("up-next-meta"), next.minutes ? "About " + next.minutes + " min" : "");
+            $("up-next-cta").setAttribute("href", "/lessons/" + next.slug);
+            setText($("up-next-cta-label"), school.isLessonVisited(next.slug) ? "Continue lesson" : "Start lesson");
           }
-        },
-      };
-    }
 
-    // ---- Path ----
-    let showAll = false;
-    // school.getPath(): the path picked here, else the profile's, else
-    // defaultPath(). setPath() also saves it to the profile for the tutor.
-    const currentPath = (): PathId => school.getPath();
-    const pathPick = radio("data-path", (p) => {
-      school.setPath(p);
-      school.refreshHeader?.();
-      showAll = false;
-      ($("path-picker") as HTMLDetailsElement).open = false;
-      render();
-    });
+          // After the Interview, suggest the plugin until it's used or dismissed.
+          $("plugin-tip").hidden =
+            !next ||
+            path === "work" ||
+            !school.isLessonComplete("interview") ||
+            school.read("school:launch") === "plugin" ||
+            school.read("school:tip-plugin") === "off";
+        }
 
-    const HEADLINES: [number, string][] = [
-      [100, "You hit 60."],
-      [75, "Nearly there."],
-      [50, "Halfway to 60."],
-      [25, "Picking up speed."],
-      [1, "Good start."],
-      [0, "Let's get going."],
-    ];
+        // ---- 2. The path: numbered along it, so hidden lessons leave no gaps ----
+        function renderSyllabus(path, prog) {
+          var onPath = school.pathCourse(path).map(function (l) { return l.slug; });
+          var nextSlug = prog.next ? prog.next.slug : "";
+          document.querySelectorAll("#syllabus [data-lesson-slug]").forEach(function (li) {
+            var slug = li.getAttribute("data-lesson-slug");
+            var pos = onPath.indexOf(slug);
+            li.hidden = pos === -1;
+            if (pos === -1) return;
+            var done = school.isLessonComplete(slug);
+            var isNext = slug === nextSlug;
+            var num = li.querySelector(".syllabus-num");
+            setText(num, String(pos + 1).padStart(2, "0"));
+            num.hidden = done;
+            li.querySelector(".syllabus-check").hidden = !done;
+            li.querySelector(".lesson-row").classList.toggle("lesson-row--next", isNext);
+            setText(li.querySelector(".syllabus-state"), done ? ", done" : isNext ? ", up next" : "");
+          });
+        }
 
-    // ---- Render the whole dashboard from progress ----
-    function render() {
-      const id = school.getStudentId();
-      if (!id) return;
-      const path = currentPath();
-      pathPick.set(path);
-      const pathList: string[] | null = school.pathLessons(path);
-      const prog = school.pathProgress(path);
+        // ---- vibe-todo: once the project exists, never on the Work path ----
+        function renderSetup(path) {
+          var arts = school.getArtifacts();
+          var panel = $("setup-panel");
+          var started = arts.length > 0 || school.isLessonComplete("configuration") || school.isLessonVisited("configuration");
+          panel.hidden = !started || path === "work";
+          if (panel.hidden) return;
+          var list = school.pathLessons(path);
+          var shown = 0;
+          var built = 0;
+          document.querySelectorAll("[data-setup-kind]").forEach(function (row) {
+            var lesson = row.getAttribute("data-setup-lesson");
+            var mine = arts.filter(function (a) { return a.kind === row.getAttribute("data-setup-kind"); });
+            var done = mine.length > 0 || school.isLessonComplete(lesson);
+            // Pieces from lessons off the path stay out, unless already built.
+            row.hidden = !done && !!list && list.indexOf(lesson) === -1;
+            if (row.hidden) return;
+            shown++;
+            if (done) built++;
+            row.classList.toggle("is-done", done);
+            setText(row.querySelector(".setup-state"), done ? ", built" : "");
+            var names = row.querySelector(".setup-names");
+            var named = mine.map(function (a) { return a.name; }).filter(Boolean);
+            // textContent only: artifact names come from the API.
+            setText(names, named.length ? named.join(", ") : names.getAttribute("data-default-path") || "");
+            if (named.length) names.title = named.join(", ");
+            else names.removeAttribute("title");
+          });
+          setText($("setup-count"), String(built));
+          setText($("setup-total"), String(shown));
+        }
 
-      // Progress strip
-      $("progress-headline").textContent = (HEADLINES.find(([at]) => prog.pct >= at) || HEADLINES[5])[1];
-      $("progress-count").textContent = `${prog.done} of ${prog.total} lessons`;
-      $("path-name").textContent = PATH_LABELS[path];
-      $("progress-fill").style.width = `${prog.pct}%`;
-      $("progress-bar").setAttribute("aria-valuenow", String(prog.pct));
-      $("progress-bar").setAttribute("aria-valuetext", `${prog.done} of ${prog.total} lessons done`);
+        // ---- Change path: a menu of paths, the current one checked ----
+        var picker = $("path-picker");
+        var trigger = $("path-trigger");
+        var popover = $("path-popover");
+        var items = Array.prototype.slice.call(popover.querySelectorAll("[data-path]"));
+        var isOpen = function () { return trigger.getAttribute("aria-expanded") === "true"; };
+        // "Terminal developer": from school.js, else from the menu itself.
+        function labelOf(path) {
+          if (school.pathLabel) return school.pathLabel(path);
+          var b = items.find(function (x) { return x.getAttribute("data-path") === path; });
+          return b ? b.querySelector(".path-label").textContent : "";
+        }
+        function syncPicker(path) {
+          items.forEach(function (b) {
+            b.setAttribute("aria-checked", b.getAttribute("data-path") === path ? "true" : "false");
+          });
+        }
+        function openMenu() {
+          popover.hidden = false;
+          trigger.setAttribute("aria-expanded", "true");
+          var on = items.find(function (b) { return b.getAttribute("aria-checked") === "true"; });
+          (on || items[0]).focus();
+        }
+        function closeMenu(refocus) {
+          if (!isOpen()) return;
+          popover.hidden = true;
+          trigger.setAttribute("aria-expanded", "false");
+          if (refocus) trigger.focus();
+        }
+        trigger.addEventListener("click", function () {
+          if (isOpen()) closeMenu(false);
+          else openMenu();
+        });
+        trigger.addEventListener("keydown", function (e) {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          e.preventDefault();
+          openMenu();
+        });
+        // Arrows move between paths; picking one is a click, Enter or Space.
+        popover.addEventListener("keydown", function (e) {
+          var i = Math.max(0, items.indexOf(document.activeElement));
+          var to = null;
+          if (e.key === "ArrowDown") to = items[(i + 1) % items.length];
+          else if (e.key === "ArrowUp") to = items[(i - 1 + items.length) % items.length];
+          else if (e.key === "Home") to = items[0];
+          else if (e.key === "End") to = items[items.length - 1];
+          else if (e.key === "Escape") {
+            e.preventDefault();
+            closeMenu(true);
+          } else if (e.key === "Tab") closeMenu(false);
+          if (to) {
+            e.preventDefault();
+            to.focus();
+          }
+        });
+        document.addEventListener("click", function (e) {
+          if (isOpen() && !picker.contains(e.target)) closeMenu(false);
+        });
+        picker.addEventListener("focusout", function (e) {
+          if (isOpen() && e.relatedTarget && !picker.contains(e.relatedTarget)) closeMenu(false);
+        });
+        items.forEach(function (b) {
+          b.addEventListener("click", function () {
+            var p = b.getAttribute("data-path");
+            closeMenu(true);
+            if (p === school.getPath()) return;
+            // Saved here at once, and on the profile so the tutor follows.
+            var saved = school.setPath(p);
+            if (school.refreshHeader) school.refreshHeader();
+            // Redraws this page (its lesson rows too) through onProgress.
+            school.updateAllCheckmarks();
+            saved.then(function (profile) {
+              school.toast(
+                profile
+                  ? "Your path: " + labelOf(p) + "."
+                  : "Saved in this browser. Vibe School didn't answer, so try again later."
+              );
+            });
+          });
+        });
 
-      // Up next
-      const next = prog.next;
-      $("course-done").classList.toggle("hidden", !!next);
-      $("up-next-body").classList.toggle("hidden", !next);
-      if (next) {
-        const started = school.isLessonVisited(next.slug);
-        $("up-next-kicker").textContent = started ? "Pick up where you left off" : prog.done === 0 ? "Start here" : "Up next";
-        $("up-next-title").textContent = next.title;
-        $("up-next-desc").textContent = next.description;
-        $("up-next-meta").textContent = next.minutes ? `About ${next.minutes} min` : "";
-        const cta = $("up-next-cta") as HTMLAnchorElement;
-        cta.href = `/lessons/${next.slug}`;
-        cta.firstChild!.textContent = started ? "Continue lesson " : "Start lesson ";
-      }
+        $("plugin-tip-close").addEventListener("click", function () {
+          school.write("school:tip-plugin", "off");
+          $("plugin-tip").hidden = true;
+          $("up-next-cta").focus({ preventScroll: true });
+        });
 
-      // After the Interview, suggest the plugin until it's picked or dismissed
-      const tipOff =
-        !next ||
-        path === "work" ||
-        !school.isLessonComplete("interview") ||
-        school.read("school:launch") === "plugin" ||
-        school.read("school:tip-plugin") === "off";
-      $("plugin-tip").classList.toggle("hidden", tipOff);
-      $("plugin-tip").classList.toggle("flex", !tipOff);
+        function render() {
+          if (!school.getStudentId()) return;
+          var path = school.getPath();
+          var prog = school.pathProgress(path);
+          syncPicker(path);
+          renderCard(path, prog);
+          renderSyllabus(path, prog);
+          renderSetup(path);
+        }
 
-      // Pass and surfaces
-      $("pass-id").textContent = id;
-      const p = school.getCachedProgress() || {};
-      if (p.createdAt) {
-        $("pass-since").textContent = `· since ${new Date(p.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
-      }
-      const used: string[] = school.getSurfacesUsed();
-      for (const el of document.querySelectorAll<HTMLElement>("[data-surface-dot]")) {
-        const on = used.includes(el.dataset.surfaceDot || "");
-        el.classList.toggle("is-used", on);
-        const state = el.querySelector(".surface-state");
-        if (state) state.textContent = on ? "used" : "not yet";
-      }
-
-      // Setup panel: only once the project exists, never on the Work path
-      const arts: { kind: string; name?: string }[] = school.getArtifacts();
-      const projectStarted = arts.length > 0 || school.isLessonComplete("configuration") || school.isLessonVisited("configuration");
-      $("setup-panel").classList.toggle("hidden", !projectStarted || path === "work");
-      let built = 0;
-      for (const row of document.querySelectorAll<HTMLElement>("[data-setup-kind]")) {
-        const mine = arts.filter((a) => a.kind === row.dataset.setupKind);
-        const isDone = mine.length > 0 || school.isLessonComplete(row.dataset.setupLesson);
-        row.classList.toggle("is-done", isDone);
-        if (isDone) built++;
-        const names = row.querySelector<HTMLElement>(".setup-names");
-        if (!names) continue;
-        const named = mine.map((a) => a.name).filter(Boolean) as string[];
-        // textContent only: artifact names come from the API.
-        names.textContent = named.length ? named.join(", ") : names.dataset.defaultPath || "";
-        if (named.length) names.title = named.join(", ");
-        else names.removeAttribute("title");
-      }
-      $("setup-count").textContent = String(built);
-
-      // Lessons: only the path (unless "show all"), current section open
-      const visible = (slug: string) => showAll || !pathList || pathList.includes(slug);
-      for (const li of document.querySelectorAll<HTMLElement>("#all-lessons [data-lesson-slug]")) {
-        const slug = li.dataset.lessonSlug || "";
-        li.hidden = !visible(slug);
-        const done = school.isLessonComplete(slug);
-        const row = li.querySelector(".lesson-row");
-        row?.classList.toggle("lesson-row--next", !!next && slug === next.slug);
-        row?.classList.toggle("off-path", !!pathList && !pathList.includes(slug));
-        const sr = li.querySelector(".lesson-sr-state");
-        if (sr) sr.textContent = done ? "(done)" : next && slug === next.slug ? "(up next)" : "";
-      }
-      let firstRender = !document.body.dataset.groupsSet;
-      for (const g of document.querySelectorAll<HTMLDetailsElement>(".track-group")) {
-        const slugs = (g.dataset.trackSlugs || "").split(",").filter(visible);
-        g.hidden = slugs.length === 0;
-        const done = slugs.filter((s) => school.isLessonComplete(s)).length;
-        const count = g.querySelector(".progress-count");
-        if (count) count.textContent = `${done}/${slugs.length}`;
-        const status = g.querySelector(".track-status");
-        const hasNext = !!next && slugs.includes(next.slug);
-        if (status) status.textContent = done === slugs.length && slugs.length ? "Done" : hasNext ? "In progress" : done ? `${done} done` : "Not started";
-        // Open only the section with the next lesson, once; then respect the learner.
-        if (firstRender) g.open = hasNext;
-      }
-      document.body.dataset.groupsSet = "1";
-      firstRender = false;
-      const total = school.course().length;
-      const showAllBtn = $("show-all");
-      showAllBtn.hidden = !pathList;
-      showAllBtn.textContent = showAll ? "Show only my path" : `Show all ${total} lessons`;
-      $("path-note").textContent = pathList
-        ? showAll
-          ? `All ${total} lessons. Ones off your path are dimmed.`
-          : `${pathList.length} lessons on your path.`
-        : `All ${total} lessons, in order.`;
-
-      // Exercises: only the ones you can do on your path's surface
-      let exShown = 0;
-      for (const li of document.querySelectorAll<HTMLElement>("[data-exercise-surfaces]")) {
-        const fits = exerciseFits(path, (li.dataset.exerciseSurfaces || "").split(","));
-        li.hidden = !fits;
-        if (fits) exShown++;
-      }
-      $("ex-count").textContent = PATH_SURFACE[path] ? `${exShown} for your path.` : `${exShown} to choose from.`;
-    }
-
-    $("plugin-tip-close").addEventListener("click", () => {
-      school.write("school:tip-plugin", "off");
-      render();
-    });
-
-    $("show-all").addEventListener("click", () => {
-      showAll = !showAll;
-      render();
-    });
-
-    function showDashboard() {
-      document.documentElement.classList.add("is-enrolled");
-      render();
-      school.updateAllCheckmarks();
-    }
-
-    school.onProgress(render);
-
-    if (school.getStudentId()) {
-      showDashboard();
-      school.ready.then(render);
-    }
-  </script>
+        render();
+        school.onProgress(render);
+        if (school.ready) school.ready.then(render);
+      })();
+    </script>
+  </section>
 </Base>

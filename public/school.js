@@ -59,6 +59,8 @@
   const PATHS = window.__schoolPaths || {};
   // [{slug, title, order, track, description, minutes, surfaces}] in order.
   const COURSE = window.__schoolCourse || [];
+  // Path labels ("Terminal developer"). Mirrors PATH_LABELS in src/lib/paths.ts.
+  const PATH_LABELS = window.__schoolPathLabels || {};
 
   // "all" or a filtered path (same as isPathId in src/lib/paths.ts).
   function isPath(p) {
@@ -161,6 +163,12 @@
     },
     pathLessons: function (p) {
       return PATHS[p || this.getPath()] || null;
+    },
+    /** The label of the student's path (or `p`), e.g. "Terminal developer". */
+    pathLabel: function (p) {
+      return (
+        PATH_LABELS[p || this.getPath()] || PATH_LABELS.all || "Full course"
+      );
     },
 
     // ---- Progress model, shared by every page ----
@@ -495,57 +503,10 @@
       this._listeners.push(fn);
     },
 
+    // Shared parts (the rail, exercise ticks), then every listener. Pages
+    // draw their own lesson lists from onProgress (the homepage syllabus).
     updateAllCheckmarks: function () {
-      let nextSet = false;
-      const path = this.pathLessons();
-      document.querySelectorAll("[data-lesson-slug]").forEach((el) => {
-        const slug = el.getAttribute("data-lesson-slug");
-        const row = el.querySelector(".lesson-row");
-        const cta = el.querySelector(".lesson-cta");
-        const status = el.querySelector(".lesson-status");
-        const check = el.querySelector(".lesson-check");
-        const dot = el.querySelector(".lesson-status-dot");
-        const complete = this.isLessonComplete(slug);
-        const onPath = !path || path.indexOf(slug) !== -1;
-        const isNext = !complete && onPath && !nextSet;
-        if (isNext) nextSet = true;
-        if (row) {
-          row.classList.toggle("lesson-row--next", isNext);
-          row.classList.toggle("off-path", !onPath);
-        }
-        if (cta) {
-          cta.classList.toggle("hidden", !isNext);
-          if (isNext)
-            cta.textContent = this.isLessonVisited(slug) ? "Continue" : "Start";
-        }
-        if (status)
-          status.classList.toggle("lesson-status--complete", complete);
-        if (check) {
-          check.classList.toggle("hidden", !complete);
-          check.classList.toggle("flex", complete);
-        }
-        if (dot) dot.classList.toggle("hidden", complete);
-      });
-      // The rail lists only your path, numbered along it like the lesson
-      // header ("5 of 16"), so filtered-out lessons leave no gaps. A lesson
-      // off your path shows only while you read it, marked as an extra.
-      const railCourse = this.pathCourse(this.getPath());
-      document.querySelectorAll("[data-rail-slug]").forEach((el) => {
-        const slug = el.getAttribute("data-rail-slug");
-        const done = this.isLessonComplete(slug);
-        const pos = railCourse.findIndex((l) => l.slug === slug);
-        const current = !!el.querySelector('[aria-current="page"]');
-        el.classList.toggle("is-done", done);
-        el.hidden = pos === -1 && !current;
-        const mark = el.querySelector(".rail-mark");
-        if (mark)
-          mark.textContent =
-            pos === -1
-              ? "Extra"
-              : done
-                ? "\u2713"
-                : String(pos + 1).padStart(2, "0");
-      });
+      this.updateRail();
       document.querySelectorAll("[data-exercise-slug]").forEach((el) => {
         const done = this.isExerciseComplete(
           el.getAttribute("data-exercise-slug"),
@@ -560,19 +521,6 @@
         }
         if (dot) dot.classList.toggle("hidden", done);
       });
-      document.querySelectorAll("[data-track-progress]").forEach((el) => {
-        const slugs = (el.getAttribute("data-track-progress") || "")
-          .split(",")
-          .filter(Boolean);
-        const done = slugs.filter((s) => this.isLessonComplete(s)).length;
-        const fill = el.querySelector(".progress-fill");
-        const count = el.querySelector(".progress-count");
-        if (fill)
-          fill.style.width = slugs.length
-            ? `${(100 * done) / slugs.length}%`
-            : "0";
-        if (count) count.textContent = `${done}/${slugs.length}`;
-      });
       this._listeners.forEach((fn) => {
         try {
           fn(this.getCachedProgress());
@@ -580,6 +528,41 @@
           console.error(e);
         }
       });
+    },
+
+    // The rail on lesson pages holds every lesson. Only the student's path
+    // shows, numbered along it like the lesson header ("5 of 16") so hidden
+    // lessons leave no gaps, with a tick for each one done. A lesson off the
+    // path shows only while it's being read, marked "+" (read out as extra)
+    // so its title stays in line with the rest.
+    updateRail: function () {
+      const items = document.querySelectorAll("[data-rail-slug]");
+      if (!items.length) return;
+      const path = this.getPath();
+      const onPath = this.pathCourse(path);
+      items.forEach((el) => {
+        const slug = el.getAttribute("data-rail-slug");
+        const pos = onPath.findIndex((l) => l.slug === slug);
+        const done = this.isLessonComplete(slug);
+        const current = !!el.querySelector('[aria-current="page"]');
+        el.hidden = pos === -1 && !current;
+        el.classList.toggle("is-done", done);
+        el.classList.toggle("is-extra", pos === -1);
+        const mark = el.querySelector(".rail-mark");
+        if (mark)
+          mark.textContent =
+            pos === -1
+              ? "+"
+              : done
+                ? "\u2713"
+                : String(pos + 1).padStart(2, "0");
+        const state = el.querySelector(".rail-state");
+        if (state)
+          state.textContent =
+            pos === -1 ? ", extra, not on your path" : done ? ", done" : "";
+      });
+      const label = document.getElementById("rail-path-label");
+      if (label) label.textContent = this.pathLabel(path);
     },
 
     updateEnrolledIndicator: function () {

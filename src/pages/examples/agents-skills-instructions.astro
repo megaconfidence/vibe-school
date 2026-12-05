@@ -45,52 +45,71 @@ const rank = (p: string) => {
 };
 all.sort((a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path));
 const config = all.filter((f) => ORDER.includes(f.path));
-const app = all.filter((f) => !ORDER.includes(f.path));
+// Empty files (package markers) have nothing to show.
+const app = all.filter((f) => !ORDER.includes(f.path) && f.content.trim() !== "");
 
 const lang = (p: string) =>
 	p.endsWith(".toml") ? "toml" : p.endsWith(".md") ? "markdown" : p.endsWith(".py") ? "python" : "text";
 
-const tree = `agents-skills-instructions/
-├── AGENTS.md                    instruction file 1 (project-wide)
-├── .vibe/
-│   ├── config.toml              project config
-│   ├── agents/
-│   │   ├── builder.toml         custom agent 1
-│   │   └── reviewer.toml        custom agent 2 (read-only)
-│   └── skills/
-│       ├── new-command/SKILL.md skill 1
-│       └── code-review/SKILL.md skill 2
-├── tests/
-│   ├── AGENTS.md                instruction file 2 (tests/ only)
-│   └── test_cli.py
-└── todo/                        the tiny Python app the agents work on
-    ├── cli.py
-    └── store.py`;
+// The project tree: each entry's path and an optional note. Branch lines and
+// notes sit back so the file names read first; notes line up in a column.
+const TREE: [string, string?][] = [
+	["agents-skills-instructions/"],
+	["├── AGENTS.md", "instruction file 1 (project-wide)"],
+	["├── .vibe/"],
+	["│   ├── config.toml", "project config"],
+	["│   ├── agents/"],
+	["│   │   ├── builder.toml", "custom agent 1"],
+	["│   │   └── reviewer.toml", "custom agent 2 (read-only)"],
+	["│   └── skills/"],
+	["│       ├── new-command/SKILL.md", "skill 1"],
+	["│       └── code-review/SKILL.md", "skill 2"],
+	["├── tests/"],
+	["│   ├── AGENTS.md", "instruction file 2 (tests/ only)"],
+	["│   └── test_cli.py"],
+	["└── todo/", "the tiny Python app the agents work on"],
+	["    ├── cli.py"],
+	["    └── store.py"],
+];
+const treeWidth = Math.max(...TREE.map(([p]) => p.length)) + 3;
+const tree = TREE.map(([path, note]) => {
+	const [, branch = "", name = path] = /^([│├└─\s]*)(.*)$/.exec(path) ?? [];
+	return { branch, name, note, pad: " ".repeat(treeWidth - path.length) };
+});
+
+// Inline code outside prose, in the same style as prose code.
+const inlineCode = "rounded-[4px] border hairline sunk px-[0.375em] py-[0.1em] font-mono text-[0.875em] text-[var(--text)]";
 ---
 
 <Base title="Example: agents, skills and instructions" description="A minimal, runnable Vibe project with 2 custom agents, 2 skills and 2 instruction files.">
-  <div class="mb-8 rise" style="--d:0">
-    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  <div class="rise" style="--d:0">
+    <a href="/" class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; Course</a>
   </div>
 
-  <header class="mb-8 rise" style="--d:1">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Example: agents, skills and instructions</h1>
-    <p class="text-[var(--text-muted)] mt-2 text-lg">A minimal, runnable Vibe project with 2 custom agents, 2 skills and 2 instruction files, and how they link together.</p>
+  <header class="mt-8 border-b hairline pb-10 rise" style="--d:1">
+    <h1 class="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl">Example: agents, skills and instructions</h1>
+    <p class="mt-4 max-w-2xl text-lg text-pretty text-[var(--text-muted)]">A minimal, runnable Vibe project with 2 custom agents, 2 skills and 2 instruction files, and how they link together.</p>
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+      <a href="/examples/agents-skills-instructions.zip" download class="btn btn-primary btn-lg">Download the example <span class="text-[var(--accent)]" aria-hidden="true">&darr;</span></a>
+      <p class="min-w-0 flex-1 basis-64 text-[0.9375rem] text-pretty text-[var(--text-muted)]">
+        Unzip it, run <code class={inlineCode}>vibe</code> in the folder and choose <strong class="font-medium text-[var(--text)]">Trust folder</strong>. Project-local <code class={inlineCode}>.vibe/</code> config is ignored in untrusted folders.
+      </p>
+    </div>
   </header>
 
-  <article class="prose dark:prose-invert max-w-none">
-    <p>
-      <a href="/examples/agents-skills-instructions.zip" download>Download the example (.zip)</a>, unzip it, then run <code>vibe</code> inside the folder and answer <strong>Trust folder</strong> when asked. Project-local <code>.vibe/</code> config is ignored in untrusted folders.
-    </p>
-
+  <article class="prose dark:prose-invert mt-10 max-w-none rise" style="--d:2">
     <p>
       This is where the course project, <code>vibe-todo</code>, stands after the <a href="/lessons/agents">Agents</a> lesson: the instructions, skills, agents, and project bash allowlist from <a href="/lessons/permissions">Permissions</a>. Later lessons add an MCP server (<a href="/lessons/mcp">MCP</a>), a test-running hook (<a href="/lessons/hooks">Hooks</a>) and a small plugin (<a href="/lessons/plugins">Plugins</a>). Starting from scratch? Get the <a href="/examples/starter.zip" download>starter project</a>.
     </p>
 
-    <h2>Project structure</h2>
-    <pre><code>{tree}</code></pre>
+    <h2 id="project-structure"><a href="#project-structure" class="heading-anchor">Project structure</a></h2>
+    <div class="not-prose overflow-x-auto rounded-[var(--radius)] border hairline sunk px-5 py-4 font-mono text-sm leading-7 text-[var(--text)]">
+      {tree.map((t) => (
+        <div class="whitespace-pre"><span class="text-[var(--text-label)]">{t.branch}</span>{t.name}{t.note && <span class="text-[var(--text-label)]">{t.pad}{t.note}</span>}</div>
+      ))}
+    </div>
 
-    <h2>How the pieces link</h2>
+    <h2 id="how-the-pieces-link"><a href="#how-the-pieces-link" class="heading-anchor">How the pieces link</a></h2>
     <ul>
       <li><strong>Instruction files</strong> (<code>AGENTS.md</code>) load automatically: the root file at startup, and <code>tests/AGENTS.md</code> when Vibe first reads a file under <code>tests/</code>.</li>
       <li><strong>Agents</strong> live in <code>.vibe/agents/*.toml</code>. <code>config.toml</code> makes <code>builder</code> the default (or run <code>vibe --agent builder</code>) and sets the approval policy and bash allowlist. Each agent sets its instructions, tools, and <code>enabled_skills</code>. <code>reviewer.toml</code> has <code>agent_type = "subagent"</code>, so only the builder can start it.</li>
@@ -103,22 +122,38 @@ const tree = `agents-skills-instructions/
       Lessons that use this example: <a href="/lessons/instructions">Instructions</a>, <a href="/lessons/skills">Skills</a> and <a href="/lessons/agents">Agents</a>.
     </p>
 
-    <h2>Configuration files</h2>
-    {config.map((f) => (
-      <section>
-        <h3><code>{f.path}</code></h3>
-        <p>{ROLE[f.path]}</p>
-        <Code code={f.content} lang={lang(f.path)} theme="github-dark" wrap />
-      </section>
-    ))}
+    <h2 id="configuration-files"><a href="#configuration-files" class="heading-anchor">Configuration files</a></h2>
+    <div>
+      {config.map((f) => (
+        <details class="notes border-t hairline">
+          <summary class="not-prose group flex cursor-pointer list-none items-center gap-4 py-4">
+            <span class="min-w-0 flex-1">
+              <code class="block font-mono text-[0.9375rem] break-all text-[var(--text)] transition-colors group-hover:text-[var(--accent-text)]">{f.path}</code>
+              <span class="mt-1 block text-[0.9375rem] text-pretty text-[var(--text-muted)]">{ROLE[f.path]}</span>
+            </span>
+            <span class="label notes-toggle shrink-0"></span>
+          </summary>
+          <div class="pb-6 [&_pre]:my-0">
+            <Code code={f.content} lang={lang(f.path)} theme="github-dark" wrap />
+          </div>
+        </details>
+      ))}
+    </div>
 
-    <h2>The app</h2>
+    <h2 id="the-app"><a href="#the-app" class="heading-anchor">The app</a></h2>
     <p>A tiny todo CLI in Python so the agents have something real to work on.</p>
-    {app.map((f) => (
-      <details>
-        <summary><code>{f.path}</code></summary>
-        <Code code={f.content} lang={lang(f.path)} theme="github-dark" wrap />
-      </details>
-    ))}
+    <div>
+      {app.map((f) => (
+        <details class="notes border-t hairline">
+          <summary class="not-prose group flex cursor-pointer list-none items-center gap-4 py-4">
+            <code class="min-w-0 flex-1 font-mono text-[0.9375rem] break-all text-[var(--text)] transition-colors group-hover:text-[var(--accent-text)]">{f.path}</code>
+            <span class="label notes-toggle shrink-0"></span>
+          </summary>
+          <div class="pb-6 [&_pre]:my-0">
+            <Code code={f.content} lang={lang(f.path)} theme="github-dark" wrap />
+          </div>
+        </details>
+      ))}
+    </div>
   </article>
 </Base>

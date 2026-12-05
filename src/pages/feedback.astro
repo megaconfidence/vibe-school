@@ -28,109 +28,112 @@ const KIND_ICONS: Record<FeedbackKind, string> = {
 ---
 
 <Base title="Feedback" description="Tell the Vibe School maintainers what broke, what confused you, what's out of date, or what worked. No account needed.">
-  <div class="mb-8 rise" style="--d:0">
-    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  <div class="mx-auto max-w-2xl">
+    <div class="rise" style="--d:0">
+      <a href="/" class="back-link">&larr; Course</a>
+    </div>
+
+    <header class="mt-8 rise" style="--d:1">
+      <h1 class="font-display text-4xl leading-[1.05] tracking-[-0.02em] sm:text-5xl">Send feedback</h1>
+      <p class="mt-4 text-lg text-[var(--text-muted)]">No account needed: tell us what broke, what confused you or what worked.</p>
+    </header>
+
+    <form id="feedback-form" class="widget relative mt-12 grid gap-10 rise" style="--d:2" novalidate>
+      <fieldset>
+        <legend id="kind-label" class="font-medium">What's it about?</legend>
+        <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="kind-label" aria-required="true">
+          {FEEDBACK_KINDS.map((kind) => (
+            <button type="button" role="radio" aria-checked="false" class="choice inline-flex h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3.5 text-[0.9375rem]" data-kind={kind}>
+              <img src={KIND_ICONS[kind]} alt="" class="pixel h-5 w-5 shrink-0" width="20" height="20" />
+              {FEEDBACK_KIND_LABELS[kind]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend id="rating-label" class="font-medium">How was it? <span class="font-normal text-[var(--text-muted)]">(optional)</span></legend>
+        <div class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-labelledby="rating-label">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button type="button" aria-pressed="false" aria-label={`${n} out of 5`} class="choice flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] font-display text-lg tabular-nums" data-rating={n}>{n}</button>
+          ))}
+          <span class="ml-2 text-sm text-[var(--text-muted)]">1 is rough, 5 is great</span>
+        </div>
+      </fieldset>
+
+      <div>
+        <div class="flex items-baseline justify-between gap-4">
+          <label for="feedback-message" class="font-medium">Your message</label>
+          <span id="message-count" class="text-sm tabular-nums text-[var(--text-muted)]">0 / {MAX_FEEDBACK_LENGTH}</span>
+        </div>
+        <textarea
+          id="feedback-message"
+          name="message"
+          rows="5"
+          required
+          minlength={MIN_FEEDBACK_LENGTH}
+          maxlength={MAX_FEEDBACK_LENGTH}
+          class="field mt-3 block min-h-36 resize-y rounded-[var(--radius-sm)] px-4 py-3 text-base leading-relaxed"
+          placeholder="What happened, and what did you expect?"
+          aria-describedby="message-hint"
+        ></textarea>
+        <p id="message-hint" class="mt-2 text-sm text-[var(--text-muted)]">At least {MIN_FEEDBACK_LENGTH} characters. Leave out API keys and secrets.</p>
+      </div>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <label class="grid gap-2">
+          <span class="font-medium">Lesson <span class="font-normal text-[var(--text-muted)]">(optional)</span></span>
+          <select id="feedback-lesson" name="lessonSlug" class="field h-11 cursor-pointer rounded-[var(--radius-sm)] px-3 text-base">
+            <option value="">General or site-wide</option>
+            {lessons.map((l) => <option value={l.data.slug}>{String(l.data.order).padStart(2, "0")} · {l.data.title}</option>)}
+          </select>
+        </label>
+        <label class="grid gap-2">
+          <span class="font-medium">Surface <span class="font-normal text-[var(--text-muted)]">(optional)</span></span>
+          <select id="feedback-surface" name="surface" class="field h-11 cursor-pointer rounded-[var(--radius-sm)] px-3 text-base">
+            <option value="">Not specific</option>
+            {SURFACES.map((s) => <option value={s}>{SURFACE_LABELS[s]}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <label class="grid gap-2">
+        <span class="font-medium">Contact <span class="font-normal text-[var(--text-muted)]">(optional)</span></span>
+        <input id="feedback-contact" name="contact" type="text" maxlength="160" autocomplete="email" spellcheck="false" placeholder="Email or handle" class="field h-11 rounded-[var(--radius-sm)] px-3.5 text-base" aria-describedby="contact-hint" />
+        <span id="contact-hint" class="text-sm text-[var(--text-muted)]">Only if you'd like a reply.</span>
+      </label>
+
+      <!-- Honeypot: people never see or fill it; bots that do are dropped. -->
+      <div class="absolute top-0 -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+        <label>Website <input id="feedback-website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" /></label>
+      </div>
+
+      <p id="feedback-error" class="hidden border-l-2 border-[var(--accent)] pl-3 text-sm text-[var(--accent-text)]" role="alert"></p>
+
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t hairline pt-8">
+        <button type="submit" id="feedback-submit" class="btn btn-primary btn-lg"><span id="feedback-submit-label">Send feedback</span> <span class="arrow" aria-hidden="true">&rarr;</span></button>
+        <p id="feedback-pass" class="hidden text-sm text-[var(--text-muted)]">
+          <span id="feedback-pass-text" role="status">Sent with your Vibe Pass <span id="feedback-pass-id" class="font-mono text-[var(--text)]"></span>.</span>
+          <button type="button" id="feedback-pass-drop" class="theme-link cursor-pointer">Don't attach it</button>
+        </p>
+      </div>
+    </form>
+
+    <p id="feedback-elsewhere" class="mt-8 text-sm text-[var(--text-muted)] rise" style="--d:3">
+      A bug in Vibe itself? Use the <a href="https://github.com/mistralai/mistral-vibe/issues" class="theme-link" target="_blank" rel="noopener noreferrer">Vibe issue tracker<span class="ml-0.5 opacity-60" aria-hidden="true">&nearr;</span><span class="sr-only"> (opens in a new tab)</span></a>.
+    </p>
+
+    <!-- Sent: thanks, and the way back -->
+    <section id="feedback-done" class="mt-12 border-t hairline pt-12" aria-labelledby="done-heading" hidden>
+      <img src="/pixel/jumping-orange.svg" alt="" class="pixel h-16 w-16" width="64" height="64" />
+      <h2 id="done-heading" tabindex="-1" class="mt-6 font-display text-3xl tracking-tight focus:outline-none sm:text-4xl">Thank you. It's in.</h2>
+      <p class="mt-3 max-w-md text-lg text-[var(--text-muted)]">We read every note. If you left a contact, we may write back.</p>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a id="done-back" href="/" class="btn btn-primary btn-md"><span id="done-back-label">Back to the course</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <button type="button" id="done-again" class="btn btn-ghost btn-md">Send another note</button>
+      </div>
+    </section>
   </div>
-
-  <header class="mb-10 rise" style="--d:1">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Send feedback</h1>
-    <p class="mt-4 text-lg text-[var(--text-muted)]">Tell us what broke, confused you or worked. No account needed.</p>
-  </header>
-
-  <form id="feedback-form" class="widget panel relative p-6 sm:p-8 grid gap-8 rise" style="--d:2" novalidate>
-    <fieldset>
-      <legend id="kind-label" class="label">What's it about?</legend>
-      <div class="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-3" role="radiogroup" aria-labelledby="kind-label" aria-required="true">
-        {FEEDBACK_KINDS.map((kind) => (
-          <button type="button" role="radio" aria-checked="false" class="choice p-4 cursor-pointer" data-kind={kind}>
-            <img src={KIND_ICONS[kind]} alt="" class="pixel w-8 h-8" width="32" height="32" />
-            <span class="block mt-2.5 text-sm font-medium leading-snug">{FEEDBACK_KIND_LABELS[kind]}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend id="rating-label" class="label">Quick rating · optional</legend>
-      <div class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-labelledby="rating-label">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button type="button" aria-pressed="false" aria-label={`${n} out of 5`} class="choice w-11 h-11 cursor-pointer font-display text-lg flex items-center justify-center" data-rating={n}>{n}</button>
-        ))}
-        <span class="ml-2 text-sm text-[var(--text-muted)]">1 is rough, 5 is great.</span>
-      </div>
-    </fieldset>
-
-    <div>
-      <div class="flex items-baseline justify-between gap-4">
-        <label for="feedback-message" class="label">Your message</label>
-        <span id="message-count" class="label tabular-nums">0 / {MAX_FEEDBACK_LENGTH}</span>
-      </div>
-      <textarea
-        id="feedback-message"
-        name="message"
-        rows="6"
-        required
-        minlength={MIN_FEEDBACK_LENGTH}
-        maxlength={MAX_FEEDBACK_LENGTH}
-        class="choice mt-2 px-3.5 py-2.5 text-base leading-relaxed"
-        placeholder="What happened, and what did you expect?"
-        aria-describedby="message-hint"
-      ></textarea>
-      <p id="message-hint" class="mt-2 text-sm text-[var(--text-muted)]">At least {MIN_FEEDBACK_LENGTH} characters. No API keys or secrets.</p>
-    </div>
-
-    <div class="grid sm:grid-cols-2 gap-4">
-      <label class="grid gap-2">
-        <span class="label">Lesson or topic · optional</span>
-        <select id="feedback-lesson" name="lessonSlug" class="choice px-3.5 py-2.5 text-base cursor-pointer">
-          <option value="">General / site-wide</option>
-          {lessons.map((l) => <option value={l.data.slug}>{String(l.data.order).padStart(2, "0")} · {l.data.title}</option>)}
-        </select>
-      </label>
-      <label class="grid gap-2">
-        <span class="label">Surface · optional</span>
-        <select id="feedback-surface" name="surface" class="choice px-3.5 py-2.5 text-base cursor-pointer">
-          <option value="">Not specific</option>
-          {SURFACES.map((s) => <option value={s}>{SURFACE_LABELS[s]}</option>)}
-        </select>
-      </label>
-    </div>
-
-    <label class="grid gap-2">
-      <span class="label">Contact · optional</span>
-      <input id="feedback-contact" name="contact" type="text" maxlength="160" autocomplete="email" spellcheck="false" class="choice px-3.5 py-2.5 text-base" aria-describedby="contact-hint" />
-      <span id="contact-hint" class="text-sm text-[var(--text-muted)]">Email or handle, if you'd like a reply.</span>
-    </label>
-
-    <!-- Honeypot: people never see or fill it; bots that do are dropped. -->
-    <div class="absolute -left-[9999px] top-0 w-px h-px overflow-hidden" aria-hidden="true">
-      <label>Website <input id="feedback-website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" /></label>
-    </div>
-
-    <p id="feedback-error" class="hidden border-l-2 border-[var(--accent)] pl-3 text-sm text-[var(--accent-text)]" role="alert"></p>
-
-    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <button type="submit" id="feedback-submit" class="btn btn-primary px-6 py-3 text-base"><span id="feedback-submit-label">Send feedback</span> <span class="arrow" aria-hidden="true">&rarr;</span></button>
-      <p id="feedback-pass" class="hidden text-sm text-[var(--text-muted)]">
-        Sent with your Vibe Pass <span id="feedback-pass-id" class="font-mono text-[var(--text)]"></span>.
-        <button type="button" id="feedback-pass-drop" class="theme-link cursor-pointer">Don't attach it</button>
-      </p>
-    </div>
-  </form>
-
-  <p id="feedback-elsewhere" class="mt-6 text-sm text-[var(--text-muted)] rise" style="--d:3">
-    A bug in Vibe itself? Use the <a href="https://github.com/mistralai/mistral-vibe/issues" class="theme-link" target="_blank" rel="noopener noreferrer">Vibe issue tracker</a>.
-  </p>
-
-  <section id="feedback-done" class="panel p-6 sm:p-10 text-center" aria-labelledby="done-heading" hidden>
-    <img src="/pixel/jumping-orange.svg" alt="" class="pixel w-20 h-20 mx-auto" width="80" height="80" />
-    <h2 id="done-heading" tabindex="-1" class="mt-4 font-display text-3xl tracking-tight focus:outline-none">Thank you. It's in.</h2>
-    <p class="mt-3 max-w-md mx-auto text-[var(--text-muted)]">We read every note. If you left a contact, you may hear back.</p>
-    <div class="mt-7 flex flex-wrap justify-center items-center gap-3">
-      <a id="done-back" href="/" class="btn btn-primary px-5 py-2.5 text-sm"><span id="done-back-label">Back to the course</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
-      <button type="button" id="done-again" class="btn btn-ghost px-4 py-2.5 text-sm">Send another note</button>
-    </div>
-  </section>
 
   <script>
     // Bundled (not inline) so the limits come from src/lib/feedback.ts, the
@@ -213,9 +216,13 @@ const KIND_ICONS: Record<FeedbackKind, string> = {
       $("feedback-pass-id").textContent = studentId;
       $("feedback-pass").classList.remove("hidden");
     }
-    $("feedback-pass-drop").addEventListener("click", () => {
+    const dropPass = $("feedback-pass-drop");
+    dropPass.addEventListener("click", () => {
       attachPass = false;
-      $("feedback-pass").textContent = "Your Vibe Pass won't be attached.";
+      $("feedback-pass-text").textContent = "Your Vibe Pass won't be attached.";
+      // Focus moves on before the button goes, so it never drops to the page.
+      submit.focus();
+      dropPass.hidden = true;
     });
 
     // ---- Errors ----

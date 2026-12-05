@@ -1,6 +1,8 @@
 ---
-// "Which surface for this task?" Three questions, one recommendation.
-// Pure client-side; the rules mirror the Surfaces lesson.
+// "Which surface for this task?" Up to three questions, one recommendation.
+// Pure client-side; the rules mirror the Surfaces lesson. Each question is a
+// radio group (arrows move and pick), and only the questions still needed
+// show.
 import { SURFACE_ICONS, SURFACE_LABELS } from "../lib/tracks";
 
 const questions = [
@@ -60,35 +62,38 @@ const results = {
 } as const;
 ---
 
-<div class="widget panel not-prose my-8 overflow-hidden" data-surface-picker>
-  <div class="px-5 py-3 border-b hairline sunk flex items-center justify-between">
-    <p class="label">Try it · which surface?</p>
-    <button type="button" class="label hover:text-[var(--text)] cursor-pointer" data-sp-reset>Reset</button>
+<div class="widget panel not-prose my-10 overflow-hidden" data-surface-picker>
+  <div class="sunk flex min-h-12 items-center justify-between gap-4 border-b hairline px-5 py-2.5 sm:px-6">
+    <p class="label">Try it</p>
+    <button type="button" class="cursor-pointer text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]" data-sp-reset hidden>Start over</button>
   </div>
-  <div class="p-5 grid gap-5">
+  <div class="grid gap-9 p-5 sm:p-6">
     {questions.map((q, i) => (
-      <fieldset data-sp-q={q.id} class:list={[i > 0 && "hidden"]}>
-        <legend class="font-display text-lg">{i + 1}. {q.q}</legend>
-        <div class="mt-2 flex flex-wrap gap-2">
+      <fieldset data-sp-q={q.id} role="radiogroup" hidden={i > 0}>
+        <legend class="font-display text-lg leading-snug sm:text-xl">
+          <span class="label mr-2.5" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{q.q}
+        </legend>
+        <div class:list={["mt-4 grid gap-3", q.options.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"]}>
           {q.options.map((o) => (
-            <button type="button" class="choice px-3 py-2 text-sm cursor-pointer" aria-pressed="false" data-sp-v={o.v}>{o.label}</button>
+            <button type="button" role="radio" aria-checked="false" class="choice cursor-pointer px-4 py-3.5 text-[0.9375rem] leading-snug" data-sp-v={o.v}>{o.label}</button>
           ))}
         </div>
       </fieldset>
     ))}
-    <div class="hidden border-t hairline pt-5" data-sp-result aria-live="polite">
+    <div class="border-t hairline pt-8" data-sp-result hidden>
       {Object.entries(results).map(([key, r]) => (
-        <div class="hidden flex gap-4 items-start" data-sp-out={key}>
-          <img src={SURFACE_ICONS[key as keyof typeof SURFACE_ICONS]} alt="" class="pixel w-12 h-12 shrink-0" width="48" height="48" />
-          <div>
-            <p class="label">Use</p>
-            <p class="font-display text-2xl">{r.title}</p>
-            <p class="mt-1 text-sm text-[var(--text-muted)]">{r.why}</p>
-            <a href={`/lessons/${r.lesson}`} class="mt-2 inline-block text-sm theme-link">{SURFACE_LABELS[key as keyof typeof SURFACE_LABELS]} lesson &rarr;</a>
+        <div class="flex items-start gap-5" data-sp-out={key} hidden>
+          <img src={SURFACE_ICONS[key as keyof typeof SURFACE_ICONS]} alt="" class="pixel h-12 w-12 shrink-0" width="48" height="48" />
+          <div class="min-w-0">
+            <p class="label">Your best fit</p>
+            <p class="mt-1.5 font-display text-2xl leading-tight" data-sp-title>{r.title}</p>
+            <p class="mt-2 max-w-prose text-[0.9375rem] leading-relaxed text-[var(--text-muted)]">{r.why}</p>
+            <a href={`/lessons/${r.lesson}`} class="theme-link mt-4 inline-block text-[0.9375rem]">Open the {SURFACE_LABELS[key as keyof typeof SURFACE_LABELS]} lesson <span aria-hidden="true">&rarr;</span></a>
           </div>
         </div>
       ))}
     </div>
+    <p class="sr-only" aria-live="polite" data-sp-status></p>
   </div>
 </div>
 
@@ -100,6 +105,10 @@ const results = {
       var answers = {};
       var qs = Array.prototype.slice.call(root.querySelectorAll("[data-sp-q]"));
       var result = root.querySelector("[data-sp-result]");
+      var reset = root.querySelector("[data-sp-reset]");
+      var status = root.querySelector("[data-sp-status]");
+      var syncs = [];
+      var announced = null;
 
       function decide() {
         if (answers.work === "work") return "work";
@@ -111,34 +120,52 @@ const results = {
       function render() {
         var out = decide();
         // Show only the questions still needed.
-        qs[1].classList.toggle("hidden", !answers.work || answers.work === "work");
-        qs[2].classList.toggle("hidden", !answers.where || answers.where === "cloud" || answers.work === "work");
-        result.classList.toggle("hidden", !out);
+        qs[1].hidden = !answers.work || answers.work === "work";
+        qs[2].hidden = !answers.where || answers.where === "cloud" || answers.work === "work";
+        result.hidden = !out;
+        var title = "";
         root.querySelectorAll("[data-sp-out]").forEach(function (el) {
-          el.classList.toggle("hidden", el.getAttribute("data-sp-out") !== out);
+          var on = el.getAttribute("data-sp-out") === out;
+          el.hidden = !on;
+          if (on) title = el.querySelector("[data-sp-title]").textContent;
         });
+        reset.hidden = !answers.work;
+        syncs.forEach(function (sync) { sync(); });
+        // Announce a new recommendation once.
+        if (out !== announced) {
+          announced = out;
+          status.textContent = out ? "Your best fit: " + title + "." : "";
+        }
+      }
+
+      function pick(fs, b) {
+        var id = fs.getAttribute("data-sp-q");
+        fs.querySelectorAll("[data-sp-v]").forEach(function (x) { x.setAttribute("aria-checked", x === b ? "true" : "false"); });
+        answers[id] = b.getAttribute("data-sp-v");
+        if (id === "work") { delete answers.where; delete answers.how; }
+        if (id === "where") delete answers.how;
+        qs.slice(qs.indexOf(fs) + 1).forEach(function (later) {
+          later.querySelectorAll("[data-sp-v]").forEach(function (x) { x.setAttribute("aria-checked", "false"); });
+        });
+        render();
       }
 
       qs.forEach(function (fs) {
-        var id = fs.getAttribute("data-sp-q");
-        fs.querySelectorAll("[data-sp-v]").forEach(function (b) {
-          b.addEventListener("click", function () {
-            fs.querySelectorAll("[data-sp-v]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-            answers[id] = b.getAttribute("data-sp-v");
-            if (id === "work") { delete answers.where; delete answers.how; }
-            if (id === "where") delete answers.how;
-            qs.slice(qs.indexOf(fs) + 1).forEach(function (later) {
-              later.querySelectorAll("[data-sp-v]").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
-            });
-            render();
-          });
-        });
+        var items = fs.querySelectorAll("[data-sp-v]");
+        if (window.school && window.school.rovingGroup) {
+          syncs.push(window.school.rovingGroup(items, "aria-checked", function (b) { pick(fs, b); }));
+        } else {
+          items.forEach(function (b) { b.addEventListener("click", function () { pick(fs, b); }); });
+        }
       });
 
-      root.querySelector("[data-sp-reset]").addEventListener("click", function () {
+      reset.addEventListener("click", function () {
         answers = {};
-        root.querySelectorAll("[data-sp-v]").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+        root.querySelectorAll("[data-sp-v]").forEach(function (x) { x.setAttribute("aria-checked", "false"); });
         render();
+        // The button hides itself; keep keyboard focus in the widget.
+        var first = qs[0].querySelector("[data-sp-v]");
+        if (first) first.focus();
       });
       render();
     });

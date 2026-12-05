@@ -3,21 +3,25 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 // Modified for Vibe School.
-// Vibe School page shell: top bar, optional track rail, footer.
+// Vibe School page shell: a sticky top bar (Course, Exercises, a Reference
+// menu, and the Vibe Pass popover for students), the learner's whole path in
+// a left rail on lesson pages, and a one-row footer.
 
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "../styles/main.css";
 import { getCollection } from "astro:content";
-import { PATHS } from "../lib/paths";
-import { SURFACE_ICONS, SURFACE_LABELS, SURFACES, TRACK_LABELS, type Track } from "../lib/tracks";
+import PixelM from "../components/PixelM.astro";
+import { PATH_LABELS, PATHS } from "../lib/paths";
+import { SURFACE_ICONS, SURFACE_LABELS, SURFACES, type Track } from "../lib/tracks";
 
 interface Props {
 	title?: string;
 	description?: string;
-	/** Show the lessons of this track in a left rail (lesson pages). */
-	rail?: Track;
+	/** Show the learner's whole path in a left rail (lesson pages). Any truthy
+	 * value turns it on; a track is still accepted from older callers. */
+	rail?: boolean | Track;
 	/** Wider main column for the homepage and dashboards. */
 	wide?: boolean;
 	/** Open Graph type (defaults to "website"). */
@@ -31,12 +35,13 @@ interface Props {
 const {
 	title,
 	description = "A free, self-paced course taught by Mistral Vibe itself. Learn the CLI, VS Code, Desktop, Code Web and Work.",
-	rail,
+	rail = false,
 	wide = false,
 	ogType = "website",
 	ogImage = "/og.png",
 	ogImageAlt = "Vibe School: Learn Mistral Vibe from zero to 60 on CLI, VS Code, Desktop, Code Web and Work.",
 } = Astro.props;
+const showRail = Boolean(rail);
 const pageTitle = title ? `${title} · Vibe School` : "Vibe School · Learn Mistral Vibe from zero to 60";
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const siteOrigin = Astro.site ?? Astro.url;
@@ -44,7 +49,6 @@ const canonicalUrl = new URL(currentPath, siteOrigin).toString();
 const ogImageUrl = new URL(ogImage, siteOrigin).toString();
 
 const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order);
-const railLessons = rail ? lessons.filter((l) => l.data.track === rail) : [];
 // Every lesson in order, so any page can work out "up next" and progress.
 const courseIndex = lessons.map((l) => ({
 	slug: l.data.slug,
@@ -58,23 +62,37 @@ const courseIndex = lessons.map((l) => ({
 // Every surface with its label and icon (school.surfaceInfo, session sync).
 const surfaceIndex = SURFACES.map((s) => ({ id: s, label: SURFACE_LABELS[s], icon: SURFACE_ICONS[s] }));
 
-const nav = [
-	{ href: "/", label: "Course" },
-	{ href: "/exercises", label: "Exercises" },
-	{ href: "/examples/agents-skills-instructions", label: "Example" },
-	{ href: "/cheatsheet", label: "Cheatsheet" },
-	{ href: "/glossary", label: "Glossary" },
+const isUnder = (href: string) => currentPath === href || currentPath.startsWith(`${href}/`);
+/** "page" on a link's own page, "true" anywhere else in its section. */
+const currentFor = (href: string, section: string[]) =>
+	currentPath === href ? "page" : section.some(isUnder) ? "true" : undefined;
+
+// Top bar: three items. The reference pages share one menu.
+const primaryNav = [
+	{ href: "/", label: "Course", section: ["/lessons"] },
+	{ href: "/exercises", label: "Exercises", section: ["/exercises"] },
+];
+const referenceNav = [
+	{ href: "/cheatsheet", label: "Cheatsheet", blurb: "Commands, keys and config at a glance" },
+	{ href: "/glossary", label: "Glossary", blurb: "Terms used across the course" },
+	{ href: "/examples/agents-skills-instructions", label: "Example project", blurb: "A small, runnable Vibe project" },
+	{ href: "/plugin", label: "Vibe School plugin", blurb: "Start lessons with /vibe-school:next" },
+	{ href: "/tips", label: "Tips", blurb: "Get better results from Vibe" },
+	{ href: "/troubleshooting", label: "Troubleshooting", blurb: "Fixes for common problems" },
+];
+const referenceActive = referenceNav.some((l) => isUnder(l.href));
+const passLinks = [
+	{ href: "/link", label: "Sync surfaces" },
+	{ href: "/start", label: "Preferences" },
 ];
 const footerLinks = [
-	{ href: "/about", label: "About" },
-	{ href: "/tips", label: "Tips" },
-	{ href: "/troubleshooting", label: "Troubleshooting" },
-	{ href: "/contributing", label: "Contributing" },
-	{ href: "/feedback", label: "Feedback" },
-	{ href: "/llms.txt", label: "llms.txt" },
+	{ href: "https://docs.mistral.ai/vibe", label: "Docs", external: true },
+	{ href: "https://discord.com/invite/mistralai", label: "Discord", external: true },
+	{ href: "/feedback", label: "Feedback", external: false },
+	{ href: "/about", label: "About", external: false },
 ];
-const isActive = (href: string) =>
-	href === "/" ? currentPath === "/" : currentPath === href || currentPath.startsWith(`${href}/`);
+// Visitors get a quiet way in, except where enrolling already is the page.
+const showStart = currentPath !== "/" && currentPath !== "/start";
 ---
 
 <!doctype html>
@@ -116,6 +134,10 @@ const isActive = (href: string) =>
         function apply() {
           var dark = saved ? saved === "dark" : mq.matches;
           document.documentElement.classList.toggle("dark", dark);
+          // Both metas, so the browser UI follows the toggle, not just the OS.
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.setAttribute("content", dark ? "#171722" : "#fbfbf8");
+          });
         }
         apply();
         mq.addEventListener("change", function () { if (!saved) apply(); });
@@ -126,144 +148,306 @@ const isActive = (href: string) =>
         };
       })();
     </script>
-    <script is:inline define:vars={{ paths: PATHS, course: courseIndex, surfaces: surfaceIndex }}>window.__schoolPaths = paths; window.__schoolCourse = course; window.__schoolSurfaces = surfaces;</script>
+    <script is:inline define:vars={{ paths: PATHS, pathLabels: PATH_LABELS, course: courseIndex, surfaces: surfaceIndex }}>window.__schoolPaths = paths; window.__schoolPathLabels = pathLabels; window.__schoolCourse = course; window.__schoolSurfaces = surfaces;</script>
     <script is:inline src="/school.js"></script>
   </head>
   <body class="min-h-screen flex flex-col">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary px-3 py-2 text-sm">Skip to content</a>
     <div class="sunset-bar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
 
-    <header class="site-header sticky top-0 z-40 border-b hairline backdrop-blur" style="background: color-mix(in srgb, var(--bg) 88%, transparent);">
-      <div class="mx-auto max-w-6xl px-5 h-16 flex items-center gap-8">
-        <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="Vibe School home">
-          <img src="/brand/symbol-gradient.svg" alt="" class="w-6 h-6" width="24" height="24" />
-          <span class="font-display text-[1.2rem] tracking-tight">Vibe School</span>
+    <header id="site-header" class="site-header">
+      <div class="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 md:gap-8">
+        <a href="/" class="brand" aria-label="Vibe School home">
+          <img src="/brand/symbol-gradient.svg" alt="" class="h-6 w-6" width="24" height="24" />
+          <span class="font-display text-[1.2rem] tracking-tight max-[22.5rem]:sr-only">Vibe School</span>
         </a>
-        <nav aria-label="Main" class="hidden md:flex items-center gap-1.5 text-[0.9375rem]">
-          {nav.map((l) => (
-            <a
-              href={l.href}
-              aria-current={isActive(l.href) ? "page" : undefined}
-              class:list={[
-                "px-3 py-1.5 rounded-sm transition-colors",
-                isActive(l.href) ? "text-[var(--text)] bg-[var(--bg-sunk)]" : "text-[var(--text-muted)] hover:text-[var(--text)]",
-              ]}
-            >{l.label}</a>
+
+        <nav aria-label="Main" class="hidden items-center gap-1 self-stretch md:flex">
+          {primaryNav.map((l) => (
+            <a href={l.href} class="nav-link" aria-current={currentFor(l.href, l.section)}>{l.label}</a>
           ))}
+          <div class="relative flex items-center self-stretch">
+            <button type="button" id="ref-toggle" class:list={["nav-link", referenceActive && "is-active"]} aria-expanded="false" aria-controls="ref-menu">
+              Reference
+              <svg class="nav-chevron" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4h2v1H2zM8 4h2v1H8zM3 5h2v1H3zM7 5h2v1H7zM4 6h2v1H4zM6 6h2v1H6zM5 7h2v1H5z" shape-rendering="crispEdges" /></svg>
+            </button>
+            <div id="ref-menu" class="popover absolute top-full left-0 mt-1 w-80 p-1.5" hidden>
+              <ul class="grid gap-0.5">
+                {referenceNav.map((l) => (
+                  <li>
+                    <a href={l.href} class="menu-item block" aria-current={isUnder(l.href) ? "page" : undefined}>
+                      <span class="block font-medium">{l.label}</span>
+                      <span class="menu-item-desc">{l.blurb}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </nav>
-        <div class="ml-auto flex items-center gap-2">
-          <a href="/" data-enrolled-only class="hidden items-center gap-2 hover:text-[var(--text)] whitespace-nowrap text-[var(--text-muted)]" id="header-progress">
-            <span class="w-16 sm:w-24 progress-track"><span id="header-progress-fill" class="progress-fill block"></span></span>
-            <span class="label" id="header-progress-text">0/0</span>
-            <span class="sr-only">lessons done on your path</span>
-          </a>
-          <button id="theme-toggle" type="button" class="btn btn-ghost w-9 h-9" aria-label="Dark mode" aria-pressed="false">
-            <svg class="w-4 h-4 dark:hidden" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 1h2v2H6zM6 13h2v2H6zM1 7h2v2H1zM13 7h2v2h-2zM3 3h2v2H3zM11 11h2v2h-2zM11 3h2v2h-2zM3 11h2v2H3zM5 5h6v6H5z" shape-rendering="crispEdges"/></svg>
-            <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 2h4v2H6zM4 4h2v2H4zM3 6h2v4H3zM4 10h2v2H4zM6 12h6v2H6zM12 10h2v2h-2zM9 6h2v2H9zM10 8h2v2h-2z" shape-rendering="crispEdges"/></svg>
+
+        <div class="ml-auto flex items-center gap-1.5 self-stretch sm:gap-2">
+          {showStart && (
+            <a href="/start" class="btn btn-ghost btn-sm hidden sm:inline-flex enrolled:hidden">Get started</a>
+          )}
+
+          <!-- Students: progress at a glance; the Vibe Pass opens from it -->
+          <div class="hidden items-center self-stretch enrolled:flex sm:relative" data-enrolled-only>
+            <button type="button" id="header-progress" class="pass-trigger" aria-expanded="false" aria-controls="pass-popover">
+              <span class="progress-track hidden w-16 sm:block" aria-hidden="true"><span id="header-progress-fill" class="progress-fill block"></span></span>
+              <span id="header-progress-text" class="pass-count" aria-hidden="true">0/0</span>
+              <span id="header-progress-sr" class="sr-only">Your Vibe Pass</span>
+              <svg class="nav-chevron" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4h2v1H2zM8 4h2v1H8zM3 5h2v1H3zM7 5h2v1H7zM4 6h2v1H4zM6 6h2v1H6zM5 7h2v1H5z" shape-rendering="crispEdges" /></svg>
+            </button>
+            <div id="pass-popover" class="popover absolute top-full right-5 mt-1 w-80 max-w-[calc(100vw-2.5rem)] sm:right-0" hidden>
+              <div class="sunset-bar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="px-5 pt-4 pb-5">
+                <div class="flex items-baseline justify-between gap-3">
+                  <p class="label">Vibe Pass</p>
+                  <p id="nav-pass-since" class="text-sm text-[var(--text-muted)]"></p>
+                </div>
+                <div class="mt-3 flex items-center gap-3">
+                  <PixelM class="h-auto w-7 shrink-0" />
+                  <code id="nav-pass-id" class="min-w-0 flex-1 truncate font-mono text-[0.9375rem]"></code>
+                  <button type="button" id="nav-pass-copy" class="btn btn-ghost btn-sm shrink-0" aria-label="Copy Vibe Pass ID">Copy</button>
+                </div>
+                <p id="nav-pass-path" class="mt-4 text-sm text-[var(--text-muted)]">&nbsp;</p>
+                <ul class="mt-3 flex items-center gap-2.5" aria-label="Surfaces you've used">
+                  {SURFACES.map((s) => (
+                    <li class="surface-dot" data-nav-surface={s} title={SURFACE_LABELS[s]}>
+                      <img src={SURFACE_ICONS[s]} alt="" class="pixel h-5 w-5" width="20" height="20" />
+                      <span class="sr-only">{SURFACE_LABELS[s]}: <span class="surface-state">not yet</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <ul class="grid gap-0.5 border-t hairline p-1.5">
+                {passLinks.map((l) => (
+                  <li><a href={l.href} class="menu-item" aria-current={isUnder(l.href) ? "page" : undefined}>{l.label}</a></li>
+                ))}
+                <li>
+                  <a href="/trophy" id="nav-pass-trophy" class="menu-item" aria-current={isUnder("/trophy") ? "page" : undefined}>
+                    Certificate &amp; sticker
+                    <img id="nav-pass-trophy-icon" src="/pixel/trophy.svg" alt="" class="pixel ml-auto h-5 w-5" width="20" height="20" hidden />
+                  </a>
+                </li>
+              </ul>
+              <div class="border-t hairline p-1.5">
+                <a href="/disenroll" class="menu-item is-quiet" aria-current={isUnder("/disenroll") ? "page" : undefined}>Disenroll</a>
+              </div>
+            </div>
+          </div>
+
+          <button id="theme-toggle" type="button" class="icon-btn" aria-label="Dark mode" aria-pressed="false">
+            <svg class="h-4 w-4 dark:hidden" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 1h2v2H6zM6 13h2v2H6zM1 7h2v2H1zM13 7h2v2h-2zM3 3h2v2H3zM11 11h2v2h-2zM11 3h2v2h-2zM3 11h2v2H3zM5 5h6v6H5z" shape-rendering="crispEdges"/></svg>
+            <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 2h4v2H6zM4 4h2v2H4zM3 6h2v4H3zM4 10h2v2H4zM6 12h6v2H6zM12 10h2v2h-2zM9 6h2v2H9zM10 8h2v2h-2z" shape-rendering="crispEdges"/></svg>
           </button>
-          <button id="menu-toggle" type="button" class="md:hidden btn btn-ghost w-9 h-9" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
-            <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z"/></svg>
+          <button id="menu-toggle" type="button" class="icon-btn md:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+            <svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z" shape-rendering="crispEdges"/></svg>
           </button>
         </div>
       </div>
-      <nav id="mobile-menu" aria-label="Mobile menu" class="hidden md:hidden border-t hairline px-5 py-3">
-        {nav.concat(footerLinks.slice(0, 3)).map((l) => (
-          <a href={l.href} class="block py-2.5 text-[var(--text-muted)] hover:text-[var(--text)]" aria-current={isActive(l.href) ? "page" : undefined}>{l.label}</a>
-        ))}
+
+      <nav id="mobile-menu" aria-label="Menu" class="mobile-menu md:hidden" hidden>
+        <div class="mx-auto max-w-6xl px-5 pt-2 pb-5">
+          <ul class="grid gap-0.5">
+            {primaryNav.map((l) => (
+              <li><a href={l.href} class="menu-item" aria-current={currentFor(l.href, l.section)}>{l.label}</a></li>
+            ))}
+          </ul>
+          <p class="label mt-5 mb-1.5 px-3">Reference</p>
+          <ul class="grid gap-0.5">
+            {referenceNav.map((l) => (
+              <li><a href={l.href} class="menu-item" aria-current={isUnder(l.href) ? "page" : undefined}>{l.label}</a></li>
+            ))}
+          </ul>
+          {showStart && (
+            <a href="/start" class="btn btn-primary btn-md mt-5 w-full enrolled:hidden">Get started <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          )}
+        </div>
       </nav>
     </header>
 
-    <div class:list={["flex-1 w-full mx-auto px-5", rail ? "max-w-6xl lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-14" : wide ? "max-w-6xl" : "max-w-3xl"]}>
-      {rail && (
-        <aside class="hidden lg:block pt-12" aria-label={`${TRACK_LABELS[rail]} lessons`}>
-          <div class="sticky top-24">
-            <a href="/" class="label hover:text-[var(--text)]">&larr; {TRACK_LABELS[rail]}</a>
-            <ol class="mt-5 border-l hairline">
-              {railLessons.map((l) => {
+    <script is:inline>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+
+        // ---- Theme ----
+        var toggle = $("theme-toggle");
+        function syncToggle() {
+          toggle.setAttribute("aria-pressed", document.documentElement.classList.contains("dark") ? "true" : "false");
+        }
+        syncToggle();
+        toggle.addEventListener("click", function () {
+          window.__setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+          syncToggle();
+        });
+
+        // ---- Menus: Reference, Vibe Pass, mobile ----
+        // Disclosure buttons (aria-expanded) over a panel. One open at a time;
+        // Escape, a click outside, or focus moving away closes it.
+        var menus = [];
+        function isOpen(m) { return m.button.getAttribute("aria-expanded") === "true"; }
+        function setOpen(m, open) {
+          m.panel.hidden = !open;
+          m.button.setAttribute("aria-expanded", open ? "true" : "false");
+          if (m.labels) m.button.setAttribute("aria-label", m.labels[open ? 1 : 0]);
+        }
+        function addMenu(buttonId, panelId, scope, labels) {
+          var button = $(buttonId);
+          var panel = $(panelId);
+          if (!button || !panel) return;
+          var m = { button: button, panel: panel, scope: scope || button.parentNode, labels: labels };
+          button.addEventListener("click", function () {
+            var open = !isOpen(m);
+            menus.forEach(function (other) { if (other !== m && isOpen(other)) setOpen(other, false); });
+            setOpen(m, open);
+          });
+          m.scope.addEventListener("focusout", function (e) {
+            if (isOpen(m) && e.relatedTarget && !m.scope.contains(e.relatedTarget)) setOpen(m, false);
+          });
+          menus.push(m);
+        }
+        addMenu("ref-toggle", "ref-menu");
+        addMenu("header-progress", "pass-popover");
+        addMenu("menu-toggle", "mobile-menu", $("site-header"), ["Open menu", "Close menu"]);
+        document.addEventListener("click", function (e) {
+          menus.forEach(function (m) {
+            if (isOpen(m) && !m.scope.contains(e.target)) setOpen(m, false);
+          });
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          menus.forEach(function (m) {
+            if (!isOpen(m)) return;
+            setOpen(m, false);
+            m.button.focus();
+          });
+        });
+
+        // ---- Vibe Pass: the header meter and its popover ----
+        var school = window.school;
+        if (!school) return;
+        function renderPass() {
+          var id = school.getStudentId();
+          if (!id) return;
+          var p = school.pathProgress();
+          $("header-progress-fill").style.width = p.pct + "%";
+          $("header-progress-text").textContent = p.done + "/" + p.total;
+          $("header-progress-sr").textContent = "Your Vibe Pass: " + p.done + " of " + p.total + " lessons done";
+          $("nav-pass-id").textContent = id;
+          var since = new Date((school.getCachedProgress() || {}).createdAt || "");
+          $("nav-pass-since").textContent = isNaN(since)
+            ? ""
+            : "Since " + since.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+          var label = school.pathLabel ? school.pathLabel() + " \u00b7 " : "";
+          $("nav-pass-path").textContent = label + p.done + " of " + p.total + " lessons";
+          var used = school.getSurfacesUsed();
+          document.querySelectorAll("[data-nav-surface]").forEach(function (el) {
+            var on = used.indexOf(el.getAttribute("data-nav-surface")) !== -1;
+            el.classList.toggle("is-used", on);
+            el.querySelector(".surface-state").textContent = on ? "used" : "not yet";
+          });
+          var finished = p.total > 0 && p.done >= p.total;
+          $("nav-pass-trophy").classList.toggle("is-accent", finished);
+          $("nav-pass-trophy-icon").hidden = !finished;
+        }
+        $("nav-pass-copy").addEventListener("click", function () {
+          var id = school.getStudentId();
+          if (!id) return;
+          school.copy(id).then(function () {
+            school.toast("Copied Vibe Pass ID.");
+          }, function () {
+            school.toast("Couldn't copy. Select the ID and copy it.");
+          });
+        });
+        // Pages call this after changing the path or linking a pass.
+        school.refreshHeader = renderPass;
+        school.onProgress(renderPass);
+        renderPass();
+      })();
+    </script>
+
+    <div class:list={["flex-1 w-full mx-auto px-5", showRail ? "max-w-6xl lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 xl:gap-16" : wide ? "max-w-6xl" : "max-w-3xl"]}>
+      {showRail && (
+        <aside id="rail" class="hidden pt-12 lg:block" aria-label="Lessons">
+          <div class="rail-inner">
+            <a href="/" class="back-link">&larr; Course</a>
+            <p id="rail-path-label" class="label mt-6">{PATH_LABELS.all}</p>
+            <ol id="rail-list" class="rail-list mt-3" aria-labelledby="rail-path-label">
+              {lessons.map((l) => {
                 const href = `/lessons/${l.data.slug}`;
-                const active = currentPath === href;
-                // Course order; school.js renumbers it along the student's path.
-                const num = String(l.data.order).padStart(2, "0");
+                const here = currentPath === href;
+                // Course order; school.updateRail() keeps the student's path
+                // and numbers it along the way.
                 return (
                   <li data-rail-slug={l.data.slug} class="rail-item">
-                    <a
-                      href={href}
-                      aria-current={active ? "page" : undefined}
-                      class:list={[
-                        "flex items-baseline gap-3 -ml-px pl-4 py-2 text-[0.9375rem] border-l-2 transition-colors",
-                        active ? "border-[var(--accent)] text-[var(--text)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--text)]",
-                      ]}
-                    >
-                      <span class="rail-mark font-label text-xs uppercase text-center min-w-7 shrink-0 text-[var(--text-label)]">{num}</span>
-                      <span>{l.data.title}</span>
+                    <a href={href} class="rail-link" aria-current={here ? "page" : undefined}>
+                      <span class="rail-mark" aria-hidden="true">{String(l.data.order).padStart(2, "0")}</span>
+                      <span class="rail-title">{l.data.title}</span>
+                      <span class="rail-state sr-only"></span>
                     </a>
                   </li>
                 );
               })}
             </ol>
+            <script is:inline>
+              (function () {
+                // Before first paint: only the student's path (named so;
+                // visitors keep "Lessons"), and the current lesson in view
+                // when the list scrolls.
+                var school = window.school;
+                if (school && school.getStudentId()) {
+                  document.getElementById("rail").setAttribute("aria-label", "Your path");
+                  if (school.updateRail) school.updateRail();
+                }
+                var list = document.getElementById("rail-list");
+                var here = list && list.querySelector('[aria-current="page"]');
+                if (here && list.scrollHeight > list.clientHeight) {
+                  var item = here.parentNode;
+                  list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
+                }
+              })();
+            </script>
           </div>
         </aside>
       )}
-      <main id="main" tabindex="-1" class="min-w-0 py-10 lg:py-12 focus:outline-none">
+      <main id="main" tabindex="-1" class:list={["min-w-0 py-10 focus:outline-none lg:py-12", showRail && "lg:max-w-3xl"]}>
         <!-- Live session: the lesson Vibe (or another browser) is on, when it
              isn't this page. Filled in and shown by the script below. -->
-        <section id="session-sync-bar" aria-label="Live session" class="panel banner-in mb-10 flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 text-sm shadow-[inset_3px_0_0_var(--accent)]" hidden>
-          <span class="flex min-w-0 flex-1 basis-56 items-center gap-3">
-            <img id="session-sync-icon" src="/pixel/computer.svg" alt="" class="pixel w-6 h-6 shrink-0" width="24" height="24" />
-            <span class="min-w-0"><span id="session-sync-where">Active in Vibe</span>: <strong id="session-sync-lesson" class="font-medium"></strong></span>
-          </span>
-          <span class="flex items-center gap-5">
-            <a id="session-sync-go" href="/" class="btn btn-primary px-3.5 py-1.5 text-sm whitespace-nowrap">Go to lesson <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            <button type="button" id="session-sync-dismiss" class="text-sm text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer">Dismiss</button>
+        <section id="session-sync-bar" aria-label="Live session" class="sync-strip banner-in mb-10" hidden>
+          <img id="session-sync-icon" src="/pixel/computer.svg" alt="" class="pixel h-5 w-5 shrink-0" width="20" height="20" />
+          <p class="min-w-0 flex-1 basis-56"><span id="session-sync-where">Active in Vibe</span>: <strong id="session-sync-lesson" class="font-medium"></strong></p>
+          <span class="flex items-center gap-4">
+            <a id="session-sync-go" href="/" class="btn btn-primary btn-sm whitespace-nowrap">Go to lesson <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <button type="button" id="session-sync-dismiss" class="cursor-pointer text-sm text-[var(--text-muted)] hover:text-[var(--text)]">Dismiss</button>
           </span>
         </section>
         <slot />
       </main>
     </div>
 
-    <footer class="border-t hairline mt-20">
-      <div class="mx-auto max-w-6xl px-5 py-12 flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
-        <p class="flex items-center gap-3">
-          <img src="/pixel/sitting-orange.svg" alt="" class="pixel w-9 h-9" width="36" height="36" />
-          <span class="font-display text-lg">Built with Vibe, taught by Vibe.</span>
+    <footer class="site-footer mt-24">
+      <div class="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <img src="/pixel/sitting-orange.svg" alt="" class="pixel h-9 w-9" width="36" height="36" />
+          <span class="font-display text-base">Vibe School</span>
+          <span class="text-sm text-[var(--text-muted)]">Taught by Mistral Vibe</span>
         </p>
-        <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2.5 text-sm">
-          {footerLinks.map((l) => <a href={l.href} class="text-[var(--text-muted)] hover:text-[var(--text)]">{l.label}</a>)}
-          <a href="https://discord.com/invite/mistralai" target="_blank" rel="noopener noreferrer" class="text-[var(--text-muted)] hover:text-[var(--text)]">Discord</a>
-          <a href="https://github.com/mistralai/mistral-vibe" target="_blank" rel="noopener noreferrer" class="text-[var(--text-muted)] hover:text-[var(--text)]">Vibe on GitHub</a>
-          <a id="footer-disenroll" href="/disenroll" data-enrolled-only class="hidden text-[var(--text-muted)] hover:text-[var(--text)]">Disenroll</a>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          {footerLinks.map((l) =>
+            l.external ? (
+              <a href={l.href} class="footer-link" target="_blank" rel="noopener noreferrer">{l.label}<span class="ml-0.5 opacity-60" aria-hidden="true">&nearr;</span><span class="sr-only"> (opens in a new tab)</span></a>
+            ) : (
+              <a href={l.href} class="footer-link" aria-current={isUnder(l.href) ? "page" : undefined}>{l.label}</a>
+            ),
+          )}
         </nav>
       </div>
     </footer>
 
     <script is:inline>
       (function () {
-        var toggle = document.getElementById("theme-toggle");
-        function syncToggle() {
-          if (toggle) toggle.setAttribute("aria-pressed", document.documentElement.classList.contains("dark") ? "true" : "false");
-        }
-        if (toggle) {
-          syncToggle();
-          toggle.addEventListener("click", function () {
-            window.__setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
-            syncToggle();
-          });
-        }
-
-        var menuBtn = document.getElementById("menu-toggle");
-        var menu = document.getElementById("mobile-menu");
-        function setMenu(open) {
-          menu.classList.toggle("hidden", !open);
-          menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
-          menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-        }
-        if (menuBtn && menu) {
-          menuBtn.addEventListener("click", function () { setMenu(menu.classList.contains("hidden")); });
-          document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape" && menuBtn.getAttribute("aria-expanded") === "true") { setMenu(false); menuBtn.focus(); }
-          });
-        }
-
         // Copy buttons on code blocks in lesson notes and pages.
         document.querySelectorAll(".prose pre").forEach(function (pre) {
           if (pre.closest(".code-wrap")) return;
@@ -278,25 +462,20 @@ const isActive = (href: string) =>
           b.setAttribute("aria-label", "Copy code");
           b.addEventListener("click", function () {
             var text = (pre.querySelector("code") || pre).innerText.replace(/\n$/, "");
+            // The toast is a live region, so screen readers hear it too.
             window.school.copy(text).then(function () {
-              b.textContent = "Copied";
+              window.school.toast("Copied.");
               b.classList.add("is-copied");
-              setTimeout(function () { b.textContent = "Copy"; b.classList.remove("is-copied"); }, 1500);
-            }, function () { b.textContent = "Select to copy"; });
+              setTimeout(function () { b.classList.remove("is-copied"); }, 1500);
+            }, function () {
+              window.school.toast("Couldn't copy. Select the code and copy it.");
+            });
           });
           wrap.appendChild(b);
         });
 
         var school = window.school;
-        // A small progress meter in the header on every page.
-        function refreshHeader() {
-          var box = document.getElementById("header-progress");
-          if (!box || !school.getStudentId()) return;
-          var p = school.pathProgress();
-          box.classList.add("flex");
-          document.getElementById("header-progress-fill").style.width = p.pct + "%";
-          document.getElementById("header-progress-text").textContent = p.done + "/" + p.total;
-        }
+        if (!school) return;
 
         // Live session: when Vibe (or another browser) is on a lesson other
         // than this page, a quiet strip links to it. Not for this browser's
@@ -339,23 +518,22 @@ const isActive = (href: string) =>
           barAt = null;
         });
 
-        school.refreshHeader = refreshHeader;
-        school.onProgress(refreshHeader);
         school.onProgress(renderSessionBar);
         school.updateEnrolledIndicator();
-        refreshHeader();
+        if (school.refreshHeader) school.refreshHeader();
         renderSessionBar();
         if (school.getStudentId()) {
           school.updateAllCheckmarks();
-          school.fetchProgress().then(function () { school.updateAllCheckmarks(); });
+          // school.js already fetched once in <head>: redraw when it lands.
+          school.ready.then(function () { school.updateAllCheckmarks(); });
         }
 
         // Poll for tutor-driven completions. Pauses while the tab is hidden.
+        // updateAllCheckmarks() runs every onProgress listener, the header too.
         setInterval(function () {
           if (document.hidden || !school.getStudentId()) return;
           school.fetchProgress().then(function () {
             school.updateEnrolledIndicator();
-            refreshHeader();
             school.updateAllCheckmarks();
           });
         }, 2000);

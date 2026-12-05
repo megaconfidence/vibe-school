@@ -2,64 +2,93 @@
 // Interactive .vibe/config.toml builder for the Permissions lesson.
 // Generates a snippet and previews what happens to a bash command. The
 // tutor validates the real file in the lesson. Logic lives in
-// src/lib/config-builder.ts (unit tested).
-import { BUILTIN_AGENTS } from "../lib/config-builder";
+// src/lib/config-builder.ts (unit tested). The first render happens here
+// too, so the snippet and the verdict are in place before the script runs.
+import { BUILTIN_AGENTS, previewBash, projectConfigToml } from "../lib/config-builder";
 
 // Vibe 3.1.3's own default bash allowlist starts with these. Setting
 // allowlist replaces the defaults, so the builder keeps the common ones.
 const DEFAULT_ALLOW = ["git diff", "git log", "git status", "ls", "cat", "pwd", "grep", "head", "tail", "wc"];
 const PROJECT_ALLOW = ["python3 -m unittest", "python3 -m todo"];
+const ALLOW = [...PROJECT_ALLOW, ...DEFAULT_ALLOW];
+const DENY = ["rm -rf", "git push --force"];
+const AGENT = "accept-edits";
+const TEST = "python3 -m unittest";
+const PERMISSION_CHOICES = ["ask", "always", "never"] as const;
+
+const snippet = projectConfigToml({
+	defaultAgent: AGENT,
+	bashAllow: ALLOW,
+	bashDeny: DENY,
+	writeFile: "always",
+	edit: "always",
+});
+const verdict = previewBash(TEST, ALLOW, DENY, AGENT);
+const VERDICTS = [
+	{ id: "runs", word: "Runs", text: "Vibe runs it without asking.", tone: "border-[var(--text-muted)] text-[var(--text)]" },
+	{ id: "asks", word: "Asks", text: "Vibe asks you first.", tone: "" },
+	{ id: "blocked", word: "Blocked", text: "Vibe won't run it.", tone: "border-[var(--accent)] text-[var(--accent-text)]" },
+];
+const field = "choice rounded-[var(--radius-sm)] px-3 py-2.5";
 ---
 
-<div class="widget panel not-prose my-8 overflow-hidden" data-config-builder>
-  <div class="px-5 py-3 border-b hairline sunk flex flex-wrap items-center justify-between gap-2">
-    <p class="label">Try it · build your project config</p>
-    <p class="label">vibe-todo/.vibe/config.toml</p>
+<div class="widget panel not-prose @container my-10 overflow-hidden" data-config-builder>
+  <div class="sunk flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b hairline px-5 py-3 sm:px-6">
+    <p class="label">Try it</p>
+    <p class="font-mono text-sm text-[var(--text-muted)]">vibe-todo/.vibe/config.toml</p>
   </div>
-  <div class="grid grid-cols-1 lg:grid-cols-2">
-    <form class="min-w-0 p-5 grid gap-5 border-b lg:border-b-0 lg:border-r hairline">
-      <label class="grid gap-1.5">
-        <span class="label">Default agent</span>
-        <select data-cb="agent" class="choice px-3 py-2 text-sm">
-          {BUILTIN_AGENTS.map((a) => <option value={a} selected={a === "accept-edits"}>{a}</option>)}
+  <div class="grid grid-cols-1 @2xl:grid-cols-2">
+    <form class="grid min-w-0 content-start gap-6 border-b hairline p-5 sm:p-6 @2xl:border-r @2xl:border-b-0">
+      <div class="grid gap-2">
+        <label for="cb-agent" class="font-medium">Default agent</label>
+        <select id="cb-agent" data-cb="agent" class={`${field} cursor-pointer font-mono text-[0.9375rem]`}>
+          {BUILTIN_AGENTS.map((a) => <option value={a} selected={a === AGENT}>{a}</option>)}
         </select>
-      </label>
-      <label class="grid gap-1.5">
-        <span class="label">Bash: always run (one prefix per line)</span>
-        <textarea data-cb="allow" rows="6" class="choice px-3 py-2 font-mono text-xs leading-relaxed">{[...PROJECT_ALLOW, ...DEFAULT_ALLOW].join("\n")}</textarea>
-        <span class="text-xs text-[var(--text-muted)]">Setting a list replaces Vibe's defaults, so the common read-only commands are kept here.</span>
-      </label>
-      <label class="grid gap-1.5">
-        <span class="label">Bash: always block</span>
-        <textarea data-cb="deny" rows="2" class="choice px-3 py-2 font-mono text-xs leading-relaxed">rm -rf
-git push --force</textarea>
-      </label>
-      <div class="grid grid-cols-2 gap-3">
-        <label class="grid gap-1.5">
-          <span class="label">write_file</span>
-          <select data-cb="write" class="choice px-3 py-2 text-sm"><option>ask</option><option selected>always</option><option>never</option></select>
-        </label>
-        <label class="grid gap-1.5">
-          <span class="label">edit</span>
-          <select data-cb="edit" class="choice px-3 py-2 text-sm"><option>ask</option><option selected>always</option><option>never</option></select>
-        </label>
+      </div>
+      <div class="grid gap-2">
+        <label for="cb-allow" class="font-medium">Bash: always run</label>
+        <textarea id="cb-allow" data-cb="allow" rows="7" spellcheck="false" aria-describedby="cb-allow-help" class={`${field} font-mono text-sm leading-relaxed`}>{ALLOW.join("\n")}</textarea>
+        <p id="cb-allow-help" class="text-sm leading-relaxed text-[var(--text-muted)]">One prefix per line. Setting a list replaces Vibe's defaults, so the common read-only commands are kept here.</p>
+      </div>
+      <div class="grid gap-2">
+        <label for="cb-deny" class="font-medium">Bash: always block</label>
+        <textarea id="cb-deny" data-cb="deny" rows="2" spellcheck="false" class={`${field} font-mono text-sm leading-relaxed`}>{DENY.join("\n")}</textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="grid gap-2">
+          <label for="cb-write" class="font-mono text-[0.9375rem]">write_file</label>
+          <select id="cb-write" data-cb="write" class={`${field} cursor-pointer text-[0.9375rem]`}>
+            {PERMISSION_CHOICES.map((p) => <option selected={p === "always"}>{p}</option>)}
+          </select>
+        </div>
+        <div class="grid gap-2">
+          <label for="cb-edit" class="font-mono text-[0.9375rem]">edit</label>
+          <select id="cb-edit" data-cb="edit" class={`${field} cursor-pointer text-[0.9375rem]`}>
+            {PERMISSION_CHOICES.map((p) => <option selected={p === "always"}>{p}</option>)}
+          </select>
+        </div>
       </div>
     </form>
-    <div class="min-w-0 p-5 grid gap-5 content-start">
+    <div class="grid min-w-0 content-start gap-8 p-5 sm:p-6">
       <div>
-        <div class="flex items-center justify-between">
-          <span class="label">Your snippet</span>
-          <button type="button" data-cb="copy" class="btn btn-primary px-3 py-1 text-xs">Copy</button>
+        <div class="flex items-center justify-between gap-3">
+          <p id="cb-out-label" class="font-medium">Your snippet</p>
+          <button type="button" data-cb="copy" class="btn btn-primary btn-sm">Copy</button>
         </div>
-        <pre data-cb="out" class="mt-2 sunk border hairline rounded-sm p-3 text-xs leading-relaxed overflow-x-auto"></pre>
+        <pre data-cb="out" tabindex="0" aria-labelledby="cb-out-label" class="mt-3 overflow-x-auto rounded-[var(--radius-sm)] border hairline sunk p-4 font-mono text-sm leading-relaxed">{snippet}</pre>
       </div>
       <div>
-        <label class="grid gap-1.5">
-          <span class="label">Test a command</span>
-          <input data-cb="test" class="choice px-3 py-2 font-mono text-sm" value="python3 -m unittest" spellcheck="false" />
-        </label>
-        <p class="mt-2 text-sm" data-cb="verdict" aria-live="polite"></p>
-        <p class="mt-1 text-xs text-[var(--text-muted)]">A simplified preview: Vibe matches prefixes per command segment, and smart-approve may also run calls it judges safe.</p>
+        <label for="cb-test" class="font-medium">Test a command</label>
+        <input id="cb-test" data-cb="test" value={TEST} spellcheck="false" autocomplete="off" class={`${field} mt-2 font-mono text-[0.9375rem]`} />
+        <div class="mt-3 rounded-[var(--radius-sm)] border hairline sunk-soft px-4 py-3" data-cb="verdict" aria-live="polite">
+          {VERDICTS.map((v) => (
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem]" data-verdict={v.id} hidden={v.id !== verdict}>
+              <span class:list={["chip text-[0.8125rem]", v.tone]}>{v.word}</span>
+              <span>{v.text}</span>
+            </p>
+          ))}
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">A simplified preview: Vibe matches prefixes per command segment, and smart-approve may also run calls it judges safe.</p>
       </div>
     </div>
   </div>
@@ -68,7 +97,10 @@ git push --force</textarea>
 <script>
   // Bundled so the TOML and preview logic is the unit-tested code in
   // src/lib/config-builder.ts.
-  import { lines, previewBash, projectConfigToml, type Permission } from "../lib/config-builder";
+  import { lines, type Permission, previewBash, projectConfigToml } from "../lib/config-builder";
+
+  type School = { copy: (t: string) => Promise<void>; toast?: (t: string) => void };
+  const school = (window as unknown as { school: School }).school;
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-config-builder]")) {
     if (root.dataset.ready) continue;
@@ -77,26 +109,28 @@ git push --force</textarea>
     const val = (k: string) => (el(k) as HTMLInputElement).value;
     root.querySelector("form")?.addEventListener("submit", (e) => e.preventDefault());
 
+    let shown = "";
     const render = () => {
       const agent = val("agent");
       const allow = lines(val("allow"));
       const deny = lines(val("deny"));
-      el("out").textContent = projectConfigToml({
+      const toml = projectConfigToml({
         defaultAgent: agent,
         bashAllow: allow,
         bashDeny: deny,
         writeFile: val("write") as Permission,
         edit: val("edit") as Permission,
       });
+      const out = el("out");
+      if (out.textContent !== toml) out.textContent = toml;
+      // Only on change, so the live region speaks once per new verdict.
       const v = previewBash(val("test"), allow, deny, agent);
-      const verdict = el("verdict");
-      verdict.textContent = "";
-      const b = document.createElement("strong");
-      b.textContent = v === "runs" ? "Runs" : v === "asks" ? "Asks" : "Blocked";
-      b.style.color = v === "blocked" ? "var(--accent-text)" : "var(--text)";
-      const why = { runs: "Runs without asking.", asks: "Vibe asks you first.", blocked: "Blocked. Vibe won't run it." }[v];
-      verdict.appendChild(b);
-      verdict.appendChild(document.createTextNode(` · ${why}`));
+      if (v !== shown) {
+        shown = v;
+        for (const p of el("verdict").querySelectorAll<HTMLElement>("[data-verdict]")) {
+          p.hidden = p.dataset.verdict !== v;
+        }
+      }
     };
     for (const k of ["agent", "allow", "deny", "write", "edit", "test"]) {
       el(k).addEventListener("input", render);
@@ -104,13 +138,22 @@ git push --force</textarea>
     }
     const copy = el("copy");
     copy.addEventListener("click", () => {
-      (window as unknown as { school: { copy: (t: string) => Promise<void> } }).school
+      school
         .copy(el("out").textContent || "")
         .then(
-          () => { copy.textContent = "Copied"; },
-          () => { copy.textContent = "Select and copy"; },
+          () => {
+            copy.textContent = "Copied";
+            school.toast?.("Copied the config snippet.");
+          },
+          () => {
+            copy.textContent = "Select and copy";
+          },
         )
-        .finally(() => setTimeout(() => { copy.textContent = "Copy"; }, 1500));
+        .finally(() =>
+          setTimeout(() => {
+            copy.textContent = "Copy";
+          }, 1500),
+        );
     });
     render();
   }

@@ -1,11 +1,20 @@
 ---
-// One panel inside <SurfaceTabs>. See SurfaceTabs.astro for usage.
+// One panel inside <SurfaceTabs>. See SurfaceTabs.astro for usage. The
+// panel's own padding sets the space, so the first and last blocks of
+// markdown (or a code block, once Base wraps it for its copy button) drop
+// their outer margins.
+import type { Surface } from "../lib/tracks";
+
 interface Props {
-  surface: "cli" | "vscode" | "desktop" | "code-web" | "work";
+	surface: Surface;
 }
 const { surface } = Astro.props;
 ---
 
-<div data-surface-tab={surface} role="tabpanel">
+<div
+  data-surface-tab={surface}
+  role="tabpanel"
+  class="surface-tab-panel [&>.code-wrap:first-child>pre]:mt-0 [&>.code-wrap:last-child>pre]:mb-0 [&>:first-child]:mt-0 [&>:last-child]:mb-0"
+>
   <slot />
 </div>

@@ -3,7 +3,9 @@
        https://opensource.org/licenses/Apache-2.0
    Modified for Vibe School. */
 
-/* Vibe School styles: Mistral paper and ink, hairlines, sunset used sparingly. */
+/* Vibe School styles: Mistral paper and ink, hairlines, sunset used
+   sparingly. Whitespace and hairlines structure the page; panels are for
+   focal surfaces only (popovers, the launch card, callouts). */
 
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
@@ -67,6 +69,11 @@
   --dur-2: 220ms;
   --dur-3: 420ms;
 
+  /* Shape and layout. */
+  --header-h: 4rem;
+  --radius: 10px;
+  --radius-sm: 6px;
+
   --bg: #fbfbf8;
   --bg-raised: #ffffff;
   --bg-sunk: #f5f4ef;
@@ -83,6 +90,11 @@
   --btn-bg: #171722;
   --btn-text: #fbfbf8;
   --btn-hover: #343446;
+  /* Floating surfaces (menus, popovers) and long-form reading. */
+  --shadow-pop:
+    0 1px 2px rgba(23, 23, 34, 0.06), 0 12px 32px -12px rgba(23, 23, 34, 0.24);
+  --prose-body: #343446;
+  --prose-bullets: #b8b8cc;
 }
 
 .dark {
@@ -100,11 +112,20 @@
   --btn-bg: #f5f4ef;
   --btn-text: #171722;
   --btn-hover: #ebe9e0;
+  --shadow-pop:
+    0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -12px rgba(0, 0, 0, 0.75);
+  --prose-body: #d6d6e0;
+  --prose-bullets: #6f6f84;
 }
 
 @layer base {
   html {
     background: var(--bg);
+    color-scheme: light;
+  }
+  /* Native controls and scrollbars follow the theme toggle, not just the OS. */
+  html.dark {
+    color-scheme: dark;
   }
   body {
     background: var(--bg);
@@ -112,6 +133,7 @@
     font-size: 1rem;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   h1,
   h2,
@@ -120,102 +142,64 @@
     font-family: var(--font-display);
     font-weight: 500;
   }
-
-  .prose {
-    --tw-prose-body: #343446;
-    --tw-prose-headings: #171722;
-    --tw-prose-links: var(--accent-text);
-    --tw-prose-bold: #171722;
-    --tw-prose-code: #171722;
-    --tw-prose-pre-bg: #f5f4ef;
-    --tw-prose-pre-code: #171722;
-    --tw-prose-counters: #6f6f84;
-    --tw-prose-bullets: #b8b8cc;
-    --tw-prose-hr: rgba(23, 23, 34, 0.12);
-    --tw-prose-th-borders: rgba(23, 23, 34, 0.22);
-    --tw-prose-td-borders: rgba(23, 23, 34, 0.1);
-    --tw-prose-quote-borders: #fa500f;
-  }
-  .dark .prose {
-    --tw-prose-body: #d6d6e0;
-    --tw-prose-headings: #f5f4ef;
-    --tw-prose-links: var(--accent-text);
-    --tw-prose-bold: #f5f4ef;
-    --tw-prose-code: #f5f4ef;
-    --tw-prose-pre-bg: #242433;
-    --tw-prose-pre-code: #f5f4ef;
-    --tw-prose-counters: #9a9ab0;
-    --tw-prose-bullets: #6f6f84;
-    --tw-prose-hr: rgba(245, 244, 239, 0.1);
-    --tw-prose-quotes: #f5f4ef;
-    --tw-prose-th-borders: rgba(245, 244, 239, 0.2);
-    --tw-prose-td-borders: rgba(245, 244, 239, 0.08);
-  }
-
-  .prose :is(h2, h3, h4) {
-    font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    scroll-margin-top: 6rem;
-  }
-  .prose h2 {
-    font-size: 1.75em;
-    padding-top: 1.25em;
-    border-top: 1px solid var(--hair);
-  }
-  .prose a {
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1px;
-  }
-
-  /* Heading anchors. !important beats Typography's link styles, which live
-     in @layer utilities. */
-  .prose .heading-anchor,
-  .prose .heading-anchor:hover {
-    text-decoration: none !important;
-    color: inherit !important;
-  }
-  .prose .heading-anchor::after {
-    content: "#";
-    margin-left: 0.35em;
-    font-size: 0.6em;
-    color: var(--accent);
-    visibility: hidden;
-  }
-  .prose :is(h2, h3, h4):hover .heading-anchor::after {
-    visibility: visible;
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
   }
 }
 
 @layer components {
-  /* ---------- Building blocks ---------- */
+  /* ---------- Type ---------- */
 
-  /* No text on the site goes below 12px. */
+  /* Eyebrows, used sparingly: Space Mono caps in a quiet colour. No text on
+     the site goes below 12px. */
   .label {
     font-family: var(--font-label);
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
+    font-weight: 400;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-label);
   }
 
+  /* ---------- Surfaces ---------- */
+
   .hairline {
     border-color: var(--hair);
   }
 
+  /* Focal surfaces only: a card that holds one task, not every row. */
   .panel {
     background: var(--bg-raised);
     border: 1px solid var(--hair);
-    border-radius: 8px;
+    border-radius: var(--radius);
+  }
+
+  /* Floating surfaces above the page. .popover is the menu shell (top bar
+     menus, the Vibe Pass); .panel-float is the same lift for anything else. */
+  .popover,
+  .panel-float {
+    background: var(--bg-raised);
+    border: 1px solid var(--hair-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
+  }
+  .popover {
+    z-index: 50;
+    overflow: hidden;
+    transform-origin: top;
   }
 
   .sunk {
     background: var(--bg-sunk);
   }
+  .sunk-soft {
+    background: color-mix(in srgb, var(--bg-sunk) 45%, var(--bg-raised));
+  }
 
+  /* Signature moments only: the top bar and the Vibe Pass. */
   .sunset-bar {
     display: flex;
-    height: 4px;
+    height: 3px;
   }
   .sunset-bar > span {
     flex: 1;
@@ -248,19 +232,42 @@
     shape-rendering: crispEdges;
   }
 
+  /* ---------- Buttons ---------- */
+
+  /* Padding comes from utilities or a size: .btn-sm (32px), .btn-md (40px),
+     .btn-lg (48px). The border is always there, so ghost and primary
+     buttons of one size line up. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     font-family: var(--font-display);
     font-weight: 500;
-    border-radius: 4px;
+    line-height: 1.25;
+    text-decoration: none;
     cursor: pointer;
   }
   .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+  .btn-sm {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .btn-md {
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.9375rem;
+  }
+  .btn-lg {
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
   }
   .btn-primary,
   .theme-button {
@@ -275,27 +282,69 @@
     color: var(--accent);
   }
   .btn-ghost {
-    border: 1px solid var(--hair-strong);
+    border-color: var(--hair-strong);
+    background: transparent;
     color: var(--text);
   }
   .btn-ghost:hover {
     border-color: var(--text);
   }
 
+  /* Square icon buttons in the top bar (theme, menu). */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color var(--dur-1) ease,
+      background-color var(--dur-1) ease;
+  }
+  .icon-btn:hover,
+  .icon-btn[aria-expanded="true"] {
+    color: var(--text);
+    background: var(--bg-sunk);
+  }
+
   /* Inline links are underlined so they don't rely on colour alone. */
   .theme-link {
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    color: var(--accent-text);
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    transition: text-decoration-color var(--dur-1) ease;
   }
   .theme-link:hover {
-    text-decoration: underline;
+    text-decoration-color: currentColor;
   }
+
+  /* "← Course" at the top of secondary pages and of the lesson rail. Sized
+     to its text, so it never stretches in a flex column. */
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    width: fit-content;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--text-muted);
+    transition: color var(--dur-1) ease;
+  }
+  .back-link:hover {
+    color: var(--text);
+  }
+
   .theme-banner {
     background: var(--accent-soft);
     color: var(--text);
-    border-left: 3px solid var(--accent);
+    border-left: 2px solid var(--accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   }
 
   .chip,
@@ -304,15 +353,17 @@
     align-items: center;
     gap: 0.3rem;
     font-family: var(--font-label);
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
+    font-size: 0.78rem;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 0.22rem 0.55rem;
-    border-radius: 3px;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
     border: 1px solid var(--hair-strong);
     color: var(--text-muted);
   }
 
+  /* One crisp focus ring everywhere. */
   .btn:focus-visible,
   a:focus-visible,
   button:focus-visible,
@@ -325,15 +376,253 @@
     outline-offset: 2px;
   }
 
+  /* ---------- Top bar ---------- */
+
+  /* Sticky, frosted paper (or ink). Menus hang from its bottom edge. */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-bottom: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+    color: var(--text);
+  }
+
+  /* Primary nav: Course, Exercises, Reference. The current section sits on
+     a soft wash. */
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color var(--dur-1) ease,
+      background-color var(--dur-1) ease;
+  }
+  .nav-link:hover {
+    color: var(--text);
+  }
+  .nav-link[aria-current],
+  .nav-link.is-active,
+  .nav-link[aria-expanded="true"] {
+    color: var(--text);
+    background: var(--bg-sunk);
+  }
+  .nav-chevron {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+    opacity: 0.7;
+    transition: transform var(--dur-2) var(--ease-out);
+  }
+  [aria-expanded="true"] > .nav-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* Rows inside a popover menu. Add .menu-item-desc for a second line,
+     .is-quiet for secondary actions, .is-accent for the one to take now. */
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-align: left;
+    color: var(--text);
+    transition:
+      color var(--dur-1) ease,
+      background-color var(--dur-1) ease;
+  }
+  .menu-item:hover {
+    background: var(--bg-sunk);
+  }
+  .menu-item:focus-visible {
+    outline-offset: -2px;
+  }
+  .menu-item[aria-current="page"] {
+    background: var(--bg-sunk);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .menu-item-desc {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .menu-item.is-quiet {
+    color: var(--text-muted);
+  }
+  .menu-item.is-quiet:hover {
+    color: var(--text);
+  }
+  .menu-item.is-accent {
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+
+  /* Vibe Pass trigger: a small meter, the count, a chevron. */
+  .pass-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    height: 2.25rem;
+    padding: 0 0.625rem 0 0.75rem;
+    border: 1px solid var(--hair-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color var(--dur-1) ease,
+      border-color var(--dur-1) ease,
+      background-color var(--dur-1) ease;
+  }
+  .pass-trigger:hover,
+  .pass-trigger[aria-expanded="true"] {
+    color: var(--text);
+    border-color: var(--text-muted);
+    background: var(--bg-sunk);
+  }
+  .pass-count {
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .mobile-menu {
+    border-top: 1px solid var(--hair);
+    max-height: calc(100dvh - var(--header-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* ---------- Rail: the learner's whole path (lesson pages) ---------- */
+
+  /* Sticky under the top bar. The list scrolls on its own when the path is
+     longer than the window. */
+  .rail-inner {
+    position: sticky;
+    top: calc(var(--header-h) + 2.5rem);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--header-h) - 5rem);
+  }
+  /* The guide line is an inset shadow, so the scroll box can't clip the
+     2px accent on the current lesson. */
+  .rail-list {
+    position: relative;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hair-strong) transparent;
+    box-shadow: inset 1px 0 0 var(--hair);
+  }
+  .rail-link {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.375rem 0.75rem 0.375rem 1rem;
+    border-left: 2px solid transparent;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    transition:
+      color var(--dur-1) ease,
+      border-color var(--dur-1) ease,
+      background-color var(--dur-1) ease;
+  }
+  .rail-link:hover {
+    color: var(--text);
+    border-left-color: var(--hair-strong);
+  }
+  .rail-link[aria-current="page"] {
+    color: var(--text);
+    font-weight: 500;
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .rail-link:focus-visible {
+    outline-offset: -2px;
+  }
+  /* 01..N along the path, a tick when done, a "+" off the path. All fit the
+     min-width, so every title starts on the same line. */
+  .rail-mark {
+    flex-shrink: 0;
+    min-width: 1.5rem;
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-label);
+  }
+  .rail-item.is-done .rail-mark {
+    color: var(--accent-text);
+  }
+  .rail-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- Live session strip (top of <main>) ---------- */
+
+  .sync-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
+    padding: 0.75rem 1rem 0.75rem 1.125rem;
+    border: 1px solid var(--hair);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    box-shadow: inset 2px 0 0 var(--accent);
+    font-size: 0.875rem;
+  }
+
+  /* ---------- Footer ---------- */
+
+  .site-footer {
+    border-top: 1px solid var(--hair);
+  }
+  .footer-link {
+    color: var(--text-muted);
+    transition: color var(--dur-1) ease;
+  }
+  .footer-link:hover {
+    color: var(--text);
+  }
+
   /* ---------- Surface tabs ---------- */
 
   .surface-tab-button {
     font-family: var(--font-label);
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-label);
     border-bottom: 2px solid transparent;
+    transition: color var(--dur-1) ease;
   }
   .surface-tab-button:hover {
     color: var(--text);
@@ -350,20 +639,15 @@
   }
   .lesson-row--next {
     background: var(--accent-soft);
-    box-shadow: inset 3px 0 0 var(--accent);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .lesson-status {
+    border-radius: 4px;
   }
   .lesson-status--complete {
     border-color: var(--text) !important;
     background: var(--text) !important;
     color: var(--bg) !important;
-  }
-  /* Off-path lessons stay readable (AA); only the status box fades. */
-  .lesson-row.off-path .lesson-status {
-    opacity: 0.5;
-  }
-  .lesson-row.off-path .lesson-title {
-    color: var(--text-muted);
-    font-weight: 400;
   }
 
   .progress-track {
@@ -378,7 +662,7 @@
     transition: width 700ms var(--ease-out);
   }
 
-  /* ---------- Pixel M build (Vibe Pass reveal) ---------- */
+  /* ---------- Pixel M build (Vibe Pass reveal, <PixelM build />) ---------- */
 
   @keyframes cell-fall {
     0% {
@@ -399,8 +683,8 @@
     transform-origin: bottom;
   }
   .m-build.is-building rect {
-    animation: cell-fall 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--i) * 60ms);
+    animation: cell-fall 320ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
   }
 
   @keyframes stairs {
@@ -417,15 +701,15 @@
     transform-origin: left;
   }
   .sunset-stairs.is-on > span {
-    animation: stairs 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--i) * 80ms);
+    animation: stairs 420ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 60ms);
   }
 
-  /* ---------- Prompt launch bar ---------- */
+  /* ---------- Prompt launch card ---------- */
 
   .launch {
     border: 1px solid var(--hair-strong);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--bg-raised);
     overflow: hidden;
   }
@@ -435,12 +719,16 @@
   }
   .launch-tab {
     font-family: var(--font-label);
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-label);
     padding: 0.65rem 0.8rem;
     border-bottom: 2px solid transparent;
+    transition: color var(--dur-1) ease;
+  }
+  .launch-tab:hover {
+    color: var(--text);
   }
   .launch-tab[aria-selected="true"] {
     color: var(--text);
@@ -448,6 +736,18 @@
   }
   .launch pre {
     font-family: var(--font-mono);
+  }
+
+  /* ---------- Callout (lesson MDX: <div class="callout">) ---------- */
+
+  .callout {
+    border-left: 2px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    padding: 0.875rem 1.125rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    margin-block: 1.75rem;
+    font-size: 0.9375rem;
   }
 
   /* ---------- vibe-todo handoff (Configuration lesson) ---------- */
@@ -500,12 +800,13 @@
     color: var(--text);
   }
 
-  /* ---------- Choice cards (onboarding, widgets) ---------- */
+  /* ---------- Choice cards (onboarding, pickers) ---------- */
 
   .choice {
     border: 1px solid var(--hair-strong);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--bg-raised);
+    color: var(--text);
     text-align: left;
     transition:
       border-color var(--dur-1) ease,
@@ -513,7 +814,7 @@
       box-shadow var(--dur-1) ease;
   }
   .choice:hover {
-    border-color: var(--text);
+    border-color: var(--text-muted);
   }
   /* Selected: an accent ring and a faint wash, so it reads at a glance. */
   .choice[aria-pressed="true"],
@@ -522,17 +823,163 @@
     background: var(--accent-soft);
     box-shadow: inset 0 0 0 1px var(--accent);
   }
+
+  /* ---------- Form fields (text inputs, selects, textareas) ---------- */
+
+  /* Fills its column and is 44px tall; size it with utilities (w-44,
+     min-h-36). 16px text keeps phones from zooming in on focus. Focus shows
+     the site-wide accent ring. */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5625rem 0.875rem;
+    border: 1px solid var(--hair-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-raised);
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.5;
+    transition: border-color var(--dur-1) ease;
+  }
+  .field::placeholder {
+    color: var(--text-label);
+  }
+  .field:hover,
+  .field:focus-visible {
+    border-color: var(--text-muted);
+  }
+  .field:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  textarea.field {
+    resize: vertical;
+  }
+  /* Selects swap the native arrow for the top bar's pixel chevron, in muted
+     ink. Leave the right padding to it. */
+  select.field {
+    appearance: none;
+    padding-right: 2.5rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%2358586f' shape-rendering='crispEdges'%3E%3Cpath d='M2 4h2v1H2zM8 4h2v1H8zM3 5h2v1H3zM7 5h2v1H7zM4 6h2v1H4zM6 6h2v1H6zM5 7h2v1H5z'/%3E%3C/svg%3E");
+    background-position: right 0.875rem center;
+    background-repeat: no-repeat;
+    background-size: 0.75rem;
+  }
+  .dark select.field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%23b8b8cc' shape-rendering='crispEdges'%3E%3Cpath d='M2 4h2v1H2zM8 4h2v1H8zM3 5h2v1H3zM7 5h2v1H7zM4 6h2v1H4zM6 6h2v1H6zM5 7h2v1H5z'/%3E%3C/svg%3E");
+  }
+}
+
+/* ---------- Prose (lesson notes, reference pages) ----------
+   Unlayered on purpose: Typography's rules live in @layer utilities, so
+   anything in @layer base or components never reaches them. */
+
+.prose {
+  --tw-prose-body: var(--prose-body);
+  --tw-prose-headings: var(--text);
+  --tw-prose-lead: var(--text-muted);
+  --tw-prose-links: var(--accent-text);
+  --tw-prose-bold: var(--text);
+  --tw-prose-counters: var(--text-label);
+  --tw-prose-bullets: var(--prose-bullets);
+  --tw-prose-hr: var(--hair);
+  --tw-prose-quotes: var(--text);
+  --tw-prose-quote-borders: var(--accent);
+  --tw-prose-captions: var(--text-muted);
+  --tw-prose-kbd: var(--text);
+  --tw-prose-kbd-shadows: var(--hair-strong);
+  --tw-prose-code: var(--text);
+  --tw-prose-pre-code: var(--text);
+  --tw-prose-pre-bg: var(--bg-sunk);
+  --tw-prose-th-borders: var(--hair-strong);
+  --tw-prose-td-borders: var(--hair);
+  line-height: 1.7;
+}
+
+.prose :where(h2, h3, h4):not(:where(.not-prose, .not-prose *)) {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  scroll-margin-top: calc(var(--header-h) + 1.5rem);
+}
+/* Each section opens on a hairline. */
+.prose :where(h2):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.5em;
+  line-height: 1.25;
+  padding-top: 1.25em;
+  border-top: 1px solid var(--hair);
+}
+.prose :where(h2:first-child):not(:where(.not-prose, .not-prose *)) {
+  padding-top: 0;
+  border-top: 0;
+}
+.prose :where(h3):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.25em;
+  line-height: 1.35;
+}
+.prose :where(h4):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.0625em;
+}
+
+.prose :where(a):not(:where(.not-prose, .not-prose *)) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color var(--dur-1) ease;
+}
+.prose :where(a:hover):not(:where(.not-prose, .not-prose *)) {
+  text-decoration-color: currentColor;
+}
+
+/* Heading anchors: the heading stays a heading, a # shows on hover. */
+.prose .heading-anchor,
+.prose .heading-anchor:hover {
+  text-decoration: none;
+  color: inherit;
+}
+.prose .heading-anchor::after {
+  content: "#";
+  margin-left: 0.35em;
+  font-size: 0.6em;
+  color: var(--accent);
+  visibility: hidden;
+}
+.prose :is(h2, h3, h4):hover .heading-anchor::after {
+  visibility: visible;
+}
+
+.prose :where(blockquote):not(:where(.not-prose, .not-prose *)) {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-muted);
+  border-left-width: 2px;
+}
+.prose
+  :where(blockquote p:first-of-type):not(
+    :where(.not-prose, .not-prose *)
+  )::before,
+.prose
+  :where(blockquote p:first-of-type):not(
+    :where(.not-prose, .not-prose *)
+  )::after {
+  content: none;
 }
 
 /* ---------- Code ---------- */
 
-.prose pre.astro-code {
+.prose :where(pre):not(:where(.not-prose, .not-prose *)) {
   border: 1px solid var(--hair);
-  border-radius: 4px;
+  border-radius: 8px;
+  padding: 0.875rem 1.125rem;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+/* Shiki's inline colours give way to quiet ink on paper. */
+.prose pre.astro-code {
   background: var(--bg-sunk) !important;
   color: var(--text) !important;
-  padding: 0.85rem 1rem;
-  font-size: 0.85em;
 }
 .prose pre.astro-code span {
   color: inherit !important;
@@ -544,10 +991,10 @@
 .prose :where(code):not(:where(pre code)) {
   background: var(--bg-sunk);
   border: 1px solid var(--hair);
-  padding: 0.05em 0.35em;
-  border-radius: 3px;
+  padding: 0.1em 0.375em;
+  border-radius: 4px;
   font-weight: 500;
-  font-size: 0.85em;
+  font-size: 0.875em;
 }
 
 /* Wide tables scroll horizontally instead of overflowing on mobile */
@@ -565,38 +1012,13 @@
   color: var(--text-label);
 }
 
-/* Callout box used in lesson MDX: <div class="callout">...</div> */
-.prose .callout {
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
-  padding: 0.75rem 1rem;
-  border-radius: 0 4px 4px 0;
-  margin: 1.5rem 0;
-  font-size: 0.95em;
-}
 .prose .callout p {
   margin: 0.25rem 0;
 }
 
-/* Collapsible panels: no native marker, a small chevron instead */
+/* Collapsible panels: no native marker */
 details > summary::-webkit-details-marker {
   display: none;
-}
-details.track-group > summary::after,
-details#exercises-panel > summary::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
-  transform: rotate(-45deg);
-  transition: transform 150ms ease;
-  flex-shrink: 0;
-}
-details[open].track-group > summary::after,
-details[open]#exercises-panel > summary::after {
-  transform: rotate(45deg);
 }
 
 /* Lesson notes toggle */
@@ -607,23 +1029,36 @@ details.notes[open] > summary .notes-toggle::before {
   content: "Hide";
 }
 
-/* Copy button on code blocks */
+/* Copy button on code blocks (added by Base.astro to every .prose pre) */
+.code-wrap {
+  position: relative;
+}
 .copy-code {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
-  font-family: var(--font-label);
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 0.25rem 0.55rem;
+  padding: 0.3rem 0.6rem;
   border: 1px solid var(--hair-strong);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--bg-raised);
   color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition:
+    opacity var(--dur-1) ease,
+    color var(--dur-1) ease,
+    border-color var(--dur-1) ease;
+}
+.copy-code:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+.copy-code.is-copied {
+  color: var(--accent-text);
 }
 .code-wrap:hover .copy-code,
 .copy-code:focus-visible,
@@ -679,6 +1114,21 @@ details.notes[open] > summary .notes-toggle::before {
   animation-delay: calc(var(--d, 0) * 60ms);
 }
 
+/* Menus and popovers drop in from the top bar. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.popover:not([hidden]) {
+  animation: pop-in var(--dur-2) var(--ease-out);
+}
+
 /* Accordions open smoothly where supported (::details-content). */
 details::details-content {
   block-size: 0;
@@ -726,10 +1176,6 @@ details[open]::details-content {
   box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.8);
 }
 
-.sunk-soft {
-  background: color-mix(in srgb, var(--bg-sunk) 45%, var(--bg-raised));
-}
-
 /* Lesson rows: a soft wash on hover. */
 .lesson-row {
   transition: background-color var(--dur-1) ease;
@@ -769,7 +1215,7 @@ a.lesson-row:hover {
   animation: banner-in var(--dur-3) var(--ease-out) both;
 }
 
-/* A short confetti of sunset squares when you finish a lesson. */
+/* A short burst of sunset squares when something is finished. */
 .burst {
   position: fixed;
   inset: 0;
@@ -803,11 +1249,14 @@ a.lesson-row:hover {
   opacity: 0;
   z-index: 70;
   pointer-events: none;
+  max-width: calc(100vw - 2rem);
   background: var(--btn-bg);
   color: var(--btn-text);
-  font-size: 0.85rem;
-  padding: 0.5rem 0.85rem;
-  border-radius: 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
   transition:
     opacity var(--dur-2) ease,
     transform var(--dur-2) var(--ease-out);

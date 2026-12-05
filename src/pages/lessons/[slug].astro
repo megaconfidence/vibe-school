@@ -4,15 +4,18 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified for Vibe School.
 //
-// Lesson page. Above the fold: where you are, what you'll learn, and one way
-// to start. The full notes are folded away. Navigation ("Next") never marks
-// a lesson complete; completion is its own, explicit action.
+// Lesson page, in three calm blocks: where you are and what the lesson is;
+// one way to start (the "Start in Vibe" card, the browser checklist, or the
+// Installation steps); then the folded lesson notes and one row of
+// navigation. The rail (Base) holds the student's whole path. Navigation
+// never marks a lesson complete; completion is Vibe's job, or the explicit
+// "Mark complete" button.
 
 import { getCollection, render } from "astro:content";
 import AgentPrompt from "../../components/AgentPrompt.astro";
 import PixelM from "../../components/PixelM.astro";
 import Base from "../../layouts/Base.astro";
-import { SURFACE_ICONS, SURFACE_LABELS, TRACK_LABELS } from "../../lib/tracks";
+import { SURFACE_LABELS, TRACK_LABELS } from "../../lib/tracks";
 
 export const prerender = true;
 
@@ -34,199 +37,284 @@ const courseNext = allLessons[i + 1] ?? null;
 const prev = i > 0 ? allLessons[i - 1] : null;
 
 // Browser lessons (Work, Code Web) have a checklist the learner can follow
-// on the page itself.
+// on the page itself. Self-paced lessons (Installation) are done by reading.
+// Every other lesson starts with the tutor prompt.
 const hasChecklist = d.checklist.length > 0;
 const selfPaced = d.selfPaced;
+const tutorFirst = !hasChecklist && !selfPaced;
 
 // Configuration creates vibe-todo, then the tutor asks the learner to reopen
 // Vibe there. A card shows how, with the prompt for their next lesson.
 const hasHandoff = d.slug === "configuration";
 const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
+
+// Code and Team lessons after Configuration run inside vibe-todo, which
+// Configuration creates. Work lessons never do: the Work path skips it.
+const configOrder = allLessons.find((l) => l.data.slug === "configuration")?.data.order ?? Number.POSITIVE_INFINITY;
+const inProject = (d.track === "code" || d.track === "team") && d.order > configOrder;
+
+// One quiet meta line: "About 15 min · CLI, VS Code, Desktop".
+const surfaceList = d.surfaces.map((s) => SURFACE_LABELS[s]).join(", ");
+// "What you'll learn" sits under the description. Installation's steps say it.
+const showGoals = d.goals.length > 0 && !selfPaced;
+const notesTitle = selfPaced ? "Steps" : "Lesson notes";
+const notesBlurb = selfPaced ? "Install, sign in, and send your first prompt." : "The full reference for this lesson.";
+const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono text-[0.875em]";
 ---
 
 <Base title={d.title} description={d.description} rail={d.track} ogType="article">
   <div data-page-slug={d.slug} data-page-kind="lesson" data-page-surfaces={d.surfaces.join(",")}></div>
 
-  <!-- Where you are: back to the course, and your position on the path -->
-  <div class="mb-8 flex items-center gap-4 rise" style="--d:0">
-    <a href="/" class="label hover:text-[var(--text)] whitespace-nowrap">&larr; Course</a>
-    <div class="progress-track flex-1 hidden" id="lesson-progress" data-enrolled-only><div id="lesson-progress-fill" class="progress-fill"></div></div>
-    <p class="label whitespace-nowrap" id="lesson-pos">{TRACK_LABELS[d.track]}</p>
-  </div>
+  <!-- 1. Where you are, and what this lesson is -->
+  <header class="rise" style="--d:0">
+    <div class="flex items-center gap-4">
+      <a href="/" class="back-link whitespace-nowrap lg:hidden">&larr; Course</a>
+      <p class="label hidden whitespace-nowrap lg:block">{TRACK_LABELS[d.track]}</p>
+      <div
+        id="lesson-progress"
+        class="progress-track hidden flex-1 enrolled:block"
+        role="progressbar"
+        aria-label="Path progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      ><div id="lesson-progress-fill" class="progress-fill"></div></div>
+      <p id="lesson-pos" class="label ml-auto whitespace-nowrap">{i + 1} of {allLessons.length}</p>
+    </div>
+    <script is:inline define:vars={{ posSlug: d.slug }}>
+      // Before first paint: the lesson's place on the student's own path,
+      // numbered like the rail.
+      (function () {
+        var school = window.school;
+        if (!school || !school.getStudentId()) return;
+        var items = school.pathCourse();
+        var pos = items.findIndex(function (l) { return l.slug === posSlug; });
+        document.getElementById("lesson-pos").textContent = pos === -1 ? "Extra lesson" : pos + 1 + " of " + items.length;
+        document.getElementById("lesson-progress-fill").style.width = school.pathProgress().pct + "%";
+      })();
+    </script>
 
-  <header class="mb-8 rise" style="--d:1">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">{d.title}</h1>
-    <p class="mt-3 text-lg text-[var(--text-muted)]">{d.description}</p>
-    <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-[var(--text-muted)]">
-      {d.minutes && <span>About {d.minutes} min</span>}
-      {d.minutes && d.surfaces.length > 0 && <span aria-hidden="true" class="hidden sm:inline">·</span>}
-      {d.surfaces.length > 0 && (
-        <span class="inline-flex items-center gap-2">
-          <span>Works in</span>
-          {d.surfaces.map((sf) => (
-            <span class="inline-flex items-center gap-1" title={SURFACE_LABELS[sf]}>
-              <img src={SURFACE_ICONS[sf]} alt="" class="pixel w-4 h-4" width="16" height="16" />
-              <span class="text-[var(--text)]">{SURFACE_LABELS[sf]}</span>
-            </span>
+    <h1 class="mt-8 font-display text-[2.5rem] leading-[1.02] tracking-[-0.02em] sm:text-[3.25rem]">{d.title}</h1>
+    <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)] sm:text-xl">{d.description}</p>
+    {showGoals && (
+      <>
+        <h2 class="sr-only">What you'll learn</h2>
+        <ul class="mt-6 grid gap-x-10 gap-y-2 text-sm text-[var(--text-muted)] sm:grid-cols-2">
+          {d.goals.map((g) => (
+            <li class="flex gap-3">
+              <span class="mt-[0.5em] h-1.5 w-1.5 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
+              <span>{g}</span>
+            </li>
           ))}
-        </span>
-      )}
-    </p>
+        </ul>
+      </>
+    )}
+    {(d.minutes || surfaceList) && (
+      <p class="mt-5 text-[0.9375rem] text-[var(--text-label)]">{d.minutes && <span>About {d.minutes} min</span>}{d.minutes && surfaceList && <span aria-hidden="true"> · </span>}{surfaceList && <span><span class="sr-only">Works in </span>{surfaceList}</span>}</p>
+    )}
   </header>
 
-  <div id="lesson-completed-banner" class="theme-banner hidden mb-8 px-5 py-3.5 text-sm font-medium" role="status">
-    <span class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <img src="/pixel/jumping-orange.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
-      <span id="lesson-completed-text" class="min-w-0 grow basis-60">You completed this lesson.</span>
-      <a id="lesson-trophy-link" href="/trophy" class="hidden btn btn-primary px-3 py-1.5 text-sm">Claim your certificate &amp; sticker <span class="arrow" aria-hidden="true">&rarr;</span></a>
-    </span>
-  </div>
-
-  {d.goals.length > 0 && (
-    <section class="mb-8 rise" style="--d:2" aria-labelledby="goals-heading">
-      <h2 id="goals-heading" class="label">What you'll learn</h2>
-      <ul class="mt-3 grid gap-2">
-        {d.goals.map((g) => (
-          <li class="flex gap-3"><span class="mt-[0.55em] w-1.5 h-1.5 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span><span>{g}</span></li>
-        ))}
-      </ul>
-    </section>
-  )}
-
-  <!-- Visitors: what a Vibe Pass is, and where to get one -->
-  <div id="lesson-enroll-nudge" class="hidden mb-8">
-    <div class="panel px-5 py-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-      <PixelM class="hidden sm:block w-8 h-auto shrink-0" />
-      <p class="min-w-0 flex-1 basis-64 text-sm">{selfPaced ? "A free Vibe Pass saves your progress as you go." : "A free Vibe Pass gives you this lesson's prompt and saves your progress."}</p>
-      <a href="/start" class="btn btn-primary px-4 py-2 text-sm shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  <!-- 2. One way to start -->
+  <div class="mt-10 grid gap-6 rise" style="--d:1">
+    <div id="lesson-completed-banner" class="theme-banner hidden" role="status">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 sm:px-6">
+        <span class="lesson-status lesson-status--complete flex h-7 w-7 shrink-0 items-center justify-center border" aria-hidden="true"><span class="text-[0.9375rem] leading-none font-bold">&#10003;</span></span>
+        <p class="min-w-0 flex-1 basis-64">
+          <span id="lesson-completed-title" class="block font-medium">Lesson done.</span>
+          <span id="lesson-completed-text" class="mt-0.5 block text-[0.9375rem] text-[var(--text-muted)]"></span>
+        </p>
+        <a id="lesson-trophy-link" href="/trophy" class="btn btn-primary btn-md hidden">Claim your certificate &amp; sticker <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
     </div>
-  </div>
 
-  <div class="rise" style="--d:3">
-  {hasChecklist ? (
-    <section class="panel overflow-hidden mb-6" aria-labelledby="checklist-heading">
-      <div class="launch-head flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <h2 id="checklist-heading" class="font-display text-lg">Do it in your browser</h2>
-        <a href="https://chat.mistral.ai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost px-3 py-1.5 text-sm">Open chat.mistral.ai &nearr;</a>
-      </div>
-      <ol class="px-3 py-3 grid gap-0.5" id="checklist">
-        {d.checklist.map((step, n) => (
-          <li>
-            <label class="check-step flex gap-3 items-start cursor-pointer rounded px-3 py-2.5">
-              <input type="checkbox" class="mt-1.5 accent-[var(--accent)]" data-step={n} />
-              <span>{step}</span>
-            </label>
-          </li>
-        ))}
-      </ol>
-      <div class="flex flex-wrap items-center justify-between gap-3 border-t hairline px-6 py-3.5">
-        <p class="text-sm text-[var(--text-muted)]"><span id="check-count">0</span> of {d.checklist.length} steps</p>
-        <button type="button" id="show-tutor" class="text-sm theme-link">Use Vibe as a tutor instead</button>
-      </div>
-    </section>
-  ) : null}
+    <!-- Visitors: one line on the Vibe Pass, and where to get one -->
+    <div id="lesson-enroll-nudge" class="panel flex flex-wrap items-center gap-x-5 gap-y-4 px-5 py-4 sm:px-6 enrolled:hidden">
+      <PixelM class="hidden h-auto w-7 shrink-0 sm:block" />
+      <p class="min-w-0 flex-1 basis-64">{selfPaced ? "A free Vibe Pass saves your progress as you go." : "A free Vibe Pass gives you this lesson's prompt and saves your progress."}</p>
+      <a href="/start" class="btn btn-primary btn-md shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
 
-  {selfPaced && (
-    <p class="mb-6 text-base text-[var(--text-muted)]">Follow the steps below, then Vibe takes over as your tutor.</p>
-  )}
-
-  <div id="tutor-card" class:list={["mb-6", (hasChecklist || selfPaced) && "hidden"]}>
-    <AgentPrompt title={d.title} slug={d.slug} kind="lesson" order={d.order} surfaces={d.surfaces} />
-  </div>
-
-  <!-- Configuration: the way back in, once Vibe has moved to vibe-todo -->
-  {hasHandoff && (
-    <details id="vibe-todo-handoff" class="handoff panel overflow-hidden hidden mb-6 scroll-mt-20 scroll-mb-6 group">
-      <summary class="cursor-pointer list-none flex items-center gap-4 px-5 py-4 focus-visible:-outline-offset-2">
-        <img src="/pixel/walking-orange.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
-        <span class="min-w-0 flex-1">
-          <span class="block font-display text-lg leading-snug">Moved to <code class="font-mono text-[0.9em]">vibe-todo</code>? Continue in your new session</span>
-          <span id="handoff-sub" class="block mt-0.5 text-sm text-[var(--text-muted)]">For after this lesson. Vibe tells you when to switch.</span>
-        </span>
-        <span class="label group-open:hidden">Show</span><span class="label hidden group-open:inline">Hide</span>
-      </summary>
-      <div id="handoff-body" class="border-t hairline">
-        <div class="px-5 pt-4">
-          <div class="flex flex-wrap items-center justify-between gap-x-4">
-            <p class="label">1 · Open Vibe in your project</p>
-            <div class="flex -mr-3" role="tablist" aria-label="Where you use Vibe">
-              {handoffSurfaces.map((s) => (
-                <button type="button" role="tab" id={`handoff-tab-${s}`} aria-controls="handoff-step" aria-selected="false" class="launch-tab cursor-pointer" data-handoff-surface={s}>{SURFACE_LABELS[s]}</button>
-              ))}
-            </div>
-          </div>
-          <div id="handoff-step" role="tabpanel" class="mt-2 text-sm">
-            <p data-handoff-step="cli">Run <code class="font-mono">cd ~/vibe-school/vibe-todo &amp;&amp; vibe</code>, then choose <strong class="font-medium">Trust folder</strong>.</p>
-            <p data-handoff-step="vscode" hidden><strong class="font-medium">File › Open Folder</strong> on <code class="font-mono">vibe-todo</code>, then start a new Vibe chat.</p>
-            <p data-handoff-step="desktop" hidden>In the <strong class="font-medium">Code</strong> tab, click <strong class="font-medium">New Session</strong> and pick <code class="font-mono">vibe-todo</code> as a local project.</p>
-          </div>
+    {hasChecklist && (
+      <section class="launch" aria-labelledby="checklist-heading">
+        <div class="launch-head flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3 sm:px-6">
+          <h2 id="checklist-heading" class="font-display text-lg leading-tight">Do it in your browser</h2>
+          <a href="https://chat.mistral.ai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Open chat.mistral.ai <span aria-hidden="true">&nearr;</span><span class="sr-only"> (opens in a new tab)</span></a>
         </div>
-        <div class="px-5 pt-7 pb-5">
-          <p class="label">2 · Paste this to start <span id="handoff-next">your next lesson</span></p>
-          <div class="relative mt-2.5 rounded-md border hairline sunk">
-            <pre id="handoff-prompt" class="font-mono px-5 pr-28 py-4 text-[0.9rem] whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
-            <button type="button" id="handoff-copy" class="btn btn-primary absolute top-3 right-3 px-3.5 py-1.5 text-sm">Copy</button>
-          </div>
+        <ol id="checklist" class="grid gap-0.5 p-2 sm:p-3">
+          {d.checklist.map((step, n) => (
+            <li>
+              <label class="check-step flex cursor-pointer items-start gap-3.5 rounded-[var(--radius-sm)] px-3 py-3">
+                <input type="checkbox" class="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[var(--accent)]" data-step={n} />
+                <span class="leading-relaxed">{step}</span>
+              </label>
+            </li>
+          ))}
+        </ol>
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t hairline px-5 py-3.5 sm:px-6">
+          <p class="flex items-center gap-3 text-sm text-[var(--text-muted)]">
+            <span class="progress-track block w-20" aria-hidden="true"><span id="check-fill" class="progress-fill block"></span></span>
+            <span id="check-status">0 of {d.checklist.length} steps</span>
+          </p>
+          <button type="button" id="show-tutor" class="theme-link hidden cursor-pointer text-sm enrolled:inline" aria-controls="tutor-card" aria-expanded="false">Use Vibe as a tutor instead</button>
         </div>
-        <p class="border-t hairline sunk px-5 py-3 text-sm text-[var(--text-muted)]">Using the <a href="/plugin" class="theme-link">Vibe School plugin</a>? Type <code class="font-mono text-[var(--text)]">/vibe-school:next</code> instead.</p>
-      </div>
-    </details>
-  )}
+      </section>
+    )}
+
+    {selfPaced && (
+      <p class="flex items-start gap-3 text-lg leading-relaxed">
+        <img src="/pixel/rocket.svg" alt="" class="pixel mt-0.5 h-6 w-6 shrink-0" width="24" height="24" />
+        <span>Follow the steps below, then Vibe takes over as your tutor.</span>
+      </p>
+    )}
+
+    <div id="tutor-card" class:list={["scroll-mt-24", tutorFirst ? "hidden enrolled:block" : "hidden"]}>
+      <AgentPrompt title={d.title} slug={d.slug} kind="lesson" project={inProject} surfaces={d.surfaces} />
+    </div>
+
+    <!-- Configuration: the way back in, once Vibe has moved to vibe-todo -->
+    {hasHandoff && (
+      <details id="vibe-todo-handoff" class="handoff panel group hidden scroll-mt-24 scroll-mb-6 overflow-hidden">
+        <summary class="flex cursor-pointer list-none items-center gap-4 px-5 py-4 focus-visible:-outline-offset-2 sm:px-6">
+          <img src="/pixel/walking-orange.svg" alt="" class="pixel h-8 w-8 shrink-0" width="32" height="32" />
+          <span class="min-w-0 flex-1">
+            <span class="block font-display text-lg leading-snug">Continue in <code class="font-mono text-[0.9em]">vibe-todo</code></span>
+            <span id="handoff-sub" class="mt-0.5 block text-sm text-[var(--text-muted)]">For after this lesson. Vibe tells you when to switch.</span>
+          </span>
+          <span class="label group-open:hidden" aria-hidden="true">Show</span><span class="label hidden group-open:inline" aria-hidden="true">Hide</span>
+        </summary>
+        <div id="handoff-body" class="border-t hairline">
+          <ol>
+            <li class="px-5 pt-5 pb-6 sm:px-6">
+              <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                <p class="font-medium"><span class="label mr-2.5" aria-hidden="true">01</span>Open Vibe in vibe-todo</p>
+                <div class="-mx-3 flex" role="tablist" aria-label="Where you use Vibe">
+                  {handoffSurfaces.map((s) => (
+                    <button type="button" role="tab" id={`handoff-tab-${s}`} aria-controls="handoff-step" aria-selected="false" class="launch-tab cursor-pointer" data-handoff-surface={s}>{SURFACE_LABELS[s]}</button>
+                  ))}
+                </div>
+              </div>
+              <div id="handoff-step" role="tabpanel" class="mt-2 text-[0.9375rem] leading-relaxed">
+                <p data-handoff-step="cli">Run <code class={inlineCode}>cd ~/vibe-school/vibe-todo &amp;&amp; vibe</code>, then choose <strong class="font-medium">Trust folder</strong>.</p>
+                <p data-handoff-step="vscode" hidden><strong class="font-medium">File › Open Folder</strong> on <code class={inlineCode}>vibe-todo</code>, then start a new Vibe chat.</p>
+                <p data-handoff-step="desktop" hidden>In the <strong class="font-medium">Code</strong> tab, click <strong class="font-medium">New Session</strong> and pick <code class={inlineCode}>vibe-todo</code> as a local project.</p>
+              </div>
+            </li>
+            <li class="border-t hairline px-5 pt-5 pb-6 sm:px-6">
+              <p class="font-medium"><span class="label mr-2.5" aria-hidden="true">02</span>Paste this to start <span id="handoff-next">your next lesson</span></p>
+              <div class="mt-3 flex flex-col gap-4 rounded-[var(--radius-sm)] border hairline sunk p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
+                <pre id="handoff-prompt" class="min-w-0 flex-1 whitespace-pre-wrap font-mono text-[0.9rem] leading-relaxed [overflow-wrap:anywhere]"></pre>
+                <button type="button" id="handoff-copy" class="btn btn-primary btn-sm w-full shrink-0 sm:w-auto sm:min-w-[5rem]">Copy</button>
+              </div>
+            </li>
+          </ol>
+          <p class="border-t hairline sunk-soft px-5 py-3.5 text-sm text-[var(--text-muted)] sm:px-6">Using the <a href="/plugin" class="theme-link">Vibe School plugin</a>? Type <code class={`${inlineCode} text-[var(--text)]`}>/vibe-school:next</code> instead.</p>
+        </div>
+      </details>
+    )}
   </div>
 
-  <!-- Full notes: available, not in the way -->
-  <details id="notes" class="notes rise" style="--d:4" open={selfPaced}>
-    <summary class="cursor-pointer list-none flex items-center gap-3 py-4 border-t hairline group">
+  <!-- 3. The full notes, folded; then one row of navigation -->
+  <details id="notes" class="notes mt-14 border-y hairline rise" style="--d:2" open={selfPaced}>
+    <summary class="group flex cursor-pointer list-none items-center gap-4 py-5 focus-visible:-outline-offset-2">
       <span class="min-w-0 flex-1">
-        <span class="block font-medium group-hover:text-[var(--accent-text)] transition-colors">{selfPaced ? "Steps" : "Lesson notes"}</span>
-        <span class="block text-sm text-[var(--text-muted)]">{selfPaced ? "Install, sign in, and send your first prompt." : "The full reference for this lesson."}</span>
+        <span class="block font-display text-xl leading-snug transition-colors group-hover:text-[var(--accent-text)]">{notesTitle}</span>
+        <span class="mt-0.5 block text-[0.9375rem] text-[var(--text-muted)]">{notesBlurb}</span>
       </span>
-      <span class="label notes-toggle"></span>
+      <span class="label notes-toggle" aria-hidden="true"></span>
     </summary>
-    <article class="prose dark:prose-invert max-w-none pb-6 pt-2">
-      <Content />
-    </article>
+    <div class="pt-3 pb-10">
+      <article class="prose dark:prose-invert max-w-none">
+        <Content />
+      </article>
+    </div>
   </details>
 
-  <!-- Bottom: navigation and completion are separate -->
-  <nav class="mt-14 pt-8 border-t hairline" aria-label="Lesson">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      {prev ? (
-        <a href={`/lessons/${prev.data.slug}`} class="text-sm text-[var(--text-muted)] hover:text-[var(--text)]">&larr; {prev.data.title}</a>
-      ) : <span></span>}
-      <div class="flex flex-wrap items-center gap-4 ml-auto">
+  <nav class="mt-10 rise" style="--d:3" aria-label="Lesson">
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-5">
+      <a
+        id="prev-link"
+        href={prev ? `/lessons/${prev.data.slug}` : "/"}
+        class="group inline-flex items-center gap-2 text-[0.9375rem] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+        hidden={!prev}
+      >
+        <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5">&larr;</span>
+        <span class="sr-only">Previous lesson: </span>
+        <span id="prev-label">{prev?.data.title}</span>
+      </a>
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
         {!d.agentOnly && (
           <button
             type="button"
             id="mark-complete"
             class:list={[
               "hidden",
-              hasChecklist || selfPaced ? "btn btn-ghost px-4 py-2.5 text-sm" : "text-sm text-[var(--text-muted)] hover:text-[var(--text)] underline underline-offset-4 decoration-[var(--hair-strong)]",
+              tutorFirst
+                ? "cursor-pointer text-[0.9375rem] text-[var(--text-muted)] underline decoration-[var(--hair-strong)] underline-offset-4 transition-colors hover:text-[var(--text)]"
+                : "btn btn-ghost btn-lg",
             ]}
-            title={hasChecklist || selfPaced ? undefined : "Vibe usually marks lessons done for you."}
+            title={tutorFirst ? "Vibe usually marks lessons done for you." : undefined}
           >Mark complete</button>
         )}
-        {courseNext && (
-          <a id="next-link" href={`/lessons/${courseNext.data.slug}`} class="btn btn-primary px-5 py-3">
-            <span id="next-label">Next: {courseNext.data.title}</span> <span class="arrow" aria-hidden="true">&rarr;</span>
-          </a>
-        )}
+        <a id="next-link" href={courseNext ? `/lessons/${courseNext.data.slug}` : "/"} class="btn btn-primary btn-lg">
+          <span id="next-label">{courseNext ? `Next: ${courseNext.data.title}` : "Back to the course"}</span> <span class="arrow" aria-hidden="true">&rarr;</span>
+        </a>
       </div>
     </div>
   </nav>
-  <p class="mt-8 text-sm text-[var(--text-muted)]">
+  <p class="mt-14 text-sm text-[var(--text-muted)]">
     Something off? <a href={`/feedback?lesson=${d.slug}&page=/lessons/${d.slug}`} class="theme-link">Send feedback</a>
   </p>
 
-  <script is:inline define:vars={{ lessonSlug: d.slug, agentOnly: d.agentOnly, hasChecklist }}>
+  <script is:inline define:vars={{ lessonSlug: d.slug, hasChecklist }}>
     (function () {
       var school = window.school;
       if (!school) return;
       var $ = function (id) { return document.getElementById(id); };
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var markBtn = $("mark-complete");
+      var handoff = $("vibe-todo-handoff");
+      // Done or not when the server first answered. Only a change from not
+      // done to done while the page is open (Vibe finishing it) moves on.
+      var baseline = null;
+
+      // Only on change, so polling never redraws text or re-announces it.
+      function setText(el, text) {
+        if (el && el.textContent !== text) el.textContent = text;
+      }
+
+      // ---- Browser checklist: ticks are saved in this browser ----
+      if (hasChecklist) {
+        var key = "school:checklist:" + lessonSlug;
+        var boxes = document.querySelectorAll("#checklist [data-step]");
+        var ticked = [];
+        try { ticked = JSON.parse(school.read(key) || "[]"); } catch (e) {}
+        if (!Array.isArray(ticked)) ticked = [];
+        ticked = ticked.filter(function (x) { return x >= 0 && x < boxes.length; });
+        var renderChecklist = function () {
+          var total = boxes.length;
+          setText($("check-status"), ticked.length >= total ? "All " + total + " steps done" : ticked.length + " of " + total + " steps");
+          $("check-fill").style.width = total ? (100 * ticked.length) / total + "%" : "0";
+        };
+        boxes.forEach(function (box) {
+          var n = Number(box.getAttribute("data-step"));
+          box.checked = ticked.indexOf(n) !== -1;
+          box.addEventListener("change", function () {
+            ticked = ticked.filter(function (x) { return x !== n; });
+            if (box.checked) ticked.push(n);
+            school.write(key, JSON.stringify(ticked));
+            renderChecklist();
+            // All steps ticked: point at the next action.
+            if (ticked.length === boxes.length && markBtn && !markBtn.classList.contains("hidden")) {
+              markBtn.classList.add("nudge");
+              setTimeout(function () { markBtn.classList.remove("nudge"); }, 1200);
+            }
+          });
+        });
+        renderChecklist();
+      }
 
       if (!school.getStudentId()) {
         // Visitors have no tutor prompt, so the notes are the lesson.
-        $("lesson-enroll-nudge").classList.remove("hidden");
         $("notes").open = true;
         return;
       }
@@ -236,26 +324,40 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
       // skipped when the server already has it. Never touches progress.
       school.ready.then(function () { school.reportSession({ lessonSlug: lessonSlug }); });
 
-      // ---- Path-aware navigation and progress ----
+      // ---- Path-aware position, progress and navigation ----
+      var prevLink = $("prev-link");
       var nextLink = $("next-link");
       function renderNav() {
         var path = school.getPath();
         var items = school.pathCourse(path);
         var pos = items.findIndex(function (l) { return l.slug === lessonSlug; });
         var prog = school.pathProgress(path);
-        $("lesson-progress").classList.remove("hidden");
-        $("lesson-pos").textContent = pos === -1 ? "Extra lesson" : (pos + 1) + " of " + items.length;
+        var bar = $("lesson-progress");
+        bar.classList.remove("hidden");
+        bar.setAttribute("aria-valuenow", String(prog.pct));
+        bar.setAttribute("aria-valuetext", prog.done + " of " + prog.total + " lessons done");
+        setText($("lesson-pos"), pos === -1 ? "Extra lesson" : pos + 1 + " of " + items.length);
         $("lesson-progress-fill").style.width = prog.pct + "%";
+        // Previous on the path; off the path, the last path lesson before it.
+        var here = school.lessonInfo(lessonSlug);
+        var before = pos > 0
+          ? items[pos - 1]
+          : pos === -1 && here
+            ? items.filter(function (l) { return l.order < here.order; }).pop()
+            : null;
+        if (prevLink) {
+          if (before) {
+            prevLink.href = "/lessons/" + before.slug;
+            setText($("prev-label"), before.title);
+          }
+          prevLink.hidden = !before;
+        }
         var nxt = school.nextOnPath(lessonSlug, path);
         if (nextLink) {
-          if (nxt) {
-            nextLink.href = "/lessons/" + nxt.slug;
-            $("next-label").textContent = "Next: " + nxt.title;
-            nextLink.hidden = false;
-          } else {
-            nextLink.href = "/";
-            $("next-label").textContent = "Back to your course";
-          }
+          // End of the path: the certificate once every lesson is done.
+          var claim = !nxt && prog.pct >= 100;
+          nextLink.href = nxt ? "/lessons/" + nxt.slug : claim ? "/trophy" : "/";
+          setText($("next-label"), nxt ? "Next: " + nxt.title : claim ? "Claim your certificate" : "Back to your course");
         }
         return nxt;
       }
@@ -263,7 +365,6 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
 
       // ---- Completion ----
       var banner = $("lesson-completed-banner");
-      var markBtn = $("mark-complete");
       function renderComplete() {
         var c = school.getLessonCompletion(lessonSlug);
         var done = !!c;
@@ -278,12 +379,16 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
             : p.pct >= 50 ? "Past halfway."
             : p.pct >= 25 ? "Picking up speed."
             : "Good start.";
-          $("lesson-completed-text").textContent =
-            "Lesson done" + (c.source === "agent" ? " with Vibe" : "") + ". " + cheer + " " +
-            p.done + " of " + p.total + " on your path" + (left > 0 ? ", " + left + " to go." : ".");
+          setText($("lesson-completed-title"), "Lesson done" + (c.source === "agent" ? " with Vibe" : "") + ".");
+          setText($("lesson-completed-text"),
+            cheer + " " + p.done + " of " + p.total + " on your path" + (left > 0 ? ", " + left + " to go." : "."));
           $("lesson-trophy-link").classList.toggle("hidden", p.pct < 100);
         }
         if (markBtn) markBtn.classList.toggle("hidden", done);
+        // Configuration, once done: the handoff holds the next prompt, so
+        // the start card steps aside. The attribute, since the card's
+        // enrolled:block would beat the hidden class.
+        if (handoff) $("tutor-card").hidden = done;
       }
       if (markBtn) {
         markBtn.addEventListener("click", async function () {
@@ -295,48 +400,29 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
           markBtn.disabled = false;
           markBtn.textContent = "Mark complete";
           if (ok) {
+            // From the button, while it's still on screen.
+            school.celebrate(markBtn);
             school.updateAllCheckmarks();
             renderNav();
             renderComplete();
-            school.celebrate(markBtn);
           }
         });
       }
 
-      // ---- Browser checklist ----
-      if (hasChecklist) {
-        var key = "school:checklist:" + lessonSlug;
-        var ticked = [];
-        try { ticked = JSON.parse(school.read(key) || "[]"); } catch (e) {}
-        var boxes = document.querySelectorAll("#checklist [data-step]");
-        function count() { $("check-count").textContent = String(ticked.length); }
-        boxes.forEach(function (box) {
-          var n = Number(box.getAttribute("data-step"));
-          box.checked = ticked.indexOf(n) !== -1;
-          box.addEventListener("change", function () {
-            ticked = ticked.filter(function (x) { return x !== n; });
-            if (box.checked) ticked.push(n);
-            school.write(key, JSON.stringify(ticked));
-            count();
-            // All steps ticked: point at the next action.
-            if (ticked.length === boxes.length && markBtn && !markBtn.classList.contains("hidden")) {
-              markBtn.classList.add("nudge");
-              setTimeout(function () { markBtn.classList.remove("nudge"); }, 1200);
-            }
-          });
-        });
-        count();
-        var show = $("show-tutor");
-        if (show) show.addEventListener("click", function () {
-          $("tutor-card").classList.remove("hidden");
-          $("tutor-card").scrollIntoView({ behavior: "smooth", block: "start" });
+      // ---- Browser lessons: the tutor prompt, on request ----
+      var showTutor = $("show-tutor");
+      if (showTutor) {
+        showTutor.addEventListener("click", function () {
+          var card = $("tutor-card");
+          card.classList.remove("hidden");
+          showTutor.setAttribute("aria-expanded", "true");
+          card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
         });
       }
 
       // ---- Configuration: continue in vibe-todo ----
       // Folded until the lesson is done, then open: how to reopen Vibe in
       // vibe-todo on the learner's surface, and the next lesson's prompt.
-      var handoff = $("vibe-todo-handoff");
       var handoffDone = null;
       var handoffText = "";
       function renderHandoff() {
@@ -368,10 +454,9 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
           });
         }
         var done = school.isLessonComplete(lessonSlug);
-        var sub = done
+        setText($("handoff-sub"), done
           ? "Open Vibe in vibe-todo, then paste the prompt for " + nxt.title + "."
-          : "For after this lesson. Vibe tells you when to switch.";
-        if ($("handoff-sub").textContent !== sub) $("handoff-sub").textContent = sub;
+          : "For after this lesson. Vibe tells you when to switch.");
         handoff.classList.toggle("is-ready", done);
         if (done && handoffDone !== true) {
           handoff.open = true;
@@ -384,7 +469,7 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
         var tabs = Array.prototype.slice.call(handoff.querySelectorAll("[data-handoff-surface]"));
         var tabSurfaces = tabs.map(function (t) { return t.getAttribute("data-handoff-surface"); });
         var syncTabs = function () {};
-        function showSurface(s) {
+        var showSurface = function (s) {
           if (tabSurfaces.indexOf(s) === -1) return;
           tabs.forEach(function (t) {
             t.setAttribute("aria-selected", t.getAttribute("data-handoff-surface") === s ? "true" : "false");
@@ -394,7 +479,7 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
           });
           $("handoff-step").setAttribute("aria-labelledby", "handoff-tab-" + s);
           syncTabs();
-        }
+        };
         // A tab sets the surface for the whole page; the start card and the
         // tabs in the notes follow "school:surface" too.
         syncTabs = school.rovingGroup(tabs, "aria-selected", function (t) {
@@ -424,7 +509,6 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
       // the learner continues in a new session in vibe-todo, so the page
       // stays and brings the handoff card into view.
       renderComplete();
-      var baseline = null;
       school.ready.then(function () {
         baseline = school.isLessonComplete(lessonSlug);
         renderNav();

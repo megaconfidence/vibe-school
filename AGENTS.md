@@ -155,15 +155,16 @@ card. So in the body:
 
 ### UI principles
 
-- Show only what's needed now. The homepage leads with one "Up next" card
-  that holds the progress bar; sections other than the current one start
-  collapsed; the project panel appears once the project exists; lesson notes
-  are folded; exercises for other surfaces fold under "Other exercises".
-- One line of meta per page header (time and surfaces as icons), one row of
-  navigation at the bottom (previous, Mark complete when it applies, Next).
-  Secondary pages start with a single "← Course" link.
-- Always show progress on the student's path (header meter, lesson bar,
-  completion banner with how many are left).
+- Show only what's needed now. Visitors enroll on `/start` and can browse a
+  clean syllabus preview on `/`; the enrolled homepage leads with one "Up next"
+  card above a flat numbered syllabus for the active path; the Vibe Pass and
+  Disenroll live in the top-right navbar popover; lesson notes stay folded;
+  exercises for other surfaces fold under "Other exercises".
+- One line of meta per page header, one row of navigation at the bottom
+  (previous, Mark complete when it applies, Next). Secondary pages start with
+  a single "← Course" link.
+- Always show progress on the student's path (navbar Vibe Pass meter, full-path
+  lesson rail, lesson bar, completion banner with how many are left).
 - Navigation never marks anything complete. Completion is Vibe's job, or an
   explicit "Mark complete" button.
 

@@ -1,11 +1,18 @@
 ---
 // The Vibe Pass mark: the pixel M, 7 x 5 cells, sunset bands top to bottom
-// (official geometry). Decorative, so it's hidden from assistive tech.
+// (official geometry). Decorative, so it's hidden from assistive tech, unless
+// it gets a `title`. `build` stacks it row by row from the bottom on first
+// paint (.m-build in main.css): for signature moments only, like a new Vibe
+// Pass or the trophy.
 interface Props {
 	class?: string;
+	/** Accessible name, when the mark means something on its own. */
+	title?: string;
+	/** Cells drop in and stack, bottom row first, when it first renders. */
+	build?: boolean;
 }
 
-const { class: className } = Astro.props;
+const { class: className, title, build = false } = Astro.props;
 
 const CELLS: [number, number, string][] = [
 	[1, 0, "#FFAF01"], [5, 0, "#FFAF01"],
@@ -16,6 +23,13 @@ const CELLS: [number, number, string][] = [
 ];
 ---
 
-<svg viewBox="0 0 7 5" class:list={["pixel", className]} shape-rendering="crispEdges" aria-hidden="true">
-  {CELLS.map(([x, y, c]) => <rect x={x} y={y} width="1" height="1" fill={c} />)}
+<svg
+  viewBox="0 0 7 5"
+  class:list={["pixel", build && "m-build is-building", className]}
+  shape-rendering="crispEdges"
+  role={title ? "img" : undefined}
+  aria-label={title}
+  aria-hidden={title ? undefined : "true"}
+>
+  {CELLS.map(([x, y, c]) => <rect x={x} y={y} width="1" height="1" fill={c} style={build ? `--i:${4 - y}` : undefined} />)}
 </svg>

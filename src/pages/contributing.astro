@@ -9,27 +9,23 @@ import Base from "../layouts/Base.astro";
 ---
 
 <Base title="Contributing" description="Improve Vibe School: fix a lesson, add an exercise, or report what confused you.">
-  <div class="mb-8 rise" style="--d:0">
-    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  <div class="rise" style="--d:0">
+    <a href="/" class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; Course</a>
   </div>
 
-  <header class="mb-8 rise" style="--d:1">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Contributing</h1>
-    <p class="text-[var(--text-muted)] mt-2">Help improve the course for the next student.</p>
+  <header class="mt-8 border-b hairline pb-10 rise" style="--d:1">
+    <h1 class="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl">Contributing</h1>
+    <p class="mt-4 max-w-2xl text-lg text-pretty text-[var(--text-muted)]">Help improve the course for the next student.</p>
+    <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <a href="/feedback" class="btn btn-primary btn-lg">Send feedback <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      <p class="text-[0.9375rem] text-[var(--text-muted)]">The fastest way to help. No account needed.</p>
+    </div>
   </header>
 
-  <div class="mb-10 panel p-5 sm:p-6 sm:flex items-center gap-5 rise" style="--d:2">
-    <img src="/pixel/m-lightbulb.svg" alt="" class="pixel hidden sm:block w-10 h-10 shrink-0" width="40" height="40" />
-    <div class="min-w-0 flex-1">
-      <h2 class="font-display text-xl tracking-tight">The fastest way to help</h2>
-      <p class="mt-1 text-sm text-[var(--text-muted)]">Hit a confusing step, a broken command or something out of date? Send it straight to the maintainers with the feedback form. No account needed.</p>
-    </div>
-    <a href="/feedback" class="mt-4 sm:mt-0 btn btn-primary px-5 py-2.5 text-sm shrink-0">Send feedback <span class="arrow" aria-hidden="true">&rarr;</span></a>
-  </div>
-
-  <article class="prose dark:prose-invert max-w-none">
+  <article class="prose dark:prose-invert mt-10 max-w-none rise" style="--d:2">
+    <h2 id="tell-us"><a href="#tell-us" class="heading-anchor">Tell us where you got stuck</a></h2>
     <p>
-      Every moment you get stuck is useful: it shows where a lesson is unclear, out of date, or missing something. Tell us through the <a href="/feedback">feedback form</a>, or post it in the <a href="https://discord.com/invite/mistralai" target="_blank" rel="noopener noreferrer">Mistral community on Discord</a>: what happened, which lesson, which surface (CLI, VS Code, Desktop, Code Web or Work), and your Vibe version (<code>vibe --version</code>).
+      Every moment you get stuck shows where a lesson is unclear, out of date, or missing something. Send it through the <a href="/feedback">feedback form</a>, or post it in the <a href="https://discord.com/invite/mistralai" target="_blank" rel="noopener noreferrer">Mistral community on Discord</a>. Say what happened, which lesson, which surface (CLI, VS Code, Desktop, Code Web or Work), and your Vibe version (<code>vibe --version</code>).
     </p>
 
     <h2 id="let-vibe-help"><a href="#let-vibe-help" class="heading-anchor">Let Vibe write it up</a></h2>
@@ -39,9 +35,8 @@ import Base from "../layouts/Base.astro";
 
     <h2 id="change-the-course"><a href="#change-the-course" class="heading-anchor">Change the course yourself</a></h2>
     <p>
-      Each lesson is one MDX file in <code>src/content/lessons/</code>. The frontmatter holds the <code>agentInstructions</code> Vibe follows when it teaches; the body is what you read on the page. Exercises live in <code>src/content/exercises/</code>.
+      Each lesson is one MDX file in <code>src/content/lessons/</code>. The frontmatter holds the <code>agentInstructions</code> Vibe follows when it teaches; the body is what you read on the page. Exercises live in <code>src/content/exercises/</code>. Run the site locally:
     </p>
-    <p>Run the site locally:</p>
     <pre><code>npm install
 npm run dev       # http://localhost:4321
 npm run lint

@@ -4,10 +4,12 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified for Vibe School.
 //
-// Exercise page: same shape as a lesson page. Navigation never marks an
-// exercise complete.
+// Exercise page: the same rhythm as a lesson page. A header, one way to
+// start (the prompt card), the brief folded away, then one row of
+// navigation. Navigation never marks an exercise complete.
 import { getCollection, render } from "astro:content";
 import AgentPrompt from "../../components/AgentPrompt.astro";
+import PixelM from "../../components/PixelM.astro";
 import Base from "../../layouts/Base.astro";
 import { PATH_SURFACE } from "../../lib/paths";
 import { SURFACE_ICONS, SURFACE_LABELS } from "../../lib/tracks";
@@ -28,63 +30,86 @@ const d = exercise.data;
 
 const all = (await getCollection("exercises")).sort((a, b) => a.data.order - b.data.order);
 const i = all.findIndex((e) => e.data.slug === d.slug);
+const prev = i > 0 ? all[i - 1] : null;
 const next = all[i + 1] ?? null;
 ---
 
 <Base title={d.title} description={d.description} ogType="article">
   <div data-page-slug={d.slug} data-page-kind="exercise" data-page-surfaces={d.surfaces.join(",")}></div>
-  <div class="mb-8 flex items-center justify-between gap-4 rise" style="--d:0">
-    <a href="/exercises" class="label hover:text-[var(--text)]">&larr; Exercises</a>
-    <p class="label">Exercise {String(d.order).padStart(2, "0")}</p>
+
+  <div class="flex items-center justify-between gap-4 rise" style="--d:0">
+    <a href="/exercises" class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; Exercises</a>
+    <p class="label">Extra credit</p>
   </div>
 
-  <header class="mb-8 rise" style="--d:1">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">{d.title}</h1>
-    <p class="mt-3 text-lg text-[var(--text-muted)]">{d.description}</p>
+  <header class="mt-8 mb-10 rise" style="--d:1">
+    <h1 class="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl">{d.title}</h1>
+    <p class="mt-4 max-w-2xl text-lg text-pretty text-[var(--text-muted)]">{d.description}</p>
     {d.surfaces.length > 0 && (
-      <p class="mt-4 flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">
+      <p class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-[var(--text-muted)]">
         <span>Works in</span>
         {d.surfaces.map((sf) => (
-          <span class="inline-flex items-center gap-1"><img src={SURFACE_ICONS[sf]} alt="" class="pixel w-4 h-4" width="16" height="16" /><span class="text-[var(--text)]">{SURFACE_LABELS[sf]}</span></span>
+          <span class="inline-flex items-center gap-1.5">
+            <img src={SURFACE_ICONS[sf]} alt="" class="pixel h-4 w-4" width="16" height="16" />
+            <span class="text-[var(--text)]">{SURFACE_LABELS[sf]}</span>
+          </span>
         ))}
       </p>
     )}
   </header>
 
-  <div id="exercise-completed-banner" class="theme-banner hidden mb-6 px-4 py-3 text-sm font-medium" role="status">
-    <span id="exercise-completed-text">You completed this exercise.</span>
+  <div id="exercise-completed-banner" class="theme-banner mb-8 hidden px-5 py-3.5 text-sm font-medium" role="status">
+    <span class="flex items-center gap-3">
+      <img src="/pixel/jumping-orange.svg" alt="" class="pixel h-8 w-8 shrink-0" width="32" height="32" />
+      <span id="exercise-completed-text">You completed this exercise.</span>
+    </span>
   </div>
 
-  <div id="exercise-enroll-nudge" class="hidden mb-8 panel px-4 py-3 text-sm text-[var(--text-muted)]">
-    <a href="/start" class="theme-link font-medium">Get a Vibe Pass</a> to get your prompt for Vibe and track your progress.
+  <!-- Visitors: what a Vibe Pass is, and where to get one -->
+  <div id="exercise-enroll-nudge" class="mb-8 enrolled:hidden">
+    <div class="panel flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
+      <PixelM class="hidden h-auto w-8 shrink-0 sm:block" />
+      <p class="min-w-0 flex-1 basis-64 text-[0.9375rem]">A free Vibe Pass gives you this exercise's prompt and saves your progress.</p>
+      <a href="/start" class="btn btn-primary btn-md shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
   </div>
 
   <div class="mb-6 rise" style="--d:2">
     <AgentPrompt title={d.title} slug={d.slug} kind="exercise" surfaces={d.surfaces} order={99} />
   </div>
 
-  <details id="notes" class="notes">
-    <summary class="cursor-pointer list-none flex items-center gap-3 py-3 border-t hairline group">
+  <!-- The brief: available, not in the way -->
+  <details id="notes" class="notes rise" style="--d:3">
+    <summary class="group flex cursor-pointer list-none items-center gap-3 border-t hairline py-4">
       <span class="min-w-0 flex-1">
-        <span class="block font-medium group-hover:text-[var(--accent-text)] transition-colors">The brief</span>
+        <span class="block font-medium transition-colors group-hover:text-[var(--accent-text)]">The brief</span>
         <span class="block text-sm text-[var(--text-muted)]">What to build, and how you'll know it's done.</span>
       </span>
       <span class="label notes-toggle"></span>
     </summary>
-    <article class="prose dark:prose-invert max-w-none pb-6 pt-2">
+    <article class="prose dark:prose-invert max-w-none pt-2 pb-6">
       <Content />
     </article>
   </details>
 
-  <nav class="mt-10 pt-6 border-t hairline" aria-label="Exercise">
-    <div class="flex flex-wrap items-center justify-end gap-4">
-      <button type="button" id="mark-complete" class="hidden text-sm text-[var(--text-muted)] hover:text-[var(--text)] underline underline-offset-4 decoration-[var(--hair-strong)]" title="Vibe usually marks exercises done for you.">Mark complete</button>
-      {next && (
-        <a id="ex-next" href={`/exercises/${next.data.slug}`} class="btn btn-primary px-5 py-3">Next: <span id="ex-next-title">{next.data.title}</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
-      )}
-      <a id="ex-all" href="/exercises" class="hidden btn btn-primary px-5 py-3">All exercises <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  <!-- Bottom: navigation and completion are separate -->
+  <nav class="mt-14 border-t hairline pt-8" aria-label="Exercise">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      {prev ? (
+        <a id="ex-prev" href={`/exercises/${prev.data.slug}`} class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; <span id="ex-prev-title">{prev.data.title}</span></a>
+      ) : <span></span>}
+      <div class="ml-auto flex flex-wrap items-center gap-4">
+        <button type="button" id="mark-complete" class="hidden cursor-pointer text-sm text-[var(--text-muted)] underline decoration-[var(--hair-strong)] underline-offset-4 hover:text-[var(--text)]" title="Vibe usually marks exercises done for you.">Mark complete</button>
+        {next && (
+          <a id="ex-next" href={`/exercises/${next.data.slug}`} class="btn btn-primary btn-lg">Next: <span id="ex-next-title">{next.data.title}</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        )}
+        <a id="ex-all" href="/exercises" class:list={["btn btn-primary btn-lg", next && "hidden"]}>All exercises <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
     </div>
   </nav>
+  <p class="mt-8 text-sm text-[var(--text-muted)]">
+    Something off? <a href={`/feedback?page=/exercises/${d.slug}`} class="theme-link">Send feedback</a>
+  </p>
 
   <script is:inline define:vars={{ exerciseSlug: d.slug, PATH_SURFACE, ORDER: all.map((e) => ({ slug: e.data.slug, title: e.data.title, surfaces: e.data.surfaces })) }}>
     (function () {
@@ -96,11 +121,13 @@ const next = all[i + 1] ?? null;
         $("notes").open = true;
         return;
       }
-      // Next follows your path: skip exercises for surfaces you're not using.
+      // Previous and next follow your path: skip exercises for surfaces
+      // you're not using.
       var want = PATH_SURFACE[school.getPath()] || null;
       if (want) {
+        var fits = function (e) { return e.surfaces.indexOf(want) !== -1; };
         var at = ORDER.findIndex(function (e) { return e.slug === exerciseSlug; });
-        var nx = ORDER.slice(at + 1).find(function (e) { return e.surfaces.indexOf(want) !== -1; });
+        var nx = ORDER.slice(at + 1).find(fits);
         var link = $("ex-next");
         if (nx && link) {
           link.href = "/exercises/" + nx.slug;
@@ -108,6 +135,16 @@ const next = all[i + 1] ?? null;
         } else {
           if (link) link.classList.add("hidden");
           $("ex-all").classList.remove("hidden");
+        }
+        var pv = ORDER.slice(0, at).reverse().find(fits);
+        var back = $("ex-prev");
+        if (back) {
+          if (pv) {
+            back.href = "/exercises/" + pv.slug;
+            $("ex-prev-title").textContent = pv.title;
+          } else {
+            back.classList.add("hidden");
+          }
         }
       }
       var btn = $("mark-complete");
@@ -124,7 +161,7 @@ const next = all[i + 1] ?? null;
         var ok = await school.markExerciseComplete(exerciseSlug);
         btn.disabled = false;
         btn.textContent = "Mark complete";
-        if (ok) { school.updateAllCheckmarks(); render(); school.celebrate(btn); }
+        if (ok) { school.updateAllCheckmarks(); render(); school.celebrate($("exercise-completed-banner")); }
       });
       render();
       school.ready.then(render);

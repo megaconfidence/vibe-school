@@ -10,20 +10,32 @@ import Base from "../layouts/Base.astro";
 
 const page = await getEntry("pages", "cheatsheet");
 if (!page) throw new Error("Missing pages/cheatsheet content entry");
-const { Content } = await render(page);
+const { Content, headings } = await render(page);
+// Top-level sections, for the "On this page" row.
+const sections = headings.filter((h) => h.depth === 2);
 ---
 
 <Base title={page.data.title} description={page.data.description}>
-  <div class="mb-8 rise" style="--d:0">
-    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  <div class="rise" style="--d:0">
+    <a href="/" class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; Course</a>
   </div>
 
-  <header class="mb-8 rise" style="--d:1">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">{page.data.title}</h1>
-    <p class="text-[var(--text-muted)] mt-2">{page.data.description}</p>
+  <header class="mt-8 border-b hairline pb-10 rise" style="--d:1">
+    <h1 class="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl">{page.data.title}</h1>
+    <p class="mt-4 max-w-2xl text-lg text-pretty text-[var(--text-muted)]">{page.data.description}</p>
+    {sections.length > 1 && (
+      <nav class="mt-8" aria-labelledby="toc-label">
+        <p id="toc-label" class="label">On this page</p>
+        <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[0.9375rem]">
+          {sections.map((h) => (
+            <li><a href={`#${h.slug}`} class="text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">{h.text}</a></li>
+          ))}
+        </ul>
+      </nav>
+    )}
   </header>
 
-  <article class="prose dark:prose-invert max-w-none">
+  <article class="prose dark:prose-invert mt-10 max-w-none rise" style="--d:2">
     <Content />
   </article>
 </Base>

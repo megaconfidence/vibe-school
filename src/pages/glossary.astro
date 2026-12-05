@@ -10,20 +10,42 @@ import Base from "../layouts/Base.astro";
 
 const page = await getEntry("pages", "glossary");
 if (!page) throw new Error("Missing pages/glossary content entry");
-const { Content } = await render(page);
+const { Content, headings } = await render(page);
+
+// A to Z index: the first term under each letter. Terms are in alphabetical
+// order, so the letters are too.
+const letters: { letter: string; slug: string }[] = [];
+for (const h of headings) {
+	if (h.depth !== 2) continue;
+	const letter = h.text.trim().charAt(0).toUpperCase();
+	if (/^[A-Z]$/.test(letter) && !letters.some((l) => l.letter === letter)) {
+		letters.push({ letter, slug: h.slug });
+	}
+}
 ---
 
 <Base title={page.data.title} description={page.data.description}>
-  <div class="mb-8 rise" style="--d:0">
-    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  <div class="rise" style="--d:0">
+    <a href="/" class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; Course</a>
   </div>
 
-  <header class="mb-8 rise" style="--d:1">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">{page.data.title}</h1>
-    <p class="text-[var(--text-muted)] mt-2">{page.data.description}</p>
+  <header class="mt-8 border-b hairline pb-10 rise" style="--d:1">
+    <h1 class="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl">{page.data.title}</h1>
+    <p class="mt-4 max-w-2xl text-lg text-pretty text-[var(--text-muted)]">{page.data.description}</p>
+    {letters.length > 1 && (
+      <nav class="mt-8" aria-label="Terms by letter">
+        <ul class="-ml-2.5 flex flex-wrap gap-1">
+          {letters.map((l) => (
+            <li>
+              <a href={`#${l.slug}`} class="flex h-9 min-w-9 items-center justify-center rounded-[var(--radius-sm)] px-2 font-label text-[0.9375rem] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-sunk)] hover:text-[var(--text)]" aria-label={`Terms starting with ${l.letter}`}>{l.letter}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
   </header>
 
-  <article class="prose dark:prose-invert max-w-none">
+  <article class="prose dark:prose-invert mt-10 max-w-none rise" style="--d:2">
     <Content />
   </article>
 </Base>

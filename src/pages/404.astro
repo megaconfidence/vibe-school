@@ -5,11 +5,14 @@ import Base from "../layouts/Base.astro";
 ---
 
 <Base title="Page not found" description="This page doesn't exist.">
-  <header class="mb-8 rise" style="--d:0">
-    <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Page not found</h1>
-    <p class="text-[var(--text-muted)] mt-2 text-lg">There's nothing at this address. It may have moved when lessons were reordered.</p>
-  </header>
-  <article class="prose dark:prose-invert max-w-none">
-    <p><a href="/">Back to all lessons</a></p>
-  </article>
+  <section class="py-4 sm:py-12" aria-labelledby="not-found-title">
+    <img src="/pixel/walking-orange.svg" alt="" class="pixel block h-16 w-16 rise" width="64" height="64" style="--d:0" />
+    <p class="label mt-10 rise" style="--d:1">Error 404</p>
+    <h1 id="not-found-title" class="mt-3 font-display text-4xl leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl rise" style="--d:1">This page wandered off</h1>
+    <p class="mt-4 max-w-xl text-lg text-pretty text-[var(--text-muted)] rise" style="--d:2">Even Vibe couldn't find it. It may have moved when lessons were reordered.</p>
+    <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 rise" style="--d:3">
+      <a href="/" class="btn btn-primary btn-lg">Back to the course <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      <a href="/feedback" class="text-[0.9375rem] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">Report a broken link</a>
+    </div>
+  </section>
 </Base>
