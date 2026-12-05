@@ -56,14 +56,14 @@ Closes the course loop and captures external learner signal. *(UI changes via `c
 
 Larger architectural release covering Mistral account linking, cross-surface session sync, and internal analytics. *(UI changes via `claude-opus-5-5` max thinking subagent.)*
 
-- [ ] **#9 — Link learner Vibe Pass to Mistral account (Option A + C)**
+- [x] **#9 — Link learner Vibe Pass to Mistral account (Option A + C) (`src/lib/{linking,oauth}.ts`, `src/pages/api/{link,auth}/*`, `src/pages/link.astro`, `plugin/vibe-school/skills/link/SKILL.md`)**
   - Keep instant enrollment with a course-scoped opaque Vibe Pass ID so local agent `curl` calls stay simple and safe.
-  - Add Mistral OAuth sign-in in the browser to link/restore a Vibe Pass across devices and claim verified certificates.
-  - Add a device-code / `/vibe-school:login` flow in the plugin & CLI so local Vibe sessions can bind directly to the learner's Mistral-linked pass.
-- [ ] **#8 — Sync active surface/session with browser without resetting progress**
+  - Add plug-and-play Mistral OIDC/OAuth2 PKCE sign-in (`/api/auth/*`) to link/restore a Vibe Pass across devices once `MISTRAL_OAUTH_CLIENT_ID` and `MISTRAL_OAUTH_CLIENT_SECRET` are set.
+  - Add 6-character device/surface pairing codes (`/link`, `/api/link/*`, `/vibe-school:link`) with non-destructive progress merging across CLI, VS Code, Desktop, and browsers.
+- [x] **#8 — Sync active surface/session with browser without resetting progress (`src/pages/api/session/[studentId].ts`, `public/school.js`, `src/layouts/Base.astro`, `src/pages/lessons/[slug].astro`)**
   Track active surface/session state server-side so switching between CLI, VS Code, Desktop, Code Web, and Work keeps the browser synced to the learner's current surface and lesson without ever losing or resetting progress.
-- [ ] **#11 — Admin dashboard behind Cloudflare Access (`@mistral.ai`)**
-  Add `/admin` protected by Cloudflare Access allowing `@mistral.ai` emails, showing total learners, active learners, completion rates, per-lesson drop-off funnel, surface distribution, and path breakdown (evaluating D1 / Analytics Engine alongside KV so aggregations stay fast at scale).
+- [x] **#11 — Admin dashboard behind Cloudflare Access (`@mistral.ai`) (`migrations/0002_learners_identity_sync.sql`, `src/lib/{admin-auth,analytics}.ts`, `src/pages/api/admin/*`, `src/pages/admin.astro`)**
+  Add `/admin` protected server-side by Cloudflare Access allowing `@mistral.ai` emails, showing total learners, active learners (7d/30d), completion rates, per-lesson drop-off funnel, surface distribution, path breakdown, KV → D1 backfill, and recent feedback.
 
 ---
 

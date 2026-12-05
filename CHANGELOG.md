@@ -4,6 +4,18 @@ All notable changes to Vibe School are documented here and mirrored in [GitHub R
 
 ## [Unreleased]
 
+### Release 4 — Identity, cross-surface sync & admin analytics
+
+- **Cross-surface session sync (`PUT /api/session/{studentId}`, `school.js`, `Base.astro`)**:
+  - Tracked active surface and current lesson across browser and local Vibe sessions without resetting progress, syncing surface tabs and showing a dismissible "Active in <Surface>: <Lesson>" jump banner when working across surfaces (#8).
+- **Identity & account linking (`/link`, `/api/link/*`, `/api/auth/*`, `/vibe-school:link`)**:
+  - Added 6-character pairing codes (`POST /api/link/code`, `POST /api/link/claim`) with non-destructive progress merging across browsers and Vibe surfaces, plus the `/vibe-school:link` plugin skill (#9 Option C).
+  - Added plug-and-play Mistral OIDC/OAuth2 PKCE linking (`/api/auth/{status,login,callback,logout}`) that activates automatically once `MISTRAL_OAUTH_CLIENT_ID` and `MISTRAL_OAUTH_CLIENT_SECRET` Worker secrets are set (#9 Option A).
+  - Rebuilt `public/plugin/vibe-school.zip`.
+- **Admin dashboard (`/admin`, `/api/admin/{stats,sync}`, `migrations/0002_learners_identity_sync.sql`)**:
+  - Added D1 `learners`, `link_codes`, and `auth_sessions` tables with automatic learner analytics mirroring and one-click KV → D1 backfill (#11).
+  - Added `/admin` gated server-side by Cloudflare Access for `@mistral.ai` emails, showing total/active learners, path completion rates, surface breakdown, per-lesson drop-off funnel, and filterable recent feedback (#11).
+
 ### Release 3 — Completion reward & learner feedback
 
 - **Completion trophy, certificate & sticker (`/trophy`)**:
