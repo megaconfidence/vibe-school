@@ -134,18 +134,18 @@ const isActive = (href: string) =>
     <div class="sunset-bar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
 
     <header class="site-header sticky top-0 z-40 border-b hairline backdrop-blur" style="background: color-mix(in srgb, var(--bg) 88%, transparent);">
-      <div class="mx-auto max-w-6xl px-5 h-14 flex items-center gap-6">
+      <div class="mx-auto max-w-6xl px-5 h-16 flex items-center gap-8">
         <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="Vibe School home">
           <img src="/brand/symbol-gradient.svg" alt="" class="w-6 h-6" width="24" height="24" />
-          <span class="font-display text-[1.15rem] tracking-tight">Vibe School</span>
+          <span class="font-display text-[1.2rem] tracking-tight">Vibe School</span>
         </a>
-        <nav aria-label="Main" class="hidden md:flex items-center gap-1 text-sm">
+        <nav aria-label="Main" class="hidden md:flex items-center gap-1.5 text-[0.9375rem]">
           {nav.map((l) => (
             <a
               href={l.href}
               aria-current={isActive(l.href) ? "page" : undefined}
               class:list={[
-                "px-2.5 py-1.5 rounded-sm transition-colors",
+                "px-3 py-1.5 rounded-sm transition-colors",
                 isActive(l.href) ? "text-[var(--text)] bg-[var(--bg-sunk)]" : "text-[var(--text-muted)] hover:text-[var(--text)]",
               ]}
             >{l.label}</a>
@@ -168,17 +168,17 @@ const isActive = (href: string) =>
       </div>
       <nav id="mobile-menu" aria-label="Mobile menu" class="hidden md:hidden border-t hairline px-5 py-3">
         {nav.concat(footerLinks.slice(0, 3)).map((l) => (
-          <a href={l.href} class="block py-2 text-[var(--text-muted)] hover:text-[var(--text)]" aria-current={isActive(l.href) ? "page" : undefined}>{l.label}</a>
+          <a href={l.href} class="block py-2.5 text-[var(--text-muted)] hover:text-[var(--text)]" aria-current={isActive(l.href) ? "page" : undefined}>{l.label}</a>
         ))}
       </nav>
     </header>
 
-    <div class:list={["flex-1 w-full mx-auto px-5", rail ? "max-w-6xl lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12" : wide ? "max-w-6xl" : "max-w-3xl"]}>
+    <div class:list={["flex-1 w-full mx-auto px-5", rail ? "max-w-6xl lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-14" : wide ? "max-w-6xl" : "max-w-3xl"]}>
       {rail && (
-        <aside class="hidden lg:block pt-10" aria-label={`${TRACK_LABELS[rail]} lessons`}>
+        <aside class="hidden lg:block pt-12" aria-label={`${TRACK_LABELS[rail]} lessons`}>
           <div class="sticky top-24">
             <a href="/" class="label hover:text-[var(--text)]">&larr; {TRACK_LABELS[rail]}</a>
-            <ol class="mt-4 border-l hairline">
+            <ol class="mt-5 border-l hairline">
               {railLessons.map((l) => {
                 const href = `/lessons/${l.data.slug}`;
                 const active = currentPath === href;
@@ -190,11 +190,11 @@ const isActive = (href: string) =>
                       href={href}
                       aria-current={active ? "page" : undefined}
                       class:list={[
-                        "flex items-baseline gap-3 -ml-px pl-4 py-1.5 text-sm border-l-2 transition-colors",
+                        "flex items-baseline gap-3 -ml-px pl-4 py-2 text-[0.9375rem] border-l-2 transition-colors",
                         active ? "border-[var(--accent)] text-[var(--text)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--text)]",
                       ]}
                     >
-                      <span class="rail-mark font-label text-[0.65rem] uppercase text-center w-[5ch] shrink-0 text-[var(--text-label)]">{num}</span>
+                      <span class="rail-mark font-label text-xs uppercase text-center min-w-7 shrink-0 text-[var(--text-label)]">{num}</span>
                       <span>{l.data.title}</span>
                     </a>
                   </li>
@@ -207,33 +207,29 @@ const isActive = (href: string) =>
       <main id="main" tabindex="-1" class="min-w-0 py-10 lg:py-12 focus:outline-none">
         <!-- Live session: the lesson Vibe (or another browser) is on, when it
              isn't this page. Filled in and shown by the script below. -->
-        <section id="session-sync-bar" aria-label="Live session" class="panel banner-in mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-sm shadow-[inset_3px_0_0_var(--accent)]" hidden>
+        <section id="session-sync-bar" aria-label="Live session" class="panel banner-in mb-10 flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 text-sm shadow-[inset_3px_0_0_var(--accent)]" hidden>
           <span class="flex min-w-0 flex-1 basis-56 items-center gap-3">
             <img id="session-sync-icon" src="/pixel/computer.svg" alt="" class="pixel w-6 h-6 shrink-0" width="24" height="24" />
             <span class="min-w-0"><span id="session-sync-where">Active in Vibe</span>: <strong id="session-sync-lesson" class="font-medium"></strong></span>
           </span>
-          <span class="flex items-center gap-4">
-            <a id="session-sync-go" href="/" class="btn btn-primary px-3 py-1.5 text-xs whitespace-nowrap">Go to lesson <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            <button type="button" id="session-sync-dismiss" class="label hover:text-[var(--text)] cursor-pointer">Dismiss</button>
+          <span class="flex items-center gap-5">
+            <a id="session-sync-go" href="/" class="btn btn-primary px-3.5 py-1.5 text-sm whitespace-nowrap">Go to lesson <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <button type="button" id="session-sync-dismiss" class="text-sm text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer">Dismiss</button>
           </span>
         </section>
         <slot />
       </main>
     </div>
 
-    <footer class="border-t hairline mt-16">
-      <div class="mx-auto max-w-6xl px-5 py-10 grid gap-8 sm:grid-cols-[1fr_auto] items-end">
-        <div>
-          <div class="flex items-center gap-3">
-            <img src="/pixel/sitting-orange.svg" alt="" class="pixel w-12 h-12" width="48" height="48" />
-            <p class="font-display text-lg">Built with Vibe, taught by Vibe.</p>
-          </div>
-          <p class="mt-2 text-sm text-[var(--text-muted)] max-w-md">
-            A free course for <a class="theme-link" href="https://docs.mistral.ai/vibe" target="_blank" rel="noopener noreferrer">Mistral Vibe</a>. Questions? Join the <a class="theme-link" href="https://discord.com/invite/mistralai" target="_blank" rel="noopener noreferrer">Mistral Discord</a>.
-          </p>
-        </div>
-        <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    <footer class="border-t hairline mt-20">
+      <div class="mx-auto max-w-6xl px-5 py-12 flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+        <p class="flex items-center gap-3">
+          <img src="/pixel/sitting-orange.svg" alt="" class="pixel w-9 h-9" width="36" height="36" />
+          <span class="font-display text-lg">Built with Vibe, taught by Vibe.</span>
+        </p>
+        <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2.5 text-sm">
           {footerLinks.map((l) => <a href={l.href} class="text-[var(--text-muted)] hover:text-[var(--text)]">{l.label}</a>)}
+          <a href="https://discord.com/invite/mistralai" target="_blank" rel="noopener noreferrer" class="text-[var(--text-muted)] hover:text-[var(--text)]">Discord</a>
           <a href="https://github.com/mistralai/mistral-vibe" target="_blank" rel="noopener noreferrer" class="text-[var(--text-muted)] hover:text-[var(--text)]">Vibe on GitHub</a>
           <a id="footer-disenroll" href="/disenroll" data-enrolled-only class="hidden text-[var(--text-muted)] hover:text-[var(--text)]">Disenroll</a>
         </nav>

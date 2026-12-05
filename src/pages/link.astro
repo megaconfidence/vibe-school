@@ -18,15 +18,15 @@ export const prerender = true;
     <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
   </div>
 
-  <header class="mb-8 rise" style="--d:1">
+  <header class="mb-10 rise" style="--d:1">
     <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Sync your surfaces</h1>
-    <p class="mt-3 text-lg text-[var(--text-muted)]">One Vibe Pass for the CLI, VS Code, Vibe Desktop and every browser you use. Linking merges progress and never resets it.</p>
+    <p class="mt-4 text-lg text-[var(--text-muted)]">Use one Vibe Pass everywhere. Linking merges progress and never resets it.</p>
   </header>
 
   <!-- Your pass (students) or where to get one (visitors), decided before first paint -->
-  <div class="mb-6 rise" style="--d:2">
+  <div class="mb-8 rise" style="--d:2">
     <div class="hidden enrolled:block">
-      <div class="panel p-5 flex flex-wrap items-center gap-x-5 gap-y-4">
+      <div class="panel p-6 flex flex-wrap items-center gap-x-5 gap-y-4">
         <PixelM class="w-10 h-auto shrink-0" />
         <div class="min-w-0 flex-1 basis-52">
           <p class="label">Vibe Pass in this browser</p>
@@ -44,12 +44,9 @@ export const prerender = true;
       </div>
     </div>
     <div class="enrolled:hidden">
-      <div class="panel p-5 sm:flex items-center gap-5">
-        <PixelM class="hidden sm:block w-12 h-auto shrink-0" />
-        <div class="min-w-0 flex-1 text-sm">
-          <p>There's no Vibe Pass in this browser yet.</p>
-          <p class="mt-1 text-[var(--text-muted)]">Started the course somewhere else? Enter a link code below to use the same pass here. New to Vibe School? Get a pass first.</p>
-        </div>
+      <div class="panel p-6 sm:flex items-center gap-5">
+        <PixelM class="hidden sm:block w-10 h-auto shrink-0" />
+        <p class="min-w-0 flex-1 text-sm">No Vibe Pass in this browser yet. <span class="text-[var(--text-muted)]">Enter a link code below, or get a new pass.</span></p>
         <a href="/start" class="mt-4 sm:mt-0 btn btn-ghost px-4 py-2 text-sm shrink-0">Get a Vibe Pass</a>
       </div>
     </div>
@@ -57,23 +54,23 @@ export const prerender = true;
 
   <!-- 1. Link codes: work on every surface, right now -->
   <section class="panel overflow-hidden rise" style="--d:3" aria-labelledby="code-heading">
-    <div class="p-5 sm:p-6">
+    <div class="p-6 sm:p-8">
       <div class="flex items-start gap-4">
         <img src="/pixel/keyboard-key.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
         <div class="min-w-0">
           <h2 id="code-heading" class="font-display text-2xl tracking-tight">Link another surface or device</h2>
-          <p class="mt-1 text-sm text-[var(--text-muted)]">A 6-character code connects Vibe in the CLI, VS Code or Desktop, or another browser, to the same Vibe Pass.</p>
+          <p class="mt-1.5 text-sm text-[var(--text-muted)]">A 6-character code connects another surface or browser to this pass.</p>
         </div>
       </div>
 
       <!-- Students: make a code -->
       <div class="hidden enrolled:block">
-        <div id="code-new" class="mt-6">
+        <div id="code-new" class="mt-7">
           <button type="button" id="code-make" class="btn btn-primary px-5 py-2.5 text-sm"><span id="code-make-label">Generate link code</span> <span class="arrow" aria-hidden="true">&rarr;</span></button>
-          <p id="code-new-note" class="mt-2 text-xs text-[var(--text-muted)]">Each code works once and expires after 15 minutes.</p>
+          <p id="code-new-note" class="mt-2.5 text-sm text-[var(--text-muted)]">Works once, expires in 15 minutes.</p>
         </div>
 
-        <div id="code-ready" class="mt-6 banner-in" hidden>
+        <div id="code-ready" class="mt-7 banner-in" hidden>
           <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <div aria-live="polite">
               <p class="label">Your link code</p>
@@ -82,26 +79,26 @@ export const prerender = true;
             <p id="code-expiry" class="label pb-1.5"></p>
           </div>
 
-          <div class="mt-6 grid gap-5">
+          <div class="mt-7 grid gap-6">
             <div>
               <p class="label">In Vibe, with the plugin</p>
-              <div class="relative mt-2 rounded border hairline sunk">
-                <pre id="code-plugin" class="font-mono px-4 pr-24 py-3 text-sm whitespace-pre-wrap break-all leading-relaxed"></pre>
-                <button type="button" data-copy="code-plugin" class="btn btn-primary absolute top-2 right-2 px-3 py-1.5 text-xs">Copy</button>
+              <div class="relative mt-2 rounded-md border hairline sunk">
+                <pre id="code-plugin" class="font-mono px-4 pr-24 py-3.5 text-sm whitespace-pre-wrap break-all leading-relaxed"></pre>
+                <button type="button" data-copy="code-plugin" class="btn btn-primary absolute top-2.5 right-2.5 px-3 py-1 text-sm">Copy</button>
               </div>
-              <p class="mt-1.5 text-xs text-[var(--text-muted)]">Needs the latest <a href="/plugin" class="theme-link">Vibe School plugin</a>.</p>
+              <p class="mt-2 text-sm text-[var(--text-muted)]">Needs the latest <a href="/plugin" class="theme-link">Vibe School plugin</a>.</p>
             </div>
             <div>
               <p class="label">In Vibe, without the plugin</p>
-              <div class="relative mt-2 rounded border hairline sunk">
-                <pre id="code-prompt" class="font-mono px-4 pr-24 py-3 text-sm whitespace-pre-wrap break-words leading-relaxed"></pre>
-                <button type="button" data-copy="code-prompt" class="btn btn-primary absolute top-2 right-2 px-3 py-1.5 text-xs">Copy</button>
+              <div class="relative mt-2 rounded-md border hairline sunk">
+                <pre id="code-prompt" class="font-mono px-4 pr-24 py-3.5 text-sm whitespace-pre-wrap break-words leading-relaxed"></pre>
+                <button type="button" data-copy="code-prompt" class="btn btn-primary absolute top-2.5 right-2.5 px-3 py-1 text-sm">Copy</button>
               </div>
             </div>
             <p class="text-sm text-[var(--text-muted)]">In another browser: open <span id="code-url" class="font-mono text-[var(--text)] break-all">/link</span> and enter the code there.</p>
           </div>
 
-          <div class="mt-6">
+          <div class="mt-7">
             <button type="button" id="code-again" class="btn btn-ghost px-4 py-2 text-sm">New code</button>
           </div>
         </div>
@@ -111,13 +108,13 @@ export const prerender = true;
     </div>
 
     <!-- Everyone: enter a code from another browser or surface -->
-    <form id="claim-form" class="border-t hairline sunk-soft p-5 sm:p-6" novalidate>
+    <form id="claim-form" class="border-t hairline sunk-soft p-6 sm:p-8" novalidate>
       <label for="claim-code" class="block font-medium">Have a code from another browser or surface?</label>
       <p id="claim-hint" class="mt-1 text-sm text-[var(--text-muted)]">
-        <span class="enrolled:hidden">This browser will use that Vibe Pass, with all its progress.</span>
-        <span class="hidden enrolled:inline">The progress in this browser merges into that Vibe Pass. Finished lessons stay finished.</span>
+        <span class="enrolled:hidden">This browser will use that pass and its progress.</span>
+        <span class="hidden enrolled:inline">This browser's progress merges into that pass.</span>
       </p>
-      <div class="mt-3 flex flex-wrap items-center gap-3">
+      <div class="mt-4 flex flex-wrap items-center gap-3">
         <input
           id="claim-code"
           name="code"
@@ -127,15 +124,15 @@ export const prerender = true;
           spellcheck="false"
           placeholder="V7K-4M9"
           aria-describedby="claim-hint"
-          class="choice w-40 px-3 py-2 font-mono text-lg uppercase tracking-[0.15em]"
+          class="choice w-44 px-3.5 py-2 font-mono text-lg uppercase tracking-[0.15em]"
         />
-        <button type="submit" id="claim-submit" class="btn btn-primary px-5 py-2.5 text-sm"><span id="claim-label">Link this browser</span> <span class="arrow" aria-hidden="true">&rarr;</span></button>
+        <button type="submit" id="claim-submit" class="btn btn-primary px-5 py-3 text-sm"><span id="claim-label">Link this browser</span> <span class="arrow" aria-hidden="true">&rarr;</span></button>
       </div>
       <p id="claim-error" class="hidden mt-3 border-l-2 border-[var(--accent)] pl-3 text-sm text-[var(--accent-text)]" role="alert"></p>
     </form>
 
     <!-- Linked: what changed, and the way back -->
-    <div id="claim-done" class="border-t hairline sunk-soft p-5 sm:p-6 banner-in" hidden>
+    <div id="claim-done" class="border-t hairline sunk-soft p-6 sm:p-8 banner-in" hidden>
       <div class="flex items-start gap-4">
         <img src="/pixel/jumping-orange.svg" alt="" class="pixel w-10 h-10 shrink-0" width="40" height="40" />
         <div class="min-w-0">
@@ -150,7 +147,7 @@ export const prerender = true;
   </section>
 
   <!-- 2. Mistral account: optional, live once OAuth is configured -->
-  <section id="account-card" class="mt-6 panel p-5 sm:p-6 rise" style="--d:4" aria-labelledby="account-heading" aria-busy="true">
+  <section id="account-card" class="mt-10 panel p-6 sm:p-8 rise" style="--d:4" aria-labelledby="account-heading" aria-busy="true">
     <div class="flex items-start gap-4">
       <img src="/pixel/sitting-orange.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
       <div class="min-w-0 flex-1">
@@ -158,9 +155,9 @@ export const prerender = true;
           <h2 id="account-heading" class="font-display text-2xl tracking-tight">Mistral account</h2>
           <p class="label">Optional</p>
         </div>
-        <p class="mt-1 text-sm text-[var(--text-muted)]">Keep your Vibe Pass with your Mistral account, and get it back on any device by signing in.</p>
+        <p class="mt-1.5 text-sm text-[var(--text-muted)]">Sign in on any device to get your Vibe Pass back.</p>
 
-        <div class="mt-5" aria-live="polite">
+        <div class="mt-6" aria-live="polite">
           <p id="account-loading" class="text-sm text-[var(--text-muted)]">Checking your Mistral account...</p>
 
           <!-- Signed in on this browser -->
@@ -175,7 +172,7 @@ export const prerender = true;
               <a id="account-action" href="/link" class="btn btn-primary px-5 py-2.5 text-sm" hidden><span id="account-action-label">Use it in this browser</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
               <button type="button" id="account-signout" class="text-sm text-[var(--text-muted)] hover:text-[var(--text)] underline underline-offset-4 decoration-[var(--hair-strong)] cursor-pointer">Sign out</button>
             </div>
-            <p class="mt-2 text-xs text-[var(--text-muted)]">Signing out only ends the session in this browser. Your progress stays saved.</p>
+            <p class="mt-3 text-sm text-[var(--text-muted)]">Signing out only affects this browser. Your progress stays saved.</p>
           </div>
 
           <!-- Not signed in, sign-in available -->
@@ -184,13 +181,12 @@ export const prerender = true;
             <div class="mt-4">
               <a id="account-login" href="/api/auth/login?returnTo=/link" class="btn btn-primary px-5 py-2.5 text-sm"><span id="account-login-label">Link Mistral account</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
             </div>
-            <p class="mt-2 text-xs text-[var(--text-muted)]">You sign in on Mistral, then come back here. Nothing is reset.</p>
+            <p class="mt-3 text-sm text-[var(--text-muted)]">You sign in on Mistral, then come back here.</p>
           </div>
 
           <!-- Sign-in not set up yet -->
           <div id="account-off" class="text-sm" hidden>
-            <p>Signing in with a Mistral account is ready to switch on as soon as the workspace OAuth credentials are added.</p>
-            <p class="mt-2 text-[var(--text-muted)]">Until then, the 6-character codes above already sync your progress across the CLI, VS Code, Desktop and your browsers.</p>
+            <p>Mistral sign-in isn't switched on yet. <span class="text-[var(--text-muted)]">Until then, the link codes above sync your progress.</span></p>
           </div>
 
           <p id="account-error" class="text-sm text-[var(--text-muted)]" hidden>Couldn't check your Mistral account just now. Link codes above still work.</p>

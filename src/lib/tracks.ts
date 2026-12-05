@@ -65,9 +65,9 @@ export const TRACK_ICONS: Record<Track, string> = {
 };
 
 export const SURFACE_BLURBS: Record<Surface, string> = {
-  cli: "Vibe in your terminal",
-  vscode: "The Mistral Vibe extension",
-  desktop: "The Vibe Desktop app",
-  "code-web": "Cloud sessions on your repos",
+  cli: "In your terminal",
+  vscode: "In your editor",
+  desktop: "The desktop app",
+  "code-web": "In the cloud",
   work: "Research, docs and tasks",
 };

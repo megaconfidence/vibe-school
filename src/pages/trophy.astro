@@ -18,13 +18,13 @@ export const prerender = true;
 
   <!-- ============ Visitors: get a pass first ============ -->
   <section id="trophy-visitor" aria-labelledby="visitor-heading">
-    <header class="mb-8 rise" style="--d:1">
+    <header class="mb-10 rise" style="--d:1">
       <h1 id="visitor-heading" class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Earn your trophy</h1>
-      <p class="mt-3 text-lg text-[var(--text-muted)]">Finish the lessons on your path and take home a certificate and a pixel sticker.</p>
+      <p class="mt-4 text-lg text-[var(--text-muted)]">Finish your path to earn a certificate and a pixel sticker.</p>
     </header>
-    <div class="panel p-5 sm:p-6 sm:flex items-center gap-5 rise" style="--d:2">
-      <PixelM class="hidden sm:block w-12 h-auto shrink-0" />
-      <p class="min-w-0 flex-1 text-sm">A <strong class="font-medium">Vibe Pass</strong> is a free, anonymous student ID that tracks your progress. Get one to start the course.</p>
+    <div class="panel p-6 sm:p-8 sm:flex items-center gap-5 rise" style="--d:2">
+      <PixelM class="hidden sm:block w-10 h-auto shrink-0" />
+      <p class="min-w-0 flex-1">A free Vibe Pass tracks your progress.</p>
       <a href="/start" class="mt-4 sm:mt-0 btn btn-primary px-5 py-2.5 text-sm shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
     </div>
   </section>
@@ -33,9 +33,9 @@ export const prerender = true;
   <section id="trophy-enrolled">
     <!-- Not there yet: what it will look like, and the way forward -->
     <div id="trophy-locked" hidden>
-      <header class="mb-8 rise" style="--d:1">
+      <header class="mb-10 rise" style="--d:1">
         <h1 class="font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Your trophy is waiting</h1>
-        <p class="mt-3 text-lg text-[var(--text-muted)]">Finish every lesson on your path to unlock your certificate and pixel sticker.</p>
+        <p class="mt-4 text-lg text-[var(--text-muted)]">Finish every lesson on your path to get your certificate and sticker.</p>
       </header>
 
       <div class="panel overflow-hidden rise" style="--d:2">
@@ -43,7 +43,7 @@ export const prerender = true;
           <img id="locked-preview" alt="" width="1600" height="1000" class="block w-full h-auto grayscale opacity-40 select-none" draggable="false" />
           <span class="chip absolute top-6 right-6 sm:top-9 sm:right-9 bg-[var(--bg-raised)] text-[var(--text)]">Locked</span>
         </div>
-        <div class="p-5 sm:p-6">
+        <div class="p-6 sm:p-8">
           <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <p id="locked-heading" class="font-medium"><span id="locked-count">0 of 0</span> lessons done on <span id="locked-path">your path</span></p>
             <p class="label" id="locked-pct">0%</p>
@@ -51,8 +51,8 @@ export const prerender = true;
           <div id="locked-bar" class="progress-track mt-3" role="progressbar" aria-labelledby="locked-heading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="locked-fill" class="progress-fill"></div>
           </div>
-          <p class="mt-4 text-sm text-[var(--text-muted)]">Only the lessons on your path count. Exercises are optional extra credit, so you don't need them for this.</p>
-          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <p class="mt-4 text-sm text-[var(--text-muted)]">Only lessons on your path count. Exercises are extra credit.</p>
+          <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a id="locked-next" href="/" class="btn btn-primary px-6 py-3 text-base"><span id="locked-next-label">Back to your course</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
             <a href="/#all-lessons" class="text-sm theme-link">See your lessons</a>
           </div>
@@ -67,7 +67,7 @@ export const prerender = true;
         <div class="min-w-0">
           <p class="label"><span id="done-path">Your path</span> · <span id="done-count">all lessons</span> done</p>
           <h1 class="mt-1 font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">You hit 60.</h1>
-          <p class="mt-2 text-[var(--text-muted)]">Every lesson on your path is done. Your certificate and sticker are ready.</p>
+          <p class="mt-2 text-[var(--text-muted)]">Your certificate and sticker are ready.</p>
         </div>
       </header>
 
@@ -77,26 +77,26 @@ export const prerender = true;
           <h2 id="cert-heading" class="font-display text-2xl tracking-tight">Certificate</h2>
           <p class="label">1600 &times; 1000</p>
         </div>
-        <div class="widget mt-4 grid sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
-          <label class="grid gap-1.5">
+        <div class="widget mt-5 grid sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
+          <label class="grid gap-2">
             <span class="label">Name on certificate</span>
-            <input id="cert-name" type="text" class="choice px-3 py-2 text-sm" maxlength="48" autocomplete="name" spellcheck="false" aria-describedby="cert-name-help" />
+            <input id="cert-name" type="text" class="choice px-3.5 py-2.5 text-base" maxlength="48" autocomplete="name" spellcheck="false" aria-describedby="cert-name-help" />
           </label>
-          <div class="grid gap-1.5">
+          <div class="grid gap-2">
             <span class="label" id="edition-label">Edition</span>
             <div class="flex gap-2" role="radiogroup" aria-labelledby="edition-label">
-              <button type="button" role="radio" aria-checked="true" data-edition="light" class="choice px-3 py-2 text-sm cursor-pointer flex items-center gap-2">
+              <button type="button" role="radio" aria-checked="true" data-edition="light" class="choice px-3.5 py-2.5 text-base cursor-pointer flex items-center gap-2">
                 <span class="w-3.5 h-3.5 shrink-0 border border-[var(--hair-strong)] bg-[#FBFBF8]" aria-hidden="true"></span>Paper
               </button>
-              <button type="button" role="radio" aria-checked="false" data-edition="dark" class="choice px-3 py-2 text-sm cursor-pointer flex items-center gap-2">
+              <button type="button" role="radio" aria-checked="false" data-edition="dark" class="choice px-3.5 py-2.5 text-base cursor-pointer flex items-center gap-2">
                 <span class="w-3.5 h-3.5 shrink-0 border border-[var(--hair-strong)] bg-[#171722]" aria-hidden="true"></span>Ink
               </button>
             </div>
           </div>
         </div>
-        <p id="cert-name-help" class="mt-2 text-xs text-[var(--text-muted)]">Optional. It stays in this browser and is never sent anywhere. Leave it blank to use your Vibe Pass ID.</p>
+        <p id="cert-name-help" class="mt-2 text-sm text-[var(--text-muted)]">Optional. It never leaves this browser.</p>
 
-        <div class="mt-4 panel overflow-hidden">
+        <div class="mt-5 panel overflow-hidden">
           <img id="cert-preview" alt="" width="1600" height="1000" class="block w-full h-auto" />
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-3">
@@ -111,12 +111,12 @@ export const prerender = true;
           <div class="grid-bg sunk p-6 sm:w-72 shrink-0 flex items-center justify-center border-b sm:border-b-0 sm:border-r hairline">
             <img id="sticker-preview" alt="" width="800" height="800" class="w-48 h-48 sm:w-56 sm:h-56" />
           </div>
-          <div class="p-5 sm:p-6 min-w-0 flex-1 flex flex-col">
+          <div class="p-6 sm:p-8 min-w-0 flex-1 flex flex-col">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4">
               <h2 id="sticker-heading" class="font-display text-2xl tracking-tight">Pixel sticker</h2>
               <p class="label">800 &times; 800</p>
             </div>
-            <p class="mt-2 text-sm text-[var(--text-muted)]">On a transparent background, for your GitHub README, a Slack thread or your laptop lid.</p>
+            <p class="mt-2 text-sm text-[var(--text-muted)]">Transparent background, for a README, a Slack thread or your laptop.</p>
             <div class="mt-auto pt-6 flex flex-wrap items-center gap-3">
               <button type="button" id="sticker-png" class="btn btn-primary px-5 py-2.5 text-sm">Download PNG</button>
               <button type="button" id="sticker-svg" class="btn btn-ghost px-4 py-2.5 text-sm">Download SVG</button>
@@ -126,20 +126,20 @@ export const prerender = true;
       </section>
 
       <!-- What's next -->
-      <section class="mt-12 grid sm:grid-cols-2 gap-3 rise" style="--d:4" aria-label="What's next">
-        <a href="/exercises" class="panel lift p-5 flex gap-4 items-start group">
+      <section class="mt-12 grid sm:grid-cols-2 gap-4 rise" style="--d:4" aria-label="What's next">
+        <a href="/exercises" class="panel lift p-6 flex gap-4 items-start group">
           <img src="/pixel/rocket.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
           <span class="min-w-0">
             <span class="block font-display text-lg">Want extra credit?</span>
-            <span class="block mt-1 text-sm text-[var(--text-muted)]">Open-ended projects to put your setup to work. Optional, in any order.</span>
+            <span class="block mt-1 text-sm text-[var(--text-muted)]">Open-ended projects, in any order.</span>
             <span class="block mt-3 text-sm theme-link">Try open-ended exercises &rarr;</span>
           </span>
         </a>
-        <a href="/feedback?page=/trophy" class="panel lift p-5 flex gap-4 items-start group">
+        <a href="/feedback?page=/trophy" class="panel lift p-6 flex gap-4 items-start group">
           <img src="/pixel/m-lightbulb.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
           <span class="min-w-0">
             <span class="block font-display text-lg">Share how the course went</span>
-            <span class="block mt-1 text-sm text-[var(--text-muted)]">What helped, what didn't. One minute of your time shapes the next lessons.</span>
+            <span class="block mt-1 text-sm text-[var(--text-muted)]">What helped, and what didn't.</span>
             <span class="block mt-3 text-sm theme-link">Send feedback &rarr;</span>
           </span>
         </a>

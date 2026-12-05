@@ -79,11 +79,11 @@ function ago(iso: string) {
 const kpis = t
 	? [
 			{ label: "Total learners", value: num(t.totalLearners), extra: "", note: `${num(t.startedAtLeastOne)} finished at least one lesson`, icon: "/pixel/layers-stack.svg" },
-			{ label: "Active · 7d / 30d", value: num(t.activeLast7d), extra: ` / ${num(t.activeLast30d)}`, note: "Learners active in the last 7 and 30 days", icon: "/pixel/rocket.svg" },
+			{ label: "Active · 7d / 30d", value: num(t.activeLast7d), extra: ` / ${num(t.activeLast30d)}`, note: "Last 7 and 30 days", icon: "/pixel/rocket.svg" },
 			{ label: "Path completion", value: `${t.completionRatePct}%`, extra: "", note: `${num(t.pathCompletions)} finished their whole path`, icon: "/pixel/trophy.svg" },
 			{ label: "Avg lessons completed", value: String(t.avgLessonsCompleted), extra: "", note: "Per learner", icon: "/pixel/m-book.svg" },
 			{ label: "Linked Mistral accounts", value: num(t.linkedAccounts), extra: "", note: `${pct(t.linkedAccounts, t.totalLearners)}% of learners`, icon: "/pixel/keyboard-key.svg" },
-			{ label: "Feedback entries", value: num(t.feedbackCount), extra: "", note: "All time, the latest below", icon: "/pixel/chat-code.svg" },
+			{ label: "Feedback entries", value: num(t.feedbackCount), extra: "", note: "All time", icon: "/pixel/chat-code.svg" },
 		]
 	: [];
 
@@ -160,9 +160,9 @@ const kindCounts: Record<string, number> = Object.fromEntries(
       <h1 id="restricted-heading" class="mt-2 font-display text-3xl sm:text-4xl leading-tight tracking-tight">This page is for the Vibe School team</h1>
       <p class="mt-3 text-[var(--text-muted)]">
         <code class="font-mono text-[var(--text)]">/admin</code> needs a <strong class="font-medium text-[var(--text)]">@{allowedDomain}</strong> login through Cloudflare Access.
-        {auth.status === 403 ? " You're signed in, but with an account that doesn't have access." : " Sign in through Cloudflare Access, then reload this page."}
+        {auth.status === 403 ? " This account doesn't have access." : " Sign in, then reload this page."}
       </p>
-      <p class="mt-3 font-mono text-xs text-[var(--text-label)]">{auth.status} · {auth.error}</p>
+      <p class="mt-3 font-mono text-sm text-[var(--text-label)]">{auth.status} · {auth.error}</p>
       <div class="mt-7">
         <a href="/" class="btn btn-primary px-5 py-2.5 text-sm">Back to the course <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
@@ -174,14 +174,14 @@ const kindCounts: Record<string, number> = Object.fromEntries(
       <div class="min-w-0 max-w-2xl">
         <div class="flex flex-wrap items-center gap-2">
           <span class="label">Internal</span>
-          <span class="chip normal-case tracking-normal font-mono text-xs text-[var(--text)]" title="Signed in through Cloudflare Access">{admin.email}</span>
+          <span class="chip normal-case tracking-normal font-mono text-sm text-[var(--text)]" title="Signed in through Cloudflare Access">{admin.email}</span>
           {admin.source === "dev-override" && <span class="chip">Dev override</span>}
         </div>
         <h1 class="mt-4 font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Vibe School admin</h1>
         {stats && t && (
           <p class="mt-3 text-[var(--text-muted)]">
-            From the D1 mirror as of {when(stats.generatedAt)}. Learner activity syncs as it happens.
-            {t.totalLearners === 0 ? " No learners here yet: backfill copies the existing ones from KV." : " Backfill copies learners who haven't been active since D1 was set up."}
+            D1 mirror as of {when(stats.generatedAt)}.
+            {t.totalLearners === 0 ? " No learners yet: backfill copies them from KV." : " Backfill copies learners inactive since D1 was set up."}
           </p>
         )}
       </div>
@@ -198,9 +198,9 @@ const kindCounts: Record<string, number> = Object.fromEntries(
         <img src="/pixel/tool.svg" alt="" class="pixel w-10 h-10 shrink-0" width="40" height="40" />
         <div class="min-w-0">
           <h2 id="setup-heading" class="font-display text-2xl tracking-tight">Connect D1 to see the numbers</h2>
-          <p class="mt-2 text-[var(--text-muted)]">The dashboard reads learners and feedback from the D1 database bound as <code class="font-mono text-[var(--text)]">DB</code>, and this environment doesn't have it yet. Set it up once, from the project folder:</p>
-          <pre class="mt-4 rounded border hairline sunk font-mono text-sm px-4 py-3 whitespace-pre-wrap break-all leading-relaxed">{SETUP}</pre>
-          <p class="mt-4 text-sm text-[var(--text-muted)]">Then deploy, reload this page, and use <strong class="font-medium text-[var(--text)]">Backfill KV → D1</strong> to copy existing learners. For local development, apply the migrations with <code class="font-mono text-[var(--text)]">--local</code> instead.</p>
+          <p class="mt-2 text-[var(--text-muted)]">This environment has no D1 database bound as <code class="font-mono text-[var(--text)]">DB</code>. Set it up once, from the project folder:</p>
+          <pre class="mt-4 rounded-md border hairline sunk font-mono text-sm px-4 py-3.5 whitespace-pre-wrap break-all leading-relaxed">{SETUP}</pre>
+          <p class="mt-4 text-sm text-[var(--text-muted)]">Then deploy, reload, and use <strong class="font-medium text-[var(--text)]">Backfill KV → D1</strong>. For local dev, use <code class="font-mono text-[var(--text)]">--local</code> instead of <code class="font-mono text-[var(--text)]">--remote</code>.</p>
         </div>
       </div>
     </section>
@@ -209,17 +209,17 @@ const kindCounts: Record<string, number> = Object.fromEntries(
   {admin && db && !stats && (
     <section class="panel p-6 sm:p-8 max-w-3xl rise" style="--d:2" role="alert" aria-labelledby="error-heading">
       <h2 id="error-heading" class="font-display text-2xl tracking-tight">Couldn't load the numbers</h2>
-      <p class="mt-2 text-[var(--text-muted)]">D1 answered with an error. Refresh to try again, and check that the migrations are applied if it keeps happening.</p>
-      {loadError && <p class="mt-3 font-mono text-xs text-[var(--text-label)] break-all">{loadError}</p>}
+      <p class="mt-2 text-[var(--text-muted)]">D1 returned an error. Refresh, and if it keeps happening, check the migrations are applied.</p>
+      {loadError && <p class="mt-3 font-mono text-sm text-[var(--text-label)] break-all">{loadError}</p>}
     </section>
   )}
 
   {stats && t && (
     <>
       <!-- Key numbers -->
-      <section class="grid grid-cols-2 lg:grid-cols-3 gap-3 rise" style="--d:2" aria-label="Key numbers">
+      <section class="grid grid-cols-2 lg:grid-cols-3 gap-4 rise" style="--d:2" aria-label="Key numbers">
         {kpis.map((k) => (
-          <div class="panel p-4 sm:p-5 min-w-0">
+          <div class="panel p-5 sm:p-6 min-w-0">
             <div class="flex items-start justify-between gap-3">
               <p class="label">{k.label}</p>
               <img src={k.icon} alt="" class="pixel w-6 h-6 shrink-0" width="24" height="24" />
@@ -232,7 +232,7 @@ const kindCounts: Record<string, number> = Object.fromEntries(
 
       <!-- Paths and surfaces -->
       <div class="mt-10 grid lg:grid-cols-2 gap-6 rise" style="--d:3">
-        <section class="panel p-5 sm:p-6 min-w-0" aria-labelledby="paths-heading">
+        <section class="panel p-6 sm:p-8 min-w-0" aria-labelledby="paths-heading">
           <div class="flex items-baseline justify-between gap-4">
             <h2 id="paths-heading" class="font-display text-xl tracking-tight">Learning paths</h2>
             <p class="label">Completed</p>
@@ -251,10 +251,10 @@ const kindCounts: Record<string, number> = Object.fromEntries(
               </li>
             ))}
           </ul>
-          <p class="mt-4 text-xs text-[var(--text-muted)]">Bars show how many learners on each path finished it.</p>
+          <p class="mt-4 text-sm text-[var(--text-muted)]">Bars show each path's completion rate.</p>
         </section>
 
-        <section class="panel p-5 sm:p-6 min-w-0" aria-labelledby="surfaces-heading">
+        <section class="panel p-6 sm:p-8 min-w-0" aria-labelledby="surfaces-heading">
           <div class="flex items-baseline justify-between gap-4">
             <h2 id="surfaces-heading" class="font-display text-xl tracking-tight">Surfaces used</h2>
             <p class="label">Learners</p>
@@ -273,44 +273,44 @@ const kindCounts: Record<string, number> = Object.fromEntries(
               </li>
             ))}
           </ul>
-          <p class="mt-4 text-xs text-[var(--text-muted)]">Share of all learners. One learner can use several surfaces.</p>
+          <p class="mt-4 text-sm text-[var(--text-muted)]">Share of all learners. Learners can use several.</p>
         </section>
       </div>
 
       <!-- Funnel -->
       <section class="mt-10 panel overflow-hidden rise" style="--d:4" aria-labelledby="funnel-heading">
-        <div class="p-5 sm:p-6">
+        <div class="p-6 sm:p-8">
           <h2 id="funnel-heading" class="font-display text-xl tracking-tight">Lesson completion funnel</h2>
-          <p class="mt-1 text-sm text-[var(--text-muted)]">Every lesson in course order. Bars show the share of all learners who finished it{hasDrop ? ", and the biggest drop from one lesson to the next is marked" : ""}.</p>
+          <p class="mt-1.5 text-sm text-[var(--text-muted)]">Share of all learners who finished each lesson{hasDrop ? ", with the biggest drop marked" : ""}.</p>
         </div>
         <div class="overflow-x-auto border-t hairline">
           <table class="w-full text-sm">
             <thead class="sunk">
               <tr>
-                <th scope="col" class="label font-normal text-left pl-5 pr-2 py-2.5 w-14">No.</th>
-                <th scope="col" class="label font-normal text-left px-3 py-2.5">Lesson</th>
-                <th scope="col" class="label font-normal text-right px-3 py-2.5">Done</th>
-                <th scope="col" class="label font-normal text-right px-3 py-2.5 hidden sm:table-cell">Change</th>
-                <th scope="col" class="label font-normal text-left pl-3 pr-5 py-2.5 w-[34%]">Of learners</th>
+                <th scope="col" class="label font-normal text-left pl-6 sm:pl-8 pr-2 py-3 w-16">No.</th>
+                <th scope="col" class="label font-normal text-left px-3 py-3">Lesson</th>
+                <th scope="col" class="label font-normal text-right px-3 py-3">Done</th>
+                <th scope="col" class="label font-normal text-right px-3 py-3 hidden sm:table-cell">Change</th>
+                <th scope="col" class="label font-normal text-left pl-3 pr-6 sm:pr-8 py-3 w-[34%]">Of learners</th>
               </tr>
             </thead>
             <tbody>
               {funnel.map((l) => (
                 <tr class:list={["border-t hairline", l.isDrop && "bg-[var(--accent-soft)]"]}>
-                  <td class="label pl-5 pr-2 py-2.5 tabular-nums">{l.number}</td>
-                  <td class="px-3 py-2.5">
-                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <td class="label pl-6 sm:pl-8 pr-2 py-3 tabular-nums">{l.number}</td>
+                  <td class="px-3 py-3">
+                    <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <a href={`/lessons/${l.slug}`} class="font-medium hover:text-[var(--accent-text)]">{l.title}</a>
                       <span class="chip">{l.trackLabel}</span>
                       {l.isDrop && <span class="chip border-[var(--accent)] text-[var(--accent-text)]">Biggest drop</span>}
                     </span>
                   </td>
-                  <td class="px-3 py-2.5 text-right tabular-nums">{num(l.completions)}</td>
+                  <td class="px-3 py-3 text-right tabular-nums">{num(l.completions)}</td>
                   <td class:list={[
-                    "px-3 py-2.5 text-right tabular-nums hidden sm:table-cell",
+                    "px-3 py-3 text-right tabular-nums hidden sm:table-cell",
                     l.isDrop ? "font-medium text-[var(--accent-text)]" : "text-[var(--text-muted)]",
                   ]}>{l.changeText}</td>
-                  <td class="pl-3 pr-5 py-2.5">
+                  <td class="pl-3 pr-6 sm:pr-8 py-3">
                     <div class="flex items-center gap-3">
                       <div class="progress-track flex-1 min-w-16" aria-hidden="true"><div class="progress-fill" style={`width: ${l.pctOfLearners}%`}></div></div>
                       <span class="label w-10 text-right tabular-nums">{l.pctOfLearners}%</span>
@@ -343,15 +343,15 @@ const kindCounts: Record<string, number> = Object.fromEntries(
         {feedback.length > 0 ? (
           <ul class="mt-5 grid gap-3">
             {feedback.map((f) => (
-              <li class="panel p-4 sm:p-5" data-feedback-kind={f.kind}>
+              <li class="panel p-5 sm:p-6" data-feedback-kind={f.kind}>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                   <span class:list={["chip", f.urgent && "border-[var(--accent)] text-[var(--accent-text)]"]}>{f.kind}</span>
                   {f.lessonHref ? (
                     <a href={f.lessonHref} class="theme-link">{f.lessonLabel}</a>
                   ) : f.lessonSlug ? (
-                    <span class="font-mono text-xs">{f.lessonSlug}</span>
+                    <span class="font-mono text-sm">{f.lessonSlug}</span>
                   ) : f.page ? (
-                    <span class="font-mono text-xs text-[var(--text-muted)] break-all">{f.page}</span>
+                    <span class="font-mono text-sm text-[var(--text-muted)] break-all">{f.page}</span>
                   ) : (
                     <span class="text-[var(--text-muted)]">Site-wide</span>
                   )}
@@ -370,7 +370,7 @@ const kindCounts: Record<string, number> = Object.fromEntries(
                 </div>
                 <p class="mt-3 whitespace-pre-wrap break-words">{f.message}</p>
                 {(f.contact || f.studentId) && (
-                  <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-muted)]">
+                  <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-[var(--text-muted)]">
                     {f.contact && <span>Contact <span class="font-mono text-[var(--text)] break-all">{f.contact}</span></span>}
                     {f.studentId && <span>Vibe Pass <span class="font-mono text-[var(--text)]">{f.studentId}</span></span>}
                   </p>
@@ -379,9 +379,9 @@ const kindCounts: Record<string, number> = Object.fromEntries(
             ))}
           </ul>
         ) : (
-          <div class="mt-5 panel p-5 flex items-center gap-4">
+          <div class="mt-5 panel p-6 flex items-center gap-4">
             <img src="/pixel/chat-code.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
-            <p class="text-sm text-[var(--text-muted)]">No feedback yet. Learners send it from <a href="/feedback" class="theme-link">the feedback page</a> or the link under every lesson.</p>
+            <p class="text-sm text-[var(--text-muted)]">No feedback yet. It arrives from <a href="/feedback" class="theme-link">the feedback page</a> and every lesson.</p>
           </div>
         )}
         <p id="feedback-empty" class="mt-5 text-sm text-[var(--text-muted)]" hidden></p>

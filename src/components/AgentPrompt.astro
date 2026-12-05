@@ -30,18 +30,18 @@ const { title, prompt, slug, kind, surfaces, order } = Astro.props;
     data-order={order}
     data-surfaces={surfaces?.join(",")}
   >
-    <div class="launch-head flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+    <div class="launch-head flex flex-wrap items-center justify-between gap-3 px-6 py-3">
       <h2 id="start-card-title" class="font-display text-lg">Start in Vibe</h2>
-      <label class="flex items-center gap-2 text-sm">
+      <label class="flex items-center gap-2.5 text-sm">
         <span class="label">I'm using</span>
-        <select class="agent-prompt-where choice px-2 py-1 text-sm"></select>
+        <select class="agent-prompt-where choice px-2.5 py-1.5 text-sm cursor-pointer"></select>
       </label>
     </div>
     <div class="relative">
-      <pre class="agent-prompt-text px-5 pr-24 py-4 text-sm whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
-      <button type="button" class="agent-prompt-copy btn btn-primary absolute top-3 right-3 px-3 py-1.5 text-xs">Copy</button>
+      <pre class="agent-prompt-text px-6 pr-28 py-5 text-[0.9rem] whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+      <button type="button" class="agent-prompt-copy btn btn-primary absolute top-4 right-4 px-3.5 py-1.5 text-sm">Copy</button>
     </div>
-    <div class="flex flex-wrap items-center gap-3 border-t hairline px-5 py-3">
+    <div class="flex flex-wrap items-center gap-3 border-t hairline px-6 py-3.5">
       <p class="agent-prompt-hint text-sm text-[var(--text-muted)] flex-1 min-w-[14rem]"></p>
     </div>
   </section>
@@ -85,9 +85,9 @@ const { title, prompt, slug, kind, surfaces, order } = Astro.props;
       var project = order >= 8 && kind === "lesson";
       var where2 = project ? "your vibe-todo folder" : "any folder";
       var HINTS = {
-        cli: "Run vibe in " + where2 + " and paste this. Vibe teaches the lesson and this page updates when you're done.",
-        vscode: "Open " + where2 + " in VS Code, start a new Mistral Vibe chat, and paste this. This page updates when you're done.",
-        desktop: "Start a local session on " + where2 + " in Vibe Desktop and paste this. This page updates when you're done.",
+        cli: "Run vibe in " + where2 + ", then paste this.",
+        vscode: "Open " + where2 + " in VS Code, then paste this into a new Vibe chat.",
+        desktop: "Start a local session on " + where2 + " in Vibe Desktop, then paste this.",
         plugin: "Type this in Vibe. It needs the Vibe School plugin.",
       };
 

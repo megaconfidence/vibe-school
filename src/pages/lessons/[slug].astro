@@ -74,7 +74,7 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
     </p>
   </header>
 
-  <div id="lesson-completed-banner" class="theme-banner hidden mb-8 px-4 py-3 text-sm font-medium" role="status">
+  <div id="lesson-completed-banner" class="theme-banner hidden mb-8 px-5 py-3.5 text-sm font-medium" role="status">
     <span class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <img src="/pixel/jumping-orange.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
       <span id="lesson-completed-text" class="min-w-0 grow basis-60">You completed this lesson.</span>
@@ -95,34 +95,31 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
 
   <!-- Visitors: what a Vibe Pass is, and where to get one -->
   <div id="lesson-enroll-nudge" class="hidden mb-8">
-    <div class="panel p-5 sm:flex items-center gap-5">
-      <PixelM class="hidden sm:block w-12 h-auto shrink-0" />
-      <div class="min-w-0 flex-1 text-sm">
-        <p>A <strong class="font-medium">Vibe Pass</strong> is a free, anonymous student ID that connects Vibe on your machine to your progress here.</p>
-        <p class="mt-1 text-[var(--text-muted)]">{selfPaced ? "Get yours, then install Vibe below." : "Get yours to see this lesson's prompt for Vibe and track your progress."}</p>
-      </div>
-      <a href="/start" class="mt-4 sm:mt-0 btn btn-primary px-5 py-2.5 text-sm shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    <div class="panel px-5 py-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <PixelM class="hidden sm:block w-8 h-auto shrink-0" />
+      <p class="min-w-0 flex-1 basis-64 text-sm">{selfPaced ? "A free Vibe Pass saves your progress as you go." : "A free Vibe Pass gives you this lesson's prompt and saves your progress."}</p>
+      <a href="/start" class="btn btn-primary px-4 py-2 text-sm shrink-0">Get your Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></a>
     </div>
   </div>
 
   <div class="rise" style="--d:3">
   {hasChecklist ? (
     <section class="panel overflow-hidden mb-6" aria-labelledby="checklist-heading">
-      <div class="launch-head flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+      <div class="launch-head flex flex-wrap items-center justify-between gap-3 px-6 py-3">
         <h2 id="checklist-heading" class="font-display text-lg">Do it in your browser</h2>
-        <a href="https://chat.mistral.ai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost px-3 py-1 text-sm">Open chat.mistral.ai &nearr;</a>
+        <a href="https://chat.mistral.ai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost px-3 py-1.5 text-sm">Open chat.mistral.ai &nearr;</a>
       </div>
-      <ol class="p-2 grid" id="checklist">
+      <ol class="px-3 py-3 grid gap-0.5" id="checklist">
         {d.checklist.map((step, n) => (
           <li>
-            <label class="check-step flex gap-3 items-start cursor-pointer rounded px-2 py-2">
-              <input type="checkbox" class="mt-1 accent-[var(--accent)]" data-step={n} />
+            <label class="check-step flex gap-3 items-start cursor-pointer rounded px-3 py-2.5">
+              <input type="checkbox" class="mt-1.5 accent-[var(--accent)]" data-step={n} />
               <span>{step}</span>
             </label>
           </li>
         ))}
       </ol>
-      <div class="flex flex-wrap items-center justify-between gap-3 border-t hairline px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t hairline px-6 py-3.5">
         <p class="text-sm text-[var(--text-muted)]"><span id="check-count">0</span> of {d.checklist.length} steps</p>
         <button type="button" id="show-tutor" class="text-sm theme-link">Use Vibe as a tutor instead</button>
       </div>
@@ -130,9 +127,7 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
   ) : null}
 
   {selfPaced && (
-    <p class="mb-6 text-[var(--text-muted)]">
-      Vibe can't teach you until it's installed, so this one is a short read. Follow the steps below, then mark it complete. From the next lesson on, Vibe is your tutor.
-    </p>
+    <p class="mb-6 text-base text-[var(--text-muted)]">Follow the steps below, then Vibe takes over as your tutor.</p>
   )}
 
   <div id="tutor-card" class:list={["mb-6", (hasChecklist || selfPaced) && "hidden"]}>
@@ -142,16 +137,16 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
   <!-- Configuration: the way back in, once Vibe has moved to vibe-todo -->
   {hasHandoff && (
     <details id="vibe-todo-handoff" class="handoff panel overflow-hidden hidden mb-6 scroll-mt-20 scroll-mb-6 group">
-      <summary class="cursor-pointer list-none flex items-center gap-3 px-4 py-3 focus-visible:-outline-offset-2">
+      <summary class="cursor-pointer list-none flex items-center gap-4 px-5 py-4 focus-visible:-outline-offset-2">
         <img src="/pixel/walking-orange.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
         <span class="min-w-0 flex-1">
           <span class="block font-display text-lg leading-snug">Moved to <code class="font-mono text-[0.9em]">vibe-todo</code>? Continue in your new session</span>
-          <span id="handoff-sub" class="block text-sm text-[var(--text-muted)]">For after this lesson. Vibe tells you when to switch.</span>
+          <span id="handoff-sub" class="block mt-0.5 text-sm text-[var(--text-muted)]">For after this lesson. Vibe tells you when to switch.</span>
         </span>
         <span class="label group-open:hidden">Show</span><span class="label hidden group-open:inline">Hide</span>
       </summary>
       <div id="handoff-body" class="border-t hairline">
-        <div class="px-4 pt-3">
+        <div class="px-5 pt-4">
           <div class="flex flex-wrap items-center justify-between gap-x-4">
             <p class="label">1 · Open Vibe in your project</p>
             <div class="flex -mr-3" role="tablist" aria-label="Where you use Vibe">
@@ -160,20 +155,20 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
               ))}
             </div>
           </div>
-          <div id="handoff-step" role="tabpanel" class="mt-1 text-sm">
-            <p data-handoff-step="cli">In a terminal, run <code class="font-mono">cd ~/vibe-school/vibe-todo &amp;&amp; vibe</code> (or wherever you put it), then choose <strong class="font-medium">Trust folder</strong>.</p>
-            <p data-handoff-step="vscode" hidden><strong class="font-medium">File › Open Folder</strong> on <code class="font-mono">vibe-todo</code>, then start a new Vibe conversation.</p>
-            <p data-handoff-step="desktop" hidden>In the <strong class="font-medium">Code</strong> tab, click <strong class="font-medium">New Session</strong> and pick the <code class="font-mono">vibe-todo</code> folder as a local project.</p>
+          <div id="handoff-step" role="tabpanel" class="mt-2 text-sm">
+            <p data-handoff-step="cli">Run <code class="font-mono">cd ~/vibe-school/vibe-todo &amp;&amp; vibe</code>, then choose <strong class="font-medium">Trust folder</strong>.</p>
+            <p data-handoff-step="vscode" hidden><strong class="font-medium">File › Open Folder</strong> on <code class="font-mono">vibe-todo</code>, then start a new Vibe chat.</p>
+            <p data-handoff-step="desktop" hidden>In the <strong class="font-medium">Code</strong> tab, click <strong class="font-medium">New Session</strong> and pick <code class="font-mono">vibe-todo</code> as a local project.</p>
           </div>
         </div>
-        <div class="px-4 pt-5 pb-4">
+        <div class="px-5 pt-7 pb-5">
           <p class="label">2 · Paste this to start <span id="handoff-next">your next lesson</span></p>
-          <div class="relative mt-2 rounded border hairline sunk">
-            <pre id="handoff-prompt" class="font-mono px-4 pr-24 py-3 text-sm whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
-            <button type="button" id="handoff-copy" class="btn btn-primary absolute top-2.5 right-2.5 px-3 py-1.5 text-xs">Copy</button>
+          <div class="relative mt-2.5 rounded-md border hairline sunk">
+            <pre id="handoff-prompt" class="font-mono px-5 pr-28 py-4 text-[0.9rem] whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+            <button type="button" id="handoff-copy" class="btn btn-primary absolute top-3 right-3 px-3.5 py-1.5 text-sm">Copy</button>
           </div>
         </div>
-        <p class="border-t hairline sunk px-4 py-2.5 text-sm text-[var(--text-muted)]">Using the <a href="/plugin" class="theme-link">Vibe School plugin</a>? Type <code class="font-mono text-[var(--text)]">/vibe-school:next</code> instead.</p>
+        <p class="border-t hairline sunk px-5 py-3 text-sm text-[var(--text-muted)]">Using the <a href="/plugin" class="theme-link">Vibe School plugin</a>? Type <code class="font-mono text-[var(--text)]">/vibe-school:next</code> instead.</p>
       </div>
     </details>
   )}
@@ -181,10 +176,10 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
 
   <!-- Full notes: available, not in the way -->
   <details id="notes" class="notes rise" style="--d:4" open={selfPaced}>
-    <summary class="cursor-pointer list-none flex items-center gap-3 py-3 border-t hairline group">
+    <summary class="cursor-pointer list-none flex items-center gap-3 py-4 border-t hairline group">
       <span class="min-w-0 flex-1">
         <span class="block font-medium group-hover:text-[var(--accent-text)] transition-colors">{selfPaced ? "Steps" : "Lesson notes"}</span>
-        <span class="block text-sm text-[var(--text-muted)]">{selfPaced ? "Install, sign in, and send your first prompt." : "The full reference, if you want to read along or look something up later."}</span>
+        <span class="block text-sm text-[var(--text-muted)]">{selfPaced ? "Install, sign in, and send your first prompt." : "The full reference for this lesson."}</span>
       </span>
       <span class="label notes-toggle"></span>
     </summary>
@@ -194,7 +189,7 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
   </details>
 
   <!-- Bottom: navigation and completion are separate -->
-  <nav class="mt-10 pt-6 border-t hairline" aria-label="Lesson">
+  <nav class="mt-14 pt-8 border-t hairline" aria-label="Lesson">
     <div class="flex flex-wrap items-center justify-between gap-4">
       {prev ? (
         <a href={`/lessons/${prev.data.slug}`} class="text-sm text-[var(--text-muted)] hover:text-[var(--text)]">&larr; {prev.data.title}</a>
@@ -219,8 +214,8 @@ const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
       </div>
     </div>
   </nav>
-  <p class="mt-6 text-sm text-[var(--text-muted)]">
-    Spotted an issue or outdated step? <a href={`/feedback?lesson=${d.slug}&page=/lessons/${d.slug}`} class="theme-link">Send feedback</a>
+  <p class="mt-8 text-sm text-[var(--text-muted)]">
+    Something off? <a href={`/feedback?lesson=${d.slug}&page=/lessons/${d.slug}`} class="theme-link">Send feedback</a>
   </p>
 
   <script is:inline define:vars={{ lessonSlug: d.slug, agentOnly: d.agentOnly, hasChecklist }}>
