@@ -1,0 +1,445 @@
+---
+// Vibe School admin, for the team. Cloudflare Access signs people in, and
+// verifyMistralAdmin (src/lib/admin-auth.ts) checks the result before
+// anything is read: everyone else gets a short "restricted" card and no
+// numbers. Stats come from the D1 mirror (src/lib/analytics.ts), rendered
+// on the server for each request.
+
+import { getCollection } from "astro:content";
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import { verifyMistralAdmin } from "../lib/admin-auth";
+import { type AdminStats, getAdminStats } from "../lib/analytics";
+import { FEEDBACK_KINDS } from "../lib/feedback";
+import { isPathId, PATH_IDS, PATH_LABELS } from "../lib/paths";
+import { SURFACE_ICONS, SURFACE_LABELS, SURFACES, type Surface, TRACK_LABELS, type Track } from "../lib/tracks";
+
+export const prerender = false;
+
+const auth = verifyMistralAdmin(Astro.request, env);
+// Private either way: never cached, never indexed.
+Astro.response.headers.set("Cache-Control", "no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+if (!auth.ok) Astro.response.status = auth.status;
+
+const admin = auth.ok ? auth.admin : null;
+const allowedDomain = env.ADMIN_ALLOWED_DOMAIN?.trim().replace(/^@/, "") || "mistral.ai";
+const db = env.DB;
+
+// Nothing below runs for anyone but an admin.
+const lessons = admin ? (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order) : [];
+let loaded: AdminStats | null = null;
+let loadError = "";
+if (admin && db) {
+	try {
+		loaded = await getAdminStats(
+			db,
+			lessons.map((l) => ({ slug: l.data.slug, title: l.data.title, order: l.data.order, track: l.data.track })),
+		);
+	} catch (err) {
+		console.error("Admin stats failed", err);
+		loadError = err instanceof Error ? err.message : String(err);
+	}
+}
+const stats = loaded;
+const t = stats?.totals;
+
+const SETUP = [
+	"npx wrangler d1 create vibe-school-db",
+	"# paste the database_id into d1_databases in wrangler.jsonc, then:",
+	"npx wrangler d1 migrations apply vibe-school-db --remote",
+].join("\n");
+
+// ---- Formatting (fixed, so the page reads the same on every server) ----
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const num = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const pct = (part: number, whole: number) => (whole ? Math.round((100 * part) / whole) : 0);
+const two = (n: number) => String(n).padStart(2, "0");
+const day = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+/** "5 Dec 2026, 09:41 UTC" */
+function when(iso: string) {
+	const d = new Date(iso);
+	return Number.isNaN(d.getTime()) ? iso : `${day(d)}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+}
+const now = stats ? Date.parse(stats.generatedAt) : Date.now();
+/** "just now", "5 min ago", "3 h ago", "2 days ago", then the date. */
+function ago(iso: string) {
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return iso;
+	const min = Math.round((now - d.getTime()) / 60_000);
+	if (min < 1) return "just now";
+	if (min < 60) return `${min} min ago`;
+	const hours = Math.round(min / 60);
+	if (hours < 24) return `${hours} h ago`;
+	const days = Math.round(hours / 24);
+	return days < 30 ? `${days} day${days === 1 ? "" : "s"} ago` : day(d);
+}
+
+// ---- Key numbers ----
+const kpis = t
+	? [
+			{ label: "Total learners", value: num(t.totalLearners), extra: "", note: `${num(t.startedAtLeastOne)} finished at least one lesson`, icon: "/pixel/layers-stack.svg" },
+			{ label: "Active · 7d / 30d", value: num(t.activeLast7d), extra: ` / ${num(t.activeLast30d)}`, note: "Learners active in the last 7 and 30 days", icon: "/pixel/rocket.svg" },
+			{ label: "Path completion", value: `${t.completionRatePct}%`, extra: "", note: `${num(t.pathCompletions)} finished their whole path`, icon: "/pixel/trophy.svg" },
+			{ label: "Avg lessons completed", value: String(t.avgLessonsCompleted), extra: "", note: "Per learner", icon: "/pixel/m-book.svg" },
+			{ label: "Linked Mistral accounts", value: num(t.linkedAccounts), extra: "", note: `${pct(t.linkedAccounts, t.totalLearners)}% of learners`, icon: "/pixel/keyboard-key.svg" },
+			{ label: "Feedback entries", value: num(t.feedbackCount), extra: "", note: "All time, the latest below", icon: "/pixel/chat-code.svg" },
+		]
+	: [];
+
+// ---- Breakdowns: every path and surface, busiest first ----
+const pathRows = stats
+	? [
+			...PATH_IDS.map(
+				(id) =>
+					stats.byPath.find((p) => p.path === id) ?? { path: id, label: PATH_LABELS[id], learners: 0, completed: 0, completionRatePct: 0 },
+			),
+			...stats.byPath.filter((p) => !isPathId(p.path)),
+		].sort((a, b) => b.learners - a.learners)
+	: [];
+
+const isSurface = (s: string | null): s is Surface => !!s && (SURFACES as readonly string[]).includes(s);
+const surfaceRows = stats
+	? [
+			...SURFACES.map((s) => ({
+				surface: s as string,
+				label: SURFACE_LABELS[s],
+				icon: SURFACE_ICONS[s] as string | null,
+				learners: stats.bySurface.find((x) => x.surface === s)?.learners ?? 0,
+			})),
+			...stats.bySurface
+				.filter((x) => !isSurface(x.surface))
+				.map((x) => ({ surface: x.surface, label: x.surface, icon: null, learners: x.learners })),
+		].sort((a, b) => b.learners - a.learners)
+	: [];
+
+// ---- Funnel: change from the lesson before, and the biggest drop ----
+const changes = (stats?.lessonFunnel ?? []).map((l, i, all) => (i > 0 ? l.completions - all[i - 1].completions : null));
+const biggestDrop = Math.min(0, ...changes.map((c) => c ?? 0));
+const funnel = (stats?.lessonFunnel ?? []).map((l, i) => {
+	const change = changes[i];
+	return {
+		...l,
+		number: String(l.order).padStart(2, "0"),
+		trackLabel: TRACK_LABELS[l.track as Track] ?? l.track,
+		isDrop: biggestDrop < 0 && change === biggestDrop,
+		changeText: change === null ? "" : change > 0 ? `+${num(change)}` : change < 0 ? `-${num(-change)}` : "0",
+	};
+});
+const hasDrop = funnel.some((l) => l.isDrop);
+
+// ---- Feedback ----
+const lessonBySlug = new Map(lessons.map((l) => [l.data.slug, l.data]));
+const feedback = (stats?.recentFeedback ?? []).map((f) => {
+	const lesson = f.lessonSlug ? lessonBySlug.get(f.lessonSlug) : undefined;
+	const rating = typeof f.rating === "number" && f.rating >= 1 && f.rating <= 5 ? f.rating : 0;
+	return {
+		...f,
+		lessonHref: lesson ? `/lessons/${lesson.slug}` : null,
+		lessonLabel: lesson ? `${String(lesson.order).padStart(2, "0")} · ${lesson.title}` : null,
+		surfaceId: isSurface(f.surface) ? f.surface : null,
+		rating,
+		squares: [1, 2, 3, 4, 5].map((n) => n <= rating),
+		urgent: f.kind === "bug" || f.kind === "outdated",
+	};
+});
+const kindCounts: Record<string, number> = Object.fromEntries(
+	FEEDBACK_KINDS.map((k) => [k, feedback.filter((f) => f.kind === k).length]),
+);
+---
+
+<Base title="Admin" description="Vibe School admin dashboard, for the team." wide={!!admin}>
+  <div class="mb-8 rise" style="--d:0">
+    <a href="/" class="label hover:text-[var(--text)]">&larr; Course</a>
+  </div>
+
+  {!auth.ok && (
+    <section class="panel p-6 sm:p-8 max-w-xl rise" style="--d:1" aria-labelledby="restricted-heading">
+      <img src="/pixel/keyboard-key.svg" alt="" class="pixel w-12 h-12" width="48" height="48" />
+      <p class="mt-6 label">Restricted</p>
+      <h1 id="restricted-heading" class="mt-2 font-display text-3xl sm:text-4xl leading-tight tracking-tight">This page is for the Vibe School team</h1>
+      <p class="mt-3 text-[var(--text-muted)]">
+        <code class="font-mono text-[var(--text)]">/admin</code> needs a <strong class="font-medium text-[var(--text)]">@{allowedDomain}</strong> login through Cloudflare Access.
+        {auth.status === 403 ? " You're signed in, but with an account that doesn't have access." : " Sign in through Cloudflare Access, then reload this page."}
+      </p>
+      <p class="mt-3 font-mono text-xs text-[var(--text-label)]">{auth.status} · {auth.error}</p>
+      <div class="mt-7">
+        <a href="/" class="btn btn-primary px-5 py-2.5 text-sm">Back to the course <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+  )}
+
+  {admin && (
+    <header class="mb-10 flex flex-wrap items-end justify-between gap-6 rise" style="--d:1">
+      <div class="min-w-0 max-w-2xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="label">Internal</span>
+          <span class="chip normal-case tracking-normal font-mono text-xs text-[var(--text)]" title="Signed in through Cloudflare Access">{admin.email}</span>
+          {admin.source === "dev-override" && <span class="chip">Dev override</span>}
+        </div>
+        <h1 class="mt-4 font-display text-4xl sm:text-5xl leading-[1.02] tracking-[-0.02em]">Vibe School admin</h1>
+        {stats && t && (
+          <p class="mt-3 text-[var(--text-muted)]">
+            From the D1 mirror as of {when(stats.generatedAt)}. Learner activity syncs as it happens.
+            {t.totalLearners === 0 ? " No learners here yet: backfill copies the existing ones from KV." : " Backfill copies learners who haven't been active since D1 was set up."}
+          </p>
+        )}
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="/admin" id="admin-refresh" class="btn btn-ghost px-4 py-2.5 text-sm">Refresh</a>
+        {db && <button type="button" id="admin-sync" class="btn btn-primary px-4 py-2.5 text-sm"><span id="admin-sync-label">Backfill KV → D1</span></button>}
+      </div>
+    </header>
+  )}
+
+  {admin && !db && (
+    <section class="panel p-6 sm:p-8 max-w-3xl rise" style="--d:2" aria-labelledby="setup-heading">
+      <div class="flex items-start gap-4">
+        <img src="/pixel/tool.svg" alt="" class="pixel w-10 h-10 shrink-0" width="40" height="40" />
+        <div class="min-w-0">
+          <h2 id="setup-heading" class="font-display text-2xl tracking-tight">Connect D1 to see the numbers</h2>
+          <p class="mt-2 text-[var(--text-muted)]">The dashboard reads learners and feedback from the D1 database bound as <code class="font-mono text-[var(--text)]">DB</code>, and this environment doesn't have it yet. Set it up once, from the project folder:</p>
+          <pre class="mt-4 rounded border hairline sunk font-mono text-sm px-4 py-3 whitespace-pre-wrap break-all leading-relaxed">{SETUP}</pre>
+          <p class="mt-4 text-sm text-[var(--text-muted)]">Then deploy, reload this page, and use <strong class="font-medium text-[var(--text)]">Backfill KV → D1</strong> to copy existing learners. For local development, apply the migrations with <code class="font-mono text-[var(--text)]">--local</code> instead.</p>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {admin && db && !stats && (
+    <section class="panel p-6 sm:p-8 max-w-3xl rise" style="--d:2" role="alert" aria-labelledby="error-heading">
+      <h2 id="error-heading" class="font-display text-2xl tracking-tight">Couldn't load the numbers</h2>
+      <p class="mt-2 text-[var(--text-muted)]">D1 answered with an error. Refresh to try again, and check that the migrations are applied if it keeps happening.</p>
+      {loadError && <p class="mt-3 font-mono text-xs text-[var(--text-label)] break-all">{loadError}</p>}
+    </section>
+  )}
+
+  {stats && t && (
+    <>
+      <!-- Key numbers -->
+      <section class="grid grid-cols-2 lg:grid-cols-3 gap-3 rise" style="--d:2" aria-label="Key numbers">
+        {kpis.map((k) => (
+          <div class="panel p-4 sm:p-5 min-w-0">
+            <div class="flex items-start justify-between gap-3">
+              <p class="label">{k.label}</p>
+              <img src={k.icon} alt="" class="pixel w-6 h-6 shrink-0" width="24" height="24" />
+            </div>
+            <p class="mt-3 font-display text-4xl sm:text-5xl tracking-tight tabular-nums">{k.value}{k.extra && <span class="text-2xl sm:text-3xl text-[var(--text-muted)]">{k.extra}</span>}</p>
+            <p class="mt-1 text-sm text-[var(--text-muted)]">{k.note}</p>
+          </div>
+        ))}
+      </section>
+
+      <!-- Paths and surfaces -->
+      <div class="mt-10 grid lg:grid-cols-2 gap-6 rise" style="--d:3">
+        <section class="panel p-5 sm:p-6 min-w-0" aria-labelledby="paths-heading">
+          <div class="flex items-baseline justify-between gap-4">
+            <h2 id="paths-heading" class="font-display text-xl tracking-tight">Learning paths</h2>
+            <p class="label">Completed</p>
+          </div>
+          <ul class="mt-4">
+            {pathRows.map((p) => (
+              <li class="py-3 border-t hairline first:border-t-0 first:pt-0">
+                <div class="flex items-baseline justify-between gap-4">
+                  <span class="font-medium min-w-0">{p.label}</span>
+                  <span class="text-sm tabular-nums text-[var(--text-muted)] shrink-0"><span class="text-[var(--text)]">{num(p.learners)}</span> learners · {num(p.completed)} done</span>
+                </div>
+                <div class="mt-2 flex items-center gap-3">
+                  <div class="progress-track flex-1" aria-hidden="true"><div class="progress-fill" style={`width: ${p.completionRatePct}%`}></div></div>
+                  <span class="label w-10 text-right tabular-nums">{p.completionRatePct}%</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-4 text-xs text-[var(--text-muted)]">Bars show how many learners on each path finished it.</p>
+        </section>
+
+        <section class="panel p-5 sm:p-6 min-w-0" aria-labelledby="surfaces-heading">
+          <div class="flex items-baseline justify-between gap-4">
+            <h2 id="surfaces-heading" class="font-display text-xl tracking-tight">Surfaces used</h2>
+            <p class="label">Learners</p>
+          </div>
+          <ul class="mt-4">
+            {surfaceRows.map((s) => (
+              <li class="py-3 border-t hairline first:border-t-0 first:pt-0 flex items-center gap-3">
+                {s.icon ? <img src={s.icon} alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" /> : <span class="w-8 h-8 shrink-0" aria-hidden="true"></span>}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-baseline justify-between gap-4">
+                    <span class="font-medium">{s.label}</span>
+                    <span class="text-sm tabular-nums">{num(s.learners)} <span class="text-[var(--text-muted)]">· {pct(s.learners, t.totalLearners)}%</span></span>
+                  </div>
+                  <div class="progress-track mt-2" aria-hidden="true"><div class="progress-fill" style={`width: ${pct(s.learners, t.totalLearners)}%`}></div></div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-4 text-xs text-[var(--text-muted)]">Share of all learners. One learner can use several surfaces.</p>
+        </section>
+      </div>
+
+      <!-- Funnel -->
+      <section class="mt-10 panel overflow-hidden rise" style="--d:4" aria-labelledby="funnel-heading">
+        <div class="p-5 sm:p-6">
+          <h2 id="funnel-heading" class="font-display text-xl tracking-tight">Lesson completion funnel</h2>
+          <p class="mt-1 text-sm text-[var(--text-muted)]">Every lesson in course order. Bars show the share of all learners who finished it{hasDrop ? ", and the biggest drop from one lesson to the next is marked" : ""}.</p>
+        </div>
+        <div class="overflow-x-auto border-t hairline">
+          <table class="w-full text-sm">
+            <thead class="sunk">
+              <tr>
+                <th scope="col" class="label font-normal text-left pl-5 pr-2 py-2.5 w-14">No.</th>
+                <th scope="col" class="label font-normal text-left px-3 py-2.5">Lesson</th>
+                <th scope="col" class="label font-normal text-right px-3 py-2.5">Done</th>
+                <th scope="col" class="label font-normal text-right px-3 py-2.5 hidden sm:table-cell">Change</th>
+                <th scope="col" class="label font-normal text-left pl-3 pr-5 py-2.5 w-[34%]">Of learners</th>
+              </tr>
+            </thead>
+            <tbody>
+              {funnel.map((l) => (
+                <tr class:list={["border-t hairline", l.isDrop && "bg-[var(--accent-soft)]"]}>
+                  <td class="label pl-5 pr-2 py-2.5 tabular-nums">{l.number}</td>
+                  <td class="px-3 py-2.5">
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <a href={`/lessons/${l.slug}`} class="font-medium hover:text-[var(--accent-text)]">{l.title}</a>
+                      <span class="chip">{l.trackLabel}</span>
+                      {l.isDrop && <span class="chip border-[var(--accent)] text-[var(--accent-text)]">Biggest drop</span>}
+                    </span>
+                  </td>
+                  <td class="px-3 py-2.5 text-right tabular-nums">{num(l.completions)}</td>
+                  <td class:list={[
+                    "px-3 py-2.5 text-right tabular-nums hidden sm:table-cell",
+                    l.isDrop ? "font-medium text-[var(--accent-text)]" : "text-[var(--text-muted)]",
+                  ]}>{l.changeText}</td>
+                  <td class="pl-3 pr-5 py-2.5">
+                    <div class="flex items-center gap-3">
+                      <div class="progress-track flex-1 min-w-16" aria-hidden="true"><div class="progress-fill" style={`width: ${l.pctOfLearners}%`}></div></div>
+                      <span class="label w-10 text-right tabular-nums">{l.pctOfLearners}%</span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Feedback -->
+      <section id="feedback" class="mt-10 rise" style="--d:5" aria-labelledby="feedback-heading">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 id="feedback-heading" class="font-display text-2xl tracking-tight">Recent learner feedback</h2>
+            <p class="mt-1 text-sm text-[var(--text-muted)]">{feedback.length ? `The latest ${feedback.length} of ${num(t.feedbackCount)}, newest first.` : "Nothing yet."}</p>
+          </div>
+          {feedback.length > 0 && (
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter feedback by category">
+              <button type="button" class="chip choice px-2.5 py-1 cursor-pointer aria-pressed:text-[var(--text)]" aria-pressed="true" data-filter="all">All <span class="tabular-nums">{feedback.length}</span></button>
+              {FEEDBACK_KINDS.map((k) => (
+                <button type="button" class="chip choice px-2.5 py-1 cursor-pointer aria-pressed:text-[var(--text)]" aria-pressed="false" data-filter={k}>{k} <span class="tabular-nums">{kindCounts[k]}</span></button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {feedback.length > 0 ? (
+          <ul class="mt-5 grid gap-3">
+            {feedback.map((f) => (
+              <li class="panel p-4 sm:p-5" data-feedback-kind={f.kind}>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                  <span class:list={["chip", f.urgent && "border-[var(--accent)] text-[var(--accent-text)]"]}>{f.kind}</span>
+                  {f.lessonHref ? (
+                    <a href={f.lessonHref} class="theme-link">{f.lessonLabel}</a>
+                  ) : f.lessonSlug ? (
+                    <span class="font-mono text-xs">{f.lessonSlug}</span>
+                  ) : f.page ? (
+                    <span class="font-mono text-xs text-[var(--text-muted)] break-all">{f.page}</span>
+                  ) : (
+                    <span class="text-[var(--text-muted)]">Site-wide</span>
+                  )}
+                  {f.surfaceId && (
+                    <span class="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
+                      <img src={SURFACE_ICONS[f.surfaceId]} alt="" class="pixel w-4 h-4" width="16" height="16" />{SURFACE_LABELS[f.surfaceId]}
+                    </span>
+                  )}
+                  {f.rating > 0 && (
+                    <span class="inline-flex items-center gap-0.5" title={`Rated ${f.rating} out of 5`}>
+                      {f.squares.map((on) => <span class:list={["w-2 h-2", on ? "bg-[var(--accent)]" : "bg-[var(--hair-strong)]"]} aria-hidden="true"></span>)}
+                      <span class="sr-only">Rated {f.rating} out of 5</span>
+                    </span>
+                  )}
+                  <time class="ml-auto label" datetime={f.createdAt} title={when(f.createdAt)}>{ago(f.createdAt)}</time>
+                </div>
+                <p class="mt-3 whitespace-pre-wrap break-words">{f.message}</p>
+                {(f.contact || f.studentId) && (
+                  <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-muted)]">
+                    {f.contact && <span>Contact <span class="font-mono text-[var(--text)] break-all">{f.contact}</span></span>}
+                    {f.studentId && <span>Vibe Pass <span class="font-mono text-[var(--text)]">{f.studentId}</span></span>}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div class="mt-5 panel p-5 flex items-center gap-4">
+            <img src="/pixel/chat-code.svg" alt="" class="pixel w-8 h-8 shrink-0" width="32" height="32" />
+            <p class="text-sm text-[var(--text-muted)]">No feedback yet. Learners send it from <a href="/feedback" class="theme-link">the feedback page</a> or the link under every lesson.</p>
+          </div>
+        )}
+        <p id="feedback-empty" class="mt-5 text-sm text-[var(--text-muted)]" hidden></p>
+      </section>
+    </>
+  )}
+
+  <script is:inline>
+    (function () {
+      // ---- Feedback filters ----
+      var chips = Array.prototype.slice.call(document.querySelectorAll("[data-filter]"));
+      var items = Array.prototype.slice.call(document.querySelectorAll("[data-feedback-kind]"));
+      var empty = document.getElementById("feedback-empty");
+      chips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          var kind = chip.getAttribute("data-filter");
+          chips.forEach(function (c) { c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+          var shown = 0;
+          items.forEach(function (li) {
+            var on = kind === "all" || li.getAttribute("data-feedback-kind") === kind;
+            li.hidden = !on;
+            if (on) shown++;
+          });
+          if (empty) {
+            empty.hidden = shown > 0;
+            empty.textContent = "No " + kind + " feedback among the latest entries.";
+          }
+        });
+      });
+
+      // ---- Backfill KV -> D1 ----
+      var sync = document.getElementById("admin-sync");
+      var label = document.getElementById("admin-sync-label");
+      var refresh = document.getElementById("admin-refresh");
+      if (!sync || !label) return;
+      var idle = label.textContent;
+      sync.addEventListener("click", async function () {
+        sync.disabled = true;
+        label.textContent = "Backfilling...";
+        try {
+          var res = await fetch("/api/admin/sync", { method: "POST" });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok || typeof data.synced !== "number") {
+            throw new Error(data.error || "the server answered " + res.status);
+          }
+          window.school.toast("Synced " + data.synced + " learner" + (data.synced === 1 ? "" : "s") + " from KV to D1. Refresh to see them.");
+          if (refresh) {
+            // Point at the next step: the numbers on screen are from before.
+            refresh.classList.add("nudge");
+            setTimeout(function () { refresh.classList.remove("nudge"); }, 1300);
+          }
+        } catch (err) {
+          window.school.toast("Backfill failed: " + (err && err.message ? err.message : "no answer") + ".");
+        } finally {
+          sync.disabled = false;
+          label.textContent = idle;
+        }
+      });
+    })();
+  </script>
+</Base>

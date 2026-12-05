@@ -575,6 +575,309 @@ export const GET: APIRoute = (context) => {
           },
         },
       },
+      "/api/session/{studentId}": {
+        put: {
+          summary: "Update active surface and current lesson",
+          description:
+            "Syncs the learner's active surface and current lesson between their local Vibe session and browser without resetting progress.",
+          parameters: [
+            {
+              name: "studentId",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+              example: "steady-mistral-4821",
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    surface: { type: "string", enum: [...SURFACES] },
+                    lessonSlug: { type: "string", example: "skills" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Active session updated",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Progress" },
+                },
+              },
+            },
+            "400": {
+              description: "Invalid request",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+            "404": {
+              description: "Student not found",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/link/code": {
+        post: {
+          summary: "Generate a 6-character cross-surface link code",
+          description:
+            "Creates a 15-minute pairing code for linking another browser or Vibe surface to an existing Vibe Pass.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    studentId: {
+                      type: "string",
+                      example: "steady-mistral-4821",
+                    },
+                    surface: { type: "string", enum: [...SURFACES] },
+                  },
+                  required: ["studentId"],
+                },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Link code created",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      code: { type: "string", example: "V7K-4M9" },
+                      studentId: { type: "string" },
+                      expiresAt: { type: "string", format: "date-time" },
+                    },
+                    required: ["code", "studentId", "expiresAt"],
+                  },
+                },
+              },
+            },
+            "400": {
+              description: "Invalid request",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+            "404": {
+              description: "Student not found",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/link/claim": {
+        post: {
+          summary: "Claim a cross-surface link code",
+          description:
+            "Claims a 6-character link code and optionally merges progress from currentStudentId non-destructively.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    code: { type: "string", example: "V7K-4M9" },
+                    currentStudentId: { type: "string" },
+                    surface: { type: "string", enum: [...SURFACES] },
+                  },
+                  required: ["code"],
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Surface linked",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      studentId: { type: "string" },
+                      progress: { $ref: "#/components/schemas/Progress" },
+                    },
+                    required: ["studentId", "progress"],
+                  },
+                },
+              },
+            },
+            "400": {
+              description: "Invalid request",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+            "404": {
+              description: "Link code not found",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+            "410": {
+              description: "Link code expired or already used",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/auth/status": {
+        get: {
+          summary: "Check Mistral OAuth linking status",
+          responses: {
+            "200": {
+              description: "OAuth availability and current linked account",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      oauthConfigured: { type: "boolean" },
+                      linkedAccount: {
+                        type: ["object", "null"],
+                        properties: {
+                          mistralUserId: { type: "string" },
+                          email: { type: ["string", "null"] },
+                          name: { type: ["string", "null"] },
+                          studentId: { type: "string" },
+                        },
+                      },
+                    },
+                    required: ["oauthConfigured", "linkedAccount"],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/auth/login": {
+        get: {
+          summary: "Start Mistral OAuth account linking",
+          responses: {
+            "302": { description: "Redirect to Mistral OIDC authorize URL" },
+            "501": {
+              description: "OAuth not configured",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/auth/callback": {
+        get: {
+          summary: "Mistral OAuth callback",
+          responses: {
+            "302": {
+              description: "Redirect back to Vibe School with linked pass",
+            },
+            "400": {
+              description: "Invalid OAuth state",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/auth/logout": {
+        post: {
+          summary: "Sign out of linked Mistral account session",
+          responses: {
+            "200": {
+              description: "Signed out",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { ok: { type: "boolean" } },
+                    required: ["ok"],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/admin/stats": {
+        get: {
+          summary: "Admin analytics summary (Cloudflare Access @mistral.ai)",
+          responses: {
+            "200": { description: "Aggregated learner and feedback stats" },
+            "401": {
+              description: "Authentication required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+            "403": {
+              description: "Forbidden",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/admin/sync": {
+        post: {
+          summary:
+            "Backfill KV student progress into D1 (Cloudflare Access @mistral.ai)",
+          responses: {
+            "200": { description: "Backfill complete" },
+            "401": {
+              description: "Authentication required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
+                },
+              },
+            },
+          },
+        },
+      },
     },
     components: {
       schemas: {
@@ -928,6 +1231,28 @@ export const GET: APIRoute = (context) => {
               description:
                 "The first incomplete lesson slug on the student's active path, or null when the path is complete.",
               example: "interview",
+            },
+            activeSession: {
+              type: "object",
+              description:
+                "Most recent active surface and lesson reported by the browser or local tutor.",
+              properties: {
+                surface: { type: "string", enum: [...SURFACES] },
+                lessonSlug: { type: "string" },
+                updatedAt: { type: "string", format: "date-time" },
+              },
+              required: ["updatedAt"],
+            },
+            linkedAccount: {
+              type: "object",
+              description: "Mistral account metadata when linked via OAuth.",
+              properties: {
+                mistralUserId: { type: "string" },
+                email: { type: "string" },
+                name: { type: "string" },
+                linkedAt: { type: "string", format: "date-time" },
+              },
+              required: ["mistralUserId", "linkedAt"],
             },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },

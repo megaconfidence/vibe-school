@@ -2,11 +2,14 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
+import { syncLearnerToD1 } from "../../../lib/analytics";
 import { PATH_IDS, type PathId } from "../../../lib/paths";
 import {
   getProfile,
+  getProgress,
   type StudentProfile,
   updateProfile,
 } from "../../../lib/progress";
@@ -248,6 +251,19 @@ export const PUT: APIRoute = async ({ params, request }) => {
   const updated = await updateProfile(env.PROGRESS, studentId, profile);
   if (updated === null) {
     return notFound("Student not found");
+  }
+
+  if (env.DB) {
+    const [full, lessons] = await Promise.all([
+      getProgress(env.PROGRESS, studentId),
+      getCollection("lessons"),
+    ]);
+    if (full) {
+      const slugs = lessons
+        .sort((a, b) => a.data.order - b.data.order)
+        .map((l) => l.data.slug);
+      await syncLearnerToD1(env.DB, studentId, full, slugs);
+    }
   }
 
   return new Response(JSON.stringify({ profile: updated }), {

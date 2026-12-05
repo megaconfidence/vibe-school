@@ -88,6 +88,15 @@ describe("GET /api/openapi.json", () => {
       "/api/exercises/{slug}": "exercises/[slug].ts",
       "/api/progress/{studentId}": "progress/[studentId].ts",
       "/api/profile/{studentId}": "profile/[studentId].ts",
+      "/api/session/{studentId}": "session/[studentId].ts",
+      "/api/link/code": "link/code.ts",
+      "/api/link/claim": "link/claim.ts",
+      "/api/auth/status": "auth/status.ts",
+      "/api/auth/login": "auth/login.ts",
+      "/api/auth/callback": "auth/callback.ts",
+      "/api/auth/logout": "auth/logout.ts",
+      "/api/admin/stats": "admin/stats.ts",
+      "/api/admin/sync": "admin/sync.ts",
     };
 
     for (const [path, file] of Object.entries(fileForPath)) {

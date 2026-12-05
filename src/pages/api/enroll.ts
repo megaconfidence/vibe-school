@@ -5,6 +5,7 @@
 import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
+import { syncLearnerToD1 } from "../../lib/analytics";
 import { createStudent, withPathSummary } from "../../lib/progress";
 import { generateStudentId } from "../../lib/student-id";
 
@@ -39,6 +40,8 @@ export const POST: APIRoute = async ({ request }) => {
   const orderedSlugs = lessons
     .sort((a, b) => a.data.order - b.data.order)
     .map((l) => l.data.slug);
+
+  await syncLearnerToD1(env.DB, studentId, progress, orderedSlugs);
 
   return new Response(
     JSON.stringify({

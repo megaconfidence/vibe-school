@@ -5,6 +5,7 @@
 import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
+import { syncLearnerToD1 } from "../../../lib/analytics";
 import { parseArtifacts, parseSurface } from "../../../lib/artifacts";
 import {
   type CompletionSource,
@@ -165,12 +166,12 @@ export const PUT: APIRoute = async ({ params, request }) => {
     return notFound("Student not found");
   }
 
-  return new Response(
-    JSON.stringify(withPathSummary(progress, await orderedLessonSlugs())),
-    {
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    },
-  );
+  const slugs = await orderedLessonSlugs();
+  await syncLearnerToD1(env.DB, studentId, progress, slugs);
+
+  return new Response(JSON.stringify(withPathSummary(progress, slugs)), {
+    headers: { "Content-Type": "application/json", ...corsHeaders },
+  });
 };
 
 export const DELETE: APIRoute = async ({ params, request }) => {
@@ -213,10 +214,10 @@ export const DELETE: APIRoute = async ({ params, request }) => {
     return notFound("Student not found");
   }
 
-  return new Response(
-    JSON.stringify(withPathSummary(progress, await orderedLessonSlugs())),
-    {
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    },
-  );
+  const slugs = await orderedLessonSlugs();
+  await syncLearnerToD1(env.DB, studentId, progress, slugs);
+
+  return new Response(JSON.stringify(withPathSummary(progress, slugs)), {
+    headers: { "Content-Type": "application/json", ...corsHeaders },
+  });
 };
