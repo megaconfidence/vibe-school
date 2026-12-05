@@ -40,10 +40,15 @@ jobs:
           fi
 
       - name: Run deep Vibe CLI & docs comparison (optional, requires MISTRAL_API_KEY)
-        if: ${{ secrets.MISTRAL_API_KEY != '' }}
+        id: deep
         env:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         run: |
+          if [ -z "${MISTRAL_API_KEY:-}" ]; then
+            echo "ran_deep=false" >> "$GITHUB_OUTPUT"
+            echo "MISTRAL_API_KEY secret not set; skipping deep AI drift review."
+            exit 0
+          fi
           curl -LsSf https://astral.sh/uv/install.sh | sh
           export PATH="$HOME/.local/bin:$PATH"
           uv tool install --python 3.14 mistral-vibe
@@ -53,6 +58,7 @@ jobs:
             echo ""
             vibe --trust --auto-approve -p "Inspect src/content/lessons/, src/content/pages/, and src/examples/agents-skills-instructions/. Compare CLI flags, slash commands, config keys (run \`vibe --version\`, \`vibe --help\`, \`vibe config schema\`), and https://docs.mistral.ai/llms.txt against the course instructions. List any outdated claims, broken flags, or deprecated settings with exact file paths and concrete proposed fixes. If everything matches, say 'No additional drift detected.' Do not edit any files." --max-turns 12 --output text
           } >> freshness-report.md
+          echo "ran_deep=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload audit report artifact
         uses: actions/upload-artifact@v4
@@ -63,7 +69,7 @@ jobs:
           retention-days: 30
 
       - name: Open or update freshness GitHub issue
-        if: ${{ steps.deterministic.outputs.has_findings == 'true' || secrets.MISTRAL_API_KEY != '' || inputs.open_issue_even_if_clean == true }}
+        if: ${{ steps.deterministic.outputs.has_findings == 'true' || steps.deep.outputs.ran_deep == 'true' || inputs.open_issue_even_if_clean == true }}
         uses: actions/github-script@v7
         with:
           script: |
