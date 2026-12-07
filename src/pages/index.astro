@@ -3,12 +3,11 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 // Modified for Vibe School.
-// Vibe School homepage: a short hero for visitors (what the course is, then
-// how long, which modes, and what it costs), what to expect (how it works,
-// what you get out of it, how long it takes), and a read-only list of every
-// lesson (enrollment lives on /start). Students get two blocks: the one
-// lesson to do next, and their path as a single numbered list. The Vibe Pass
-// lives in the top bar.
+// Vibe School homepage: a short hero for visitors (what the course is, in
+// plain words), what to expect (how it works, what you get out of it, how
+// long it takes), and a read-only list of every lesson (enrollment lives on
+// /start). Students get two blocks: the one lesson to do next, and their path
+// as a single numbered list. The Vibe Pass lives in the top bar.
 
 import { getCollection } from "astro:content";
 import PixelM from "../components/PixelM.astro";
@@ -23,8 +22,8 @@ const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b
 const slugs = lessons.map((l) => l.data.slug);
 // "Change path" lists every path with its length.
 const paths = PATH_IDS.map((id) => ({ id, label: PATH_LABELS[id], count: pathSlugs(id, slugs).length }));
-// "About N hours" (the hero and "How long it takes"): the shortest and longest
-// role path, added up from the lessons' minutes and rounded to the half hour.
+// "About N hours" ("How long it takes"): the shortest and longest role
+// path, added up from the lessons' minutes and rounded to the half hour.
 // The full course is every lesson, not a path someone is steered to, so it
 // stays out of the range.
 const minutesOf = new Map(lessons.map((l) => [l.data.slug, l.data.minutes ?? 0]));
@@ -35,12 +34,6 @@ const [fewestHours, mostHours] = [Math.min(...pathHours), Math.max(...pathHours)
 const courseHours = fewestHours === mostHours ? `${mostHours}` : `${fewestHours} to ${mostHours}`;
 const lessonMinutes = lessons.flatMap((l) => (l.data.minutes ? [l.data.minutes] : []));
 const lessonLength = `${Math.min(...lessonMinutes)} to ${Math.max(...lessonMinutes)} minute`;
-// The hero's three facts, in plain words: how long, which modes, the cost.
-const facts = [
-	{ title: `About ${courseHours} hours`, detail: `Self-paced, ${lessonLength} lessons.` },
-	{ title: "Work and Code modes", detail: "Choose a path for everyday tasks or coding." },
-	{ title: "Free, no signup", detail: "Plus a certificate when you finish." },
-];
 // What the Up next card holds until the script fills in the student's own.
 const first = lessons[0].data;
 
@@ -62,15 +55,6 @@ const specimenPct = Math.round((100 * specimenDone) / specimenTotal);
           Learn Vibe from <span class="text-[var(--accent-text)]">zero to 60.</span>
         </h1>
         <p class="mt-7 max-w-xl text-lg leading-relaxed text-[var(--text-muted)] sm:text-xl">A free, self-paced, hands-on course for Mistral Vibe. Instead of watching videos, you learn directly inside Vibe (Web, Desktop, CLI, or VS Code) as it guides you through real tasks, step by step.</p>
-        <!-- At a glance: how long, which modes, the cost -->
-        <ul class="mt-9 grid max-w-xl gap-x-8 gap-y-5 sm:grid-cols-3">
-          {facts.map((f) => (
-            <li class="border-t hairline pt-4">
-              <p class="font-medium">{f.title}</p>
-              <p class="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">{f.detail}</p>
-            </li>
-          ))}
-        </ul>
         <div class="mt-10 flex flex-wrap items-center gap-3">
           <a href="/start" class="btn btn-primary btn-lg">Start the course <span class="arrow" aria-hidden="true">&rarr;</span></a>
           <a href="#visitor-lessons" class="btn btn-ghost btn-lg">See the lessons</a>
