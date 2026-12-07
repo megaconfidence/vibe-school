@@ -1,4 +1,4 @@
-name: Automatic GitHub Releases
+name: Rolling Release Notes
 
 on:
   push:
@@ -7,9 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Optional explicit tag (e.g. v0.2.0); leave blank to auto-bump from Conventional Commits"
+        description: "Optional explicit tag (e.g. v0.3.0); leave blank to auto-bump from Conventional Commits"
         required: false
         type: string
+      publish:
+        description: "Publish immediately (uncheck to update the rolling draft only)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -23,11 +27,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Compute next semantic version and publish GitHub Release
+      - name: Update rolling draft release (or publish on manual dispatch)
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
           REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           LAST_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)"
@@ -40,7 +47,7 @@ jobs:
 
           COMMITS="$(git log "$RANGE" --no-merges --pretty=format:'%s')"
           if [ -z "$COMMITS" ] && [ -z "$INPUT_TAG" ]; then
-            echo "No new commits since ${LAST_TAG:-beginning}; skipping release."
+            echo "No new commits since ${LAST_TAG:-beginning}; skipping."
             exit 0
           fi
 
@@ -59,18 +66,10 @@ jobs:
               MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0
             elif printf '%s\n' "$COMMITS" | grep -qE '^feat(\([^)]+\))?:'; then
               MINOR=$((MINOR + 1)); PATCH=0
-            elif printf '%s\n' "$COMMITS" | grep -qE '^(fix|perf|revert)(\([^)]+\))?:'; then
-              PATCH=$((PATCH + 1))
             else
-              echo "Only docs/chore/ci commits since ${LAST_TAG}; skipping automatic release."
-              exit 0
+              PATCH=$((PATCH + 1))
             fi
             NEXT_TAG="v${MAJOR}.${MINOR}.${PATCH}"
-          fi
-
-          if git rev-parse -q --verify "refs/tags/${NEXT_TAG}" >/dev/null; then
-            echo "Tag ${NEXT_TAG} already exists; skipping."
-            exit 0
           fi
 
           RANGE="$RANGE" LAST_TAG="$LAST_TAG" NEXT_TAG="$NEXT_TAG" REPO="$REPO" node -e '
@@ -128,8 +127,28 @@ jobs:
             fs.writeFileSync("release-notes.md", sections.join("\n\n") + "\n");
           '
 
-          echo "Creating GitHub Release ${NEXT_TAG} (previous: ${LAST_TAG:-none})"
-          gh release create "$NEXT_TAG" \
-            --target "${GITHUB_SHA}" \
-            --title "$NEXT_TAG" \
-            --notes-file release-notes.md
+          SHOULD_PUBLISH="false"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_PUBLISH" = "true" ]; then
+            SHOULD_PUBLISH="true"
+          fi
+
+          DRAFT_ID="$(gh api "repos/${REPO}/releases" --jq '[.[] | select(.draft == true)][0].id // empty')"
+          BODY="$(cat release-notes.md)"
+
+          if [ -n "$DRAFT_ID" ]; then
+            echo "Updating existing draft release #${DRAFT_ID} -> ${NEXT_TAG} (publish=${SHOULD_PUBLISH})"
+            DRAFT_BOOL="$( [ "$SHOULD_PUBLISH" = "true" ] && echo false || echo true )"
+            gh api -X PATCH "repos/${REPO}/releases/${DRAFT_ID}" \
+              -f tag_name="$NEXT_TAG" \
+              -f target_commitish="$COMMIT_SHA" \
+              -f name="$NEXT_TAG" \
+              -f body="$BODY" \
+              -F draft="$DRAFT_BOOL" >/dev/null
+          else
+            echo "Creating release ${NEXT_TAG} (publish=${SHOULD_PUBLISH})"
+            FLAGS=(--target "$COMMIT_SHA" --title "$NEXT_TAG" --notes-file release-notes.md)
+            if [ "$SHOULD_PUBLISH" != "true" ]; then
+              FLAGS+=(--draft)
+            fi
+            gh release create "$NEXT_TAG" "${FLAGS[@]}"
+          fi
