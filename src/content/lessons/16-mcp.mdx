@@ -26,8 +26,8 @@ agentInstructions: |
      as /connectors.
 
   2. Adding servers: `vibe mcp add` writes to the user ~/.vibe/config.toml
-     without starting a session. Remote with OAuth: `vibe mcp add linear
-     --url https://mcp.linear.app/mcp` (opens the browser; --no-login
+     without starting a session. Remote with OAuth: `vibe mcp add docs
+     --url https://mcp.example.com/mcp` (opens the browser; --no-login
      skips it, --scope requests scopes). Remote with a key: add
      --api-key-env VAR or --header NAME=VALUE (headers are stored in
      plaintext). Local: `--transport stdio --command uvx --arg ...`, with
@@ -140,7 +140,7 @@ Then you'll use it to read the Python `argparse` docs and ask how the todo CLI c
 A remote server that uses **OAuth** only needs a name and a URL. Vibe opens your browser to sign in:
 
 ```bash
-vibe mcp add linear --url https://mcp.linear.app/mcp
+vibe mcp add docs --url https://mcp.example.com/mcp
 ```
 
 Pass `--no-login` to save it without signing in, and `--scope` (repeatable) to request specific scopes.
@@ -185,9 +185,9 @@ A stdio server can also take `env = { "LOG_LEVEL" = "info" }`. A remote server w
 
 ```toml
 [[mcp_servers]]
-name = "linear"
+name = "docs"
 transport = "streamable-http"
-url = "https://mcp.linear.app/mcp"
+url = "https://mcp.example.com/mcp"
 
 [mcp_servers.auth]
 type = "oauth"

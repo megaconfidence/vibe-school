@@ -142,11 +142,18 @@ agentInstructions: |
   how to use the tutor links (curl, or Open URL in Vibe Work), how to carry
   on to the next lesson, and formatting rules. Don't repeat them: end a
   lesson's instructions with "Then mark the lesson complete."
-- Keep the course about Vibe: never name, compare with, or recommend other
-  companies' AI products in lessons, tutor instructions, profile options or
-  UI copy. Relate to general ideas instead (chat assistants, custom
-  assistants, prompt files, coding agents). Editors Vibe runs in (VS Code,
-  JetBrains, Zed) and technical standards (OpenAI-compatible APIs) are fine.
+- Keep the course about Vibe: never name, compare with, recommend or credit
+  other companies' products in lessons, tutor instructions, profile options
+  or UI copy. That covers other AI tools, and also apps, terminals,
+  frameworks, hosting and model services a lesson doesn't need. Relate to
+  general ideas instead (chat assistants, custom assistants, prompt files,
+  coding agents), and use placeholders such as `example.com` in examples.
+  Name a third-party product only when Vibe works with it or a lesson can't
+  be done without it: editors Vibe runs in (VS Code, JetBrains, Zed),
+  connectors, GitHub and GitLab for cloud sessions, file formats Vibe
+  exports to. Technical standards (OpenAI-compatible APIs) are fine.
+  Credits for reused code stay in the README and license headers, not on
+  the site.
 - Use `{origin}` for the site origin in `agentInstructions`; the API replaces
   it at serve time. Never hardcode a domain.
 - Verification should check real state on the student's machine whenever

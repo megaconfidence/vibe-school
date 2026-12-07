@@ -1,8 +1,9 @@
 // Course content rules (AGENTS.md): on every surface Vibe records each lesson
 // and moves on itself, so nothing a tutor reads may send the student back to
 // the website to mark a lesson complete; and the course never names other
-// companies' AI products. Reads lesson and exercise MDX, the plugin skills,
-// and every tutor-facing string the API serves.
+// companies' AI products, nor recommends or credits other products it
+// doesn't need. Reads lesson and exercise MDX, the plugin skills, every
+// tutor-facing string the API serves, and the site's pages.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +25,9 @@ const files = [
   "src/lib/quiz-instructions.ts",
   "src/lib/prompts.ts",
   "src/lib/tutor.ts",
-  "src/components/AgentPrompt.astro",
+  ...walk("src/pages", (p) => p.endsWith(".astro")),
+  ...walk("src/components", (p) => p.endsWith(".astro")),
+  ...walk("src/layouts", (p) => p.endsWith(".astro")),
 ];
 
 /** `file:line: text` for every line where `test` is true. */
@@ -53,6 +56,12 @@ const sendsBack = (line: string) => SEND_BACK.test(line.replace(FORBIDS, ""));
 const PRODUCTS =
   /\b(chatgpt|claude|gemini|copilot|codex|windsurf|opencode|kimi|perplexity|custom gpts?)\b|\bcursor\b(?![-:])/i;
 
+// Credits and recommendations of products a lesson doesn't need (removed
+// from the course): model marketplaces, terminal apps, local model apps, a
+// web framework, an identity provider, and credit lines.
+const PROMOS =
+  /\b(openrouter|ghostty|ollama|lm studio|entra id|pi school|powered by|inspired by)\b|astro\.build|create astro|\| recommended \|/i;
+
 describe("course content policy", () => {
   it("finds the files it checks", () => {
     expect(files.length).toBeGreaterThan(30);
@@ -64,6 +73,10 @@ describe("course content policy", () => {
 
   it("never names other companies' AI products", () => {
     expect(hits((line) => PRODUCTS.test(line))).toEqual([]);
+  });
+
+  it("never recommends or credits products a lesson doesn't need", () => {
+    expect(hits((line) => PROMOS.test(line))).toEqual([]);
   });
 
   it("catches what it should", () => {
@@ -88,6 +101,22 @@ describe("course content policy", () => {
       "JetBrains and Zed via ACP",
     ]) {
       expect(PRODUCTS.test(good), good).toBe(false);
+    }
+    for (const bad of [
+      'api_base = "https://openrouter.ai/api/v1"',
+      "| OS | Recommended |",
+      "you can use [Astro](https://astro.build) instead",
+      "LM Studio, and Ollama also work",
+      "comes from OpenCode School and Pi School",
+    ]) {
+      expect(PROMOS.test(bad) || PRODUCTS.test(bad), bad).toBe(true);
+    }
+    for (const good of [
+      "--max-turns N (recommended)",
+      "Gmail, Slack and Notion connectors",
+      "serve it with vLLM",
+    ]) {
+      expect(PROMOS.test(good), good).toBe(false);
     }
   });
 });

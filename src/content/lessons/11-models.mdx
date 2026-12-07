@@ -41,7 +41,8 @@ agentInstructions: |
 
   4. Other providers and local models: [[providers]] and [[models]] presets
      in ~/.vibe/config.toml add any OpenAI-compatible endpoint (for example
-     OpenRouter) under an alias that active_model or /model can select.
+     a company AI gateway) under an alias that active_model or /model can
+     select. Don't recommend third-party model services.
      Local models run behind an OpenAI-compatible server such as vLLM or
      llama.cpp; Vibe has a built-in llamacpp provider preset pointing at
      http://127.0.0.1:8080/v1. Mention allowed_models briefly: an
@@ -149,29 +150,29 @@ Browser sign-in is the default for Mistral models, so you usually don't need an 
 
 ## Add another provider
 
-Any model behind an OpenAI-compatible API works. Define a provider and a model preset in `~/.vibe/config.toml`, then select the model by its alias:
+Any model behind an OpenAI-compatible API works, such as your company's own AI gateway. Define a provider and a model preset in `~/.vibe/config.toml`, then select the model by its alias:
 
 ```toml
-active_model = "devstral-openrouter"
+active_model = "devstral-gateway"
 
 [[providers]]
-name = "openrouter"
-api_base = "https://openrouter.ai/api/v1"
-api_key_env_var = "OPENROUTER_API_KEY"
+name = "gateway"
+api_base = "https://llm-gateway.example.com/v1"
+api_key_env_var = "GATEWAY_API_KEY"
 api_style = "openai"
 backend = "generic"
 
 [[models]]
-name = "mistralai/devstral-2512:free"
-provider = "openrouter"
-alias = "devstral-openrouter"
+name = "devstral-2"
+provider = "gateway"
+alias = "devstral-gateway"
 ```
 
-Then export the key in your shell (`export OPENROUTER_API_KEY=...`, or `$env:OPENROUTER_API_KEY = "..."` in Windows PowerShell). Keep `active_model` above the first `[[...]]` table, otherwise TOML attaches it to that table. For a model Vibe doesn't know, set `max_context_length` in its preset.
+Then export the key in your shell (`export GATEWAY_API_KEY=...`, or `$env:GATEWAY_API_KEY = "..."` in Windows PowerShell). Keep `active_model` above the first `[[...]]` table, otherwise TOML attaches it to that table. For a model Vibe doesn't know, set `max_context_length` in its preset.
 
 ## Run a model locally
 
-For privacy or restricted networks, serve an open model such as [Devstral Small 2](https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512) yourself. The docs recommend [vLLM](https://github.com/vllm-project/vllm):
+For privacy or restricted networks, serve an open model such as [Devstral Small 2](https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512) yourself, for example with [vLLM](https://github.com/vllm-project/vllm):
 
 ```bash
 vllm serve mistralai/Devstral-Small-2-24B-Instruct-2512 \
@@ -180,7 +181,7 @@ vllm serve mistralai/Devstral-Small-2-24B-Instruct-2512 \
   --port 8080
 ```
 
-[llama.cpp](https://github.com/ggml-org/llama.cpp), LM Studio, and Ollama also work. Vibe has a built-in provider preset named `llamacpp` that points at `http://127.0.0.1:8080/v1` with no API key, so a model preset is all you need:
+[llama.cpp](https://github.com/ggml-org/llama.cpp) works too: Vibe has a built-in provider preset named `llamacpp` that points at `http://127.0.0.1:8080/v1` with no API key, so a model preset is all you need:
 
 ```toml
 active_model = "devstral-local"

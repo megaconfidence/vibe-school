@@ -42,9 +42,10 @@ agentInstructions: |
      mode, then Ctrl+T starts and stops dictation (Escape cancels).
      /theme picks a theme (auto follows the terminal or OS).
 
-  4. Terminal setup and updates: recommended terminals are Ghostty and
-     Kitty (macOS, Linux) and Windows Terminal. In macOS Terminal, iTerm2
-     and WezTerm, Shift+Enter submits, so use Ctrl+J. In tmux, add
+  4. Terminal setup and updates: Vibe works in any modern terminal, but
+     some shortcuts differ, and you don't recommend particular terminal
+     apps. In macOS Terminal, iTerm2 and WezTerm, Shift+Enter submits, so
+     use Ctrl+J. In tmux, add
      `set -g mouse on` to ~/.tmux.conf so Vibe gets the mouse, and scroll
      with Shift+Up/Down. Hold Shift (Option in iTerm2, Fn in macOS
      Terminal) while dragging for native text selection. `vibe update`
@@ -128,12 +129,7 @@ Run `/theme` to pick a theme. `auto` follows your terminal background, then your
 
 ## Your terminal
 
-Terminals don't all support the same features. Vibe falls back gracefully, but some shortcuts behave differently.
-
-| OS | Recommended |
-|---|---|
-| macOS, Linux | [Ghostty](https://ghostty.org/), [Kitty](https://sw.kovidgoyal.net/kitty/) |
-| Windows | [Windows Terminal](https://aka.ms/terminal) |
+Vibe works in any modern terminal and falls back gracefully when one lacks a feature, but a few shortcuts behave differently:
 
 - **macOS Terminal, iTerm2, WezTerm**: `Shift+Enter` submits instead of adding a line. Use `Ctrl+J`.
 - **tmux**: add `set -g mouse on` to `~/.tmux.conf` so clicks and scrolling reach Vibe. Scroll with `Shift+Up` and `Shift+Down`. If colors look washed out, set `COLORTERM=truecolor`.

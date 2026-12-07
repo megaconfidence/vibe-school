@@ -18,8 +18,8 @@ agentInstructions: |
   2. Pick a stack. Default to plain HTML, CSS, and JavaScript in a new
      folder (for example ~/vibe-site) with index.html, styles.css, and
      script.js: no build step, nothing to install. If the student already
-     knows Node.js and wants components, offer Astro instead
-     (`npm create astro@latest`), and use its dev server for the preview.
+     uses a web framework, they can use it instead, with its own dev
+     server for the preview. Don't recommend a particular framework.
      Run `git init` in the folder so every change is easy to review and
      undo.
 
@@ -54,7 +54,7 @@ agentInstructions: |
   The exercise is complete when the site is served locally, the student
   confirms they can see it in a browser, and at least one change was
   made from a screenshot or a visual critique. Check that index.html (or
-  the Astro project) exists in the folder and that `git log` shows at
+  the framework project) exists in the folder and that `git log` shows at
   least one commit. Then mark the exercise complete with exerciseSlug
   "build-a-website".
 ---
@@ -64,7 +64,7 @@ Time to build something you can see. In this exercise, you'll build a small webs
 
 ## What you'll build
 
-A single page that's yours: a personal homepage, a landing page for a side project, or a page for an event. You'll start with plain HTML, CSS, and JavaScript, so there is nothing to install and no build step. If you already know Node.js, you can use [Astro](https://astro.build) instead.
+A single page that's yours: a personal homepage, a landing page for a side project, or a page for an event. You'll start with plain HTML, CSS, and JavaScript, so there is nothing to install and no build step. Already use a web framework? Use that instead.
 
 ## Preview it locally
 
