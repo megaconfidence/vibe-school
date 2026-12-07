@@ -588,6 +588,7 @@
           "school:role",
           "school:path",
           "school:surface",
+          "school:app",
           ...SESSION_KEYS,
         ]) {
           remove(key);

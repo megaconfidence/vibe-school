@@ -1,69 +1,55 @@
 ---
-// Start the course: pick where you'll use Vibe first and your role, get a
-// Vibe Pass, and land on the first lesson of your path. Students who already
-// have a pass get the same two choices as preferences, and save new ones.
-// Which version shows is decided before first paint (.is-enrolled, main.css).
-// Under the choices: the path they lead to, how long it takes, and what the
-// learner leaves with.
+// Start the course: pick where you'll use Vibe first (Web, Desktop, the CLI
+// or VS Code, and on Web and Desktop the mode) and your role, get a Vibe
+// Pass, and land on the first lesson of your path. Students who already have
+// a pass get the same choices as preferences, and save new ones. Which
+// version shows is decided before first paint (.is-enrolled, main.css).
 
-import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
-import { defaultPath, PATH_IDS, PATH_LABELS, type PathId, pathSlugs } from "../lib/paths";
-import { SURFACE_ICONS, type Surface } from "../lib/tracks";
+import { decomposeStartSurface, hasModes, type StartApp, type StartMode } from "../lib/start-picker";
+import { SURFACE_ICONS } from "../lib/tracks";
 
 export const prerender = true;
 
-// Four surfaces, two modes: Web and Desktop have Work and Code, the CLI and
-// VS Code are Code. Web gets a card per mode, so every card keeps one
-// surface id (saved on the profile, and the tab lesson pages open on).
-const surfaces: { id: Surface; label: string; blurb: string }[] = [
-	{ id: "work", label: "Web · Work mode", blurb: "Research, documents and spreadsheets at chat.mistral.ai. Nothing to install." },
-	{ id: "code-web", label: "Web · Code mode", blurb: "Cloud sessions on your GitHub or GitLab repo, at chat.mistral.ai." },
-	{ id: "desktop", label: "Vibe Desktop", blurb: "Work and Code modes in one app." },
-	{ id: "cli", label: "CLI", blurb: "Code mode in your terminal." },
-	{ id: "vscode", label: "VS Code", blurb: "Code mode in your editor. Other IDEs connect through ACP." },
+// Four apps, two modes: Web and Desktop have Work and Code, the CLI and VS
+// Code are Code. Each app and mode is one surface (src/lib/start-picker.ts).
+const apps: { id: StartApp; label: string; blurb: string; icon: string }[] = [
+	{ id: "web", label: "Web", blurb: "Browser and mobile at chat.mistral.ai. Work and Code modes, nothing to install.", icon: "/pixel/cloud.svg" },
+	{ id: "desktop", label: "Desktop", blurb: "Vibe Desktop app for macOS and Windows. Work and Code modes in one app.", icon: SURFACE_ICONS.desktop },
+	{ id: "cli", label: "CLI", blurb: "Vibe in your terminal. Code mode with scripting and CI support.", icon: SURFACE_ICONS.cli },
+	{ id: "vscode", label: "VS Code extension", blurb: "Inside VS Code (other IDEs connect through ACP). Code mode next to your files.", icon: SURFACE_ICONS.vscode },
 ];
+
+// On Web and Desktop, one more question: which mode. The question and the
+// Code mode line follow the app (data-for-app, set by both scripts below).
+type ModeApp = "web" | "desktop";
+const modeHeadings: Record<ModeApp, string> = {
+	web: "Which mode on the web?",
+	desktop: "Which mode in Desktop?",
+};
+const modes: { id: StartMode; label: string; icon: string; blurb: string | Record<ModeApp, string> }[] = [
+	{ id: "work", label: "Work mode", icon: SURFACE_ICONS.work, blurb: "Research, documents, spreadsheets, and everyday tasks. No coding." },
+	{
+		id: "code",
+		label: "Code mode",
+		icon: "/pixel/chat-code.svg",
+		blurb: {
+			web: "Cloud coding sessions on your GitHub or GitLab repo.",
+			desktop: "Local and cloud coding sessions with files, terminal, and diffs.",
+		},
+	},
+];
+
 // Picked until the learner (or this browser) chooses: a terminal developer.
-const firstSurface: Surface = "cli";
+const firstPick = decomposeStartSurface("cli");
+// The app the mode question is worded for, until a pick says otherwise.
+const modeApp: ModeApp = hasModes(firstPick.app) ? firstPick.app : "web";
 
 const roles = [
 	{ id: "developer", label: "Developer", blurb: "I write and ship code.", icon: "/pixel/tool.svg" },
 	{ id: "team-lead", label: "Team lead", blurb: "I'm rolling Vibe out to a team.", icon: "/pixel/rocket.svg" },
 	{ id: "knowledge-worker", label: "Knowledge worker", blurb: "I want research, docs and tasks done.", icon: "/pixel/briefcase.svg" },
 ];
-
-// What each path leaves the learner with, in one plain line.
-const OUTCOMES: Record<PathId, string> = {
-	all: "You'll take every lesson: build all of vibe-todo, try each surface and Vibe Work, plan a team rollout, and finish with a certificate.",
-	vscode: "You'll build vibe-todo step by step in VS Code with instructions, skills, custom agents, and MCP, and finish with a certificate.",
-	cli: "You'll build vibe-todo step by step with instructions, skills, custom agents, MCP, hooks, and a plugin, and finish with a certificate.",
-	desktop: "You'll build vibe-todo step by step with instructions, skills, and custom agents, try cloud sessions and Vibe Work, and finish with a certificate.",
-	work: "You'll set up Projects, Connectors, Canvas spreadsheets, Skills, and scheduled tasks in Vibe Work. No coding or install needed.",
-	"team-lead": "You'll set up vibe-todo with instructions, skills, agents, hooks, and a plugin, then plan your team's rollout and finish with a certificate.",
-};
-
-// Every path as "Terminal developer · 16 lessons · about 4h 30m", its time
-// added up from the lessons' minutes. Both scripts below read this table, so
-// the preview follows every pick; the preselected path renders before JS.
-const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order);
-const slugs = lessons.map((l) => l.data.slug);
-const minutesOf = new Map(lessons.map((l) => [l.data.slug, l.data.minutes ?? 0]));
-/** "about 2h" or "about 4h 30m": to the nearest half hour. */
-function aboutTime(minutes: number): string {
-	if (minutes < 45) return `about ${minutes} min`;
-	const halfHours = Math.round(minutes / 30);
-	return `about ${Math.floor(halfHours / 2)}h${halfHours % 2 ? " 30m" : ""}`;
-}
-const pathInfo = Object.fromEntries(
-	PATH_IDS.map((id) => {
-		const onPath = pathSlugs(id, slugs);
-		const minutes = onPath.reduce((sum, s) => sum + (minutesOf.get(s) ?? 0), 0);
-		const parts = [PATH_LABELS[id], `${onPath.length} lessons`, ...(minutes > 0 ? [aboutTime(minutes)] : [])];
-		return [id, { summary: parts.join(" · "), outcome: OUTCOMES[id] }];
-	}),
-) as Record<PathId, { summary: string; outcome: string }>;
-// Where the preselected choices lead, so the page reads right before JS runs.
-const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
 ---
 
 <Base title="Start the course" description="Pick where you'll use Vibe first and your role, then get a free Vibe Pass and start your first lesson." wide>
@@ -94,18 +80,43 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
             <span class="enrolled:hidden">Where will you use Vibe first?</span>
             <span class="hidden enrolled:inline">Your main surface</span>
           </h2>
-          <p id="surface-hint" class="mt-2 text-[0.9375rem] text-[var(--text-muted)]">Four surfaces, two modes: Web and Desktop have Work and Code, while the CLI and VS Code are for Code.</p>
         </div>
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-labelledby="surface-heading" aria-describedby="surface-hint">
-          {surfaces.map((s) => (
-            <button type="button" class="choice flex cursor-pointer items-start gap-4 p-5" role="radio" aria-checked={s.id === firstSurface ? "true" : "false"} data-surface={s.id}>
-              <img src={SURFACE_ICONS[s.id]} alt="" class="pixel h-8 w-8 shrink-0" width="32" height="32" />
+        <div class="mt-6 grid gap-4 sm:grid-cols-2" role="radiogroup" aria-labelledby="surface-heading">
+          {apps.map((a) => (
+            <button type="button" class="choice flex cursor-pointer items-start gap-4 p-5" role="radio" aria-checked={a.id === firstPick.app ? "true" : "false"} data-app={a.id}>
+              <img src={a.icon} alt="" class="pixel h-8 w-8 shrink-0" width="32" height="32" />
               <span class="min-w-0">
-                <span class="block font-display text-lg leading-tight">{s.label}</span>
-                <span class="mt-1 block text-sm text-[var(--text-muted)]">{s.blurb}</span>
+                <span class="block font-display text-lg leading-tight">{a.label}</span>
+                <span class="mt-1 block text-sm text-[var(--text-muted)]">{a.blurb}</span>
               </span>
             </button>
           ))}
+        </div>
+
+        <!-- Web and Desktop only: Work or Code mode, worded for the app -->
+        <div id="mode-picker" class="mt-10 banner-in" hidden={!hasModes(firstPick.app)}>
+          <h3 id="mode-heading" class="font-display text-xl tracking-tight">
+            {Object.entries(modeHeadings).map(([app, text]) => (
+              <span data-for-app={app} hidden={app !== modeApp}>{text}</span>
+            ))}
+          </h3>
+          <div class="mt-5 grid gap-4 sm:grid-cols-2" role="radiogroup" aria-labelledby="mode-heading">
+            {modes.map((m) => (
+              <button type="button" class="choice flex cursor-pointer items-start gap-4 p-5" role="radio" aria-checked={m.id === firstPick.mode ? "true" : "false"} data-mode={m.id}>
+                <img src={m.icon} alt="" class="pixel h-8 w-8 shrink-0" width="32" height="32" />
+                <span class="min-w-0">
+                  <span class="block font-display text-lg leading-tight">{m.label}</span>
+                  {typeof m.blurb === "string" ? (
+                    <span class="mt-1 block text-sm text-[var(--text-muted)]">{m.blurb}</span>
+                  ) : (
+                    Object.entries(m.blurb).map(([app, text]) => (
+                      <span class="mt-1 block text-sm text-[var(--text-muted)]" data-for-app={app} hidden={app !== modeApp}>{text}</span>
+                    ))
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -130,11 +141,9 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
       <!-- One action, under a hairline -->
       <div class="mt-14 border-t hairline pt-8 rise" style="--d:4">
         <div class="flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
-          <div class="min-w-0 flex-1 basis-72" data-paths={JSON.stringify(pathInfo)}>
-            <p class="text-lg leading-snug"><span class="text-[var(--text-muted)]">Your path:</span> <span id="path-preview" class="font-medium">{firstPath.summary}</span></p>
-            <p id="path-outcome" class="mt-2 text-[0.9375rem] leading-relaxed">{firstPath.outcome}</p>
-            <p class="mt-2 text-sm text-[var(--text-muted)] enrolled:hidden">Your Vibe Pass is a free, anonymous ID that saves your progress.</p>
-            <p class="mt-2 hidden text-sm text-[var(--text-muted)] enrolled:block">Finished lessons stay finished.</p>
+          <div class="min-w-0 flex-1 basis-72">
+            <p class="text-[0.9375rem] text-[var(--text-muted)] enrolled:hidden">Your Vibe Pass is a free, anonymous ID that saves your progress.</p>
+            <p class="hidden text-[0.9375rem] text-[var(--text-muted)] enrolled:block">Finished lessons stay finished.</p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <button id="enroll-button" type="button" class="btn btn-primary btn-lg enrolled:hidden">Get my Vibe Pass <span class="arrow" aria-hidden="true">&rarr;</span></button>
@@ -148,7 +157,8 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
 
       <script is:inline>
         // Before first paint: the choices saved in this browser (or, for
-        // students, on their profile) are already selected, so nothing jumps.
+        // students, on their profile) are already selected, and the mode
+        // question shows for Web and Desktop, so nothing jumps.
         (function () {
           var school = window.school;
           if (!school) return;
@@ -163,14 +173,28 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
               b.setAttribute("aria-checked", b.getAttribute(attr) === value ? "true" : "false");
             });
           }
-          check("data-surface", school.getSurface() || (prof.surfaces || [])[0]);
+          // Same as decomposeStartSurface in src/lib/start-picker.ts
+          // (start-picker.test.ts checks).
+          function decompose(surface, savedApp) {
+            if (surface === "work") return { app: savedApp === "desktop" ? "desktop" : "web", mode: "work" };
+            if (surface === "code-web") return { app: "web", mode: "code" };
+            if (surface === "desktop" || surface === "vscode") return { app: surface, mode: "code" };
+            return { app: "cli", mode: "code" };
+          }
+          var surface = school.getSurface() || (prof.surfaces || [])[0];
+          if (surface) {
+            var pick = decompose(surface, school.read("school:app"));
+            check("data-app", pick.app);
+            check("data-mode", pick.mode);
+            var modes = pick.app === "web" || pick.app === "desktop";
+            document.getElementById("mode-picker").hidden = !modes;
+            if (modes) {
+              document.querySelectorAll("[data-for-app]").forEach(function (el) {
+                el.hidden = el.getAttribute("data-for-app") !== pick.app;
+              });
+            }
+          }
           check("data-role", school.getRole() || prof.role);
-          // The path they lead to: its length and time, and what it gives.
-          var paths = JSON.parse(document.querySelector("[data-paths]").getAttribute("data-paths"));
-          var info = paths[school.getPath()];
-          if (!info) return;
-          document.getElementById("path-preview").textContent = info.summary;
-          document.getElementById("path-outcome").textContent = info.outcome;
         })();
       </script>
     </div>
@@ -178,34 +202,28 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
 
   <script>
     // Bundled (not inline) so it shares tested logic from src/lib.
-    import { defaultPath, PATH_LABELS, type PathId } from "../lib/paths";
+    import { defaultPath, PATH_LABELS } from "../lib/paths";
+    import { decomposeStartSurface, hasModes, modeForApp, resolveStartSurface } from "../lib/start-picker";
 
     // biome-ignore lint/suspicious/noExplicitAny: window.school is plain JS (public/school.js)
     const school = (window as unknown as { school: any }).school;
     const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
-    // Every path's "Terminal developer · 16 lessons · about 4h 30m" and what
-    // the learner leaves with, built with the page from the lessons.
-    const paths: Partial<Record<PathId, { summary: string; outcome: string }>> = JSON.parse(
-      document.querySelector<HTMLElement>("[data-paths]")?.dataset.paths ?? "{}",
-    );
-    function showPath(path: PathId) {
-      preview.textContent = paths[path]?.summary ?? PATH_LABELS[path];
-      outcome.textContent = paths[path]?.outcome ?? "";
-    }
-
-    // A radio group with roving tabindex, arrows, Home and End.
-    function radio(attr: string, onPick: () => void) {
+    // A radio group with roving tabindex, arrows, Home and End. `onPick`
+    // gets the value that was checked before.
+    function radio(attr: string, onPick: (before: string) => void) {
       const items = Array.from(document.querySelectorAll<HTMLElement>(`button[${attr}]`));
+      const value = () => items.find((b) => b.getAttribute("aria-checked") === "true")?.getAttribute(attr) || "";
       const check = (el: HTMLElement) => {
         for (const b of items) b.setAttribute("aria-checked", b === el ? "true" : "false");
       };
       const sync = school.rovingGroup(items, "aria-checked", (el: HTMLElement) => {
+        const before = value();
         check(el);
-        onPick();
+        onPick(before);
       });
       return {
-        value: () => items.find((b) => b.getAttribute("aria-checked") === "true")?.getAttribute(attr) || "",
+        value,
         set: (v: string | null | undefined) => {
           const el = items.find((b) => b.getAttribute(attr) === v);
           if (el) {
@@ -216,45 +234,78 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
       };
     }
 
-    const surface = radio("data-surface", update);
+    // Whether the learner chose the mode checked now (clicked it here, or
+    // saved it before): a chosen mode stays through other picks.
+    let modePicked = false;
+    const app = radio("data-app", pickApp);
+    const mode = radio("data-mode", () => {
+      modePicked = true;
+      update();
+    });
     const role = radio("data-role", update);
-    const preview = $("path-preview");
-    const outcome = $("path-outcome");
+    const modePicker = $("mode-picker");
+    const variants = Array.from(document.querySelectorAll<HTMLElement>("[data-for-app]"));
     const saveButton = $("save-button");
 
+    // Web and Desktop ask for a mode, in words for that app.
+    function showModes() {
+      const a = app.value();
+      modePicker.hidden = !hasModes(a);
+      if (!hasModes(a)) return;
+      for (const el of variants) el.hidden = el.dataset.forApp !== a;
+    }
+
+    // A new app brings the mode that fits it (modeForApp in src/lib).
+    function pickApp(before: string) {
+      mode.set(modeForApp(app.value(), { from: before, mode: mode.value(), picked: modePicked, role: role.value() }));
+      showModes();
+      update();
+    }
+
     // Students: the choices saved now. Save only lights up for a change.
-    let saved: { surface: string; role: string } | null = null;
-    const changed = () => saved !== null && (surface.value() !== saved.surface || role.value() !== saved.role);
+    let saved: { app: string; mode: string; role: string } | null = null;
+    const changed = () =>
+      saved !== null &&
+      (app.value() !== saved.app || (hasModes(app.value()) && mode.value() !== saved.mode) || role.value() !== saved.role);
 
     function update() {
-      if (!saved) {
-        showPath(defaultPath(role.value(), surface.value()));
-        return;
+      if (saved) saveButton.setAttribute("aria-disabled", changed() ? "false" : "true");
+    }
+
+    // The choices saved in this browser (or, for students, on their
+    // profile), as the pre-paint script shows them.
+    function restore() {
+      const prof = (school.getStudentId() && (school.getCachedProgress() || {}).profile) || {};
+      const surface = school.getSurface() || (prof.surfaces || [])[0];
+      if (surface) {
+        const pick = decomposeStartSurface(surface, school.read("school:app"));
+        app.set(pick.app);
+        mode.set(pick.mode);
+        // A saved Web or Desktop pick came with its mode: keep it.
+        modePicked = hasModes(pick.app);
       }
-      // Until something changes, show the path the student is on now (maybe
-      // picked on the course page), not the default for these choices.
-      const dirty = changed();
-      showPath(dirty ? defaultPath(role.value(), surface.value()) : school.getPath());
-      saveButton.setAttribute("aria-disabled", dirty ? "false" : "true");
+      role.set(school.getRole() || prof.role);
+      showModes();
     }
 
     // ---- Visitors: two choices, a Vibe Pass, then the first lesson ----
     function startCourse() {
       // Earlier picks in this browser (lesson pages save the surface too).
-      surface.set(school.getSurface());
-      role.set(school.getRole());
-      update();
+      restore();
 
       const btn = $("enroll-button") as HTMLButtonElement;
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         $("enroll-error").hidden = true;
         $("enroll-status").textContent = "Printing your Vibe Pass...";
-        const s = surface.value() || "cli";
+        const a = app.value() || "cli";
+        const s = resolveStartSurface(a, mode.value());
         const r = role.value() || "developer";
         const path = defaultPath(r, s);
         // Not enrolled yet, so setPath only saves locally: the profile gets
-        // one write with every field, and no two writes race.
+        // one write with every field, and no two writes race. The app stays
+        // in this browser, to tell Work mode on Web from Work on Desktop.
+        school.write("school:app", a);
         school.setSurface(s);
         school.setRole(r);
         school.setPath(path);
@@ -275,10 +326,8 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
     // ---- Students: the same choices, saved as preferences ----
     function preferences() {
       const load = () => {
-        const prof = (school.getCachedProgress() || {}).profile || {};
-        surface.set(school.getSurface() || (prof.surfaces || [])[0]);
-        role.set(school.getRole() || prof.role);
-        saved = { surface: surface.value(), role: role.value() };
+        restore();
+        saved = { app: app.value(), mode: mode.value(), role: role.value() };
         update();
       };
       load();
@@ -295,16 +344,19 @@ const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
         if (saving || !changed()) return;
         saving = true;
         saveButton.setAttribute("aria-disabled", "true");
-        const s = surface.value();
+        const a = app.value();
+        const m = mode.value();
+        const s = resolveStartSurface(a, m);
         const r = role.value();
         const path = defaultPath(r, s);
+        school.write("school:app", a);
         school.setSurface(s);
         school.setRole(r);
         // One profile write at a time, so the second can't undo the first.
         const pathSaved = await school.setPath(path);
         const profileSaved = await school.saveProfile({ surfaces: [s], role: r });
         saving = false;
-        saved = { surface: s, role: r };
+        saved = { app: a, mode: m, role: r };
         update();
         school.refreshHeader?.();
         school.toast(

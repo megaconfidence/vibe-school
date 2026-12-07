@@ -122,9 +122,9 @@ Chips, lesson status boxes, and inline code use a `4px` radius; prose code block
 
 ## Page templates
 
-- **Landing (`/`, visitors):** a calm hero with a `Start the course` button (`btn btn-primary btn-lg`) and a decorative specimen Vibe Pass on `.grid-bg`, then a read-only syllabus preview (`#visitor-lessons`). Enrollment happens on `/start`, never inline on `/`.
+- **Landing (`/`, visitors):** a calm hero (what the course is in plain words, then three facts on hairlines: time, modes, cost) with a `Start the course` button (`btn btn-primary btn-lg`) and a decorative specimen Vibe Pass on `.grid-bg`, then "What to expect" (`#explainer`) and a read-only syllabus preview (`#visitor-lessons`). Visitors haven't met Vibe's features yet, so this copy names outcomes, not features. Enrollment happens on `/start`, never inline on `/`.
 - **Course home (`/`, enrolled, `#dashboard`):** one **Up next** card (`#up-next`, a `.panel`) above a flat numbered syllabus (`01..N`) for the active path, with a quiet path picker (`#path-picker`, a `.popover` of `.menu-item` rows). No nested track accordions or stacked dashboard widgets.
-- **Onboarding (`/start`):** `.choice` cards (`role="radio"`, `p-5`) for surface and role in `sm:grid-cols-2 lg:grid-cols-3` grids, then a hairline action bar.
+- **Onboarding (`/start`):** `.choice` cards (`role="radio"`, `p-5`): the four apps (Web, Desktop, CLI, VS Code extension) in a 2x2 `sm:grid-cols-2` grid, a Work or Code mode question shown only under Web and Desktop, and roles in `sm:grid-cols-3`. Then a hairline action bar with one helper line and the button; no path previews or feature lists.
 - **Lesson pages (`/lessons/[slug]`):** header (`N of M`, title, description, one meta line, goals in `sm:grid-cols-2`) → a `.theme-banner` once done → one action card (`AgentPrompt`, the browser checklist, or self-paced steps) → folded notes (`<details id="notes" class="notes">`, open for self-paced lessons) → one row of navigation (Previous, Mark complete when it applies, Next) → a quiet "Send feedback" `.theme-link`.
 - **Secondary pages** (`/exercises`, `/exercises/[slug]`, `/start`, `/link`, `/trophy`, `/feedback`, `/disenroll`, `/admin`, `/about`, `/contributing`, and the Reference pages): one `.back-link` at the top, one clean header, generous spacing, `.field` for inputs, and `.btn` for actions.
 
