@@ -1,12 +1,14 @@
 ---
 // The finish-and-continue button that ends every lesson and exercise page:
-// one primary control, two clicks on the same spot. The first click marks
-// the page done; the button then turns into "Next: {title}" and the second
-// click goes there. A line under it says so before the first click, and a
-// live region says it once after. school.finishButton() in public/school.js
-// runs it, called from the page's script, which knows what comes next on
-// the student's path. Visitors (and the first paint) get this plain link.
-// One per page.
+// one primary control, two clicks on the same spot, and its look says
+// which. Not done yet, an empty box sits beside "Mark complete"; the first
+// click ticks it and saves. Then the box is checked, the label reads
+// "Next: {title}" with an arrow, and the second click goes there. Nothing
+// beside it explains this: the button's state does (DESIGN.md, "Let state
+// speak"). school.finishButton() in public/school.js runs it, called from
+// the page's script, which knows what comes next on the student's path.
+// Visitors (and the first paint) get this plain link, with no box. One per
+// page.
 interface Props {
 	/** Where the link goes for visitors, and until the script runs. */
 	href: string;
@@ -19,12 +21,9 @@ const { href, label } = Astro.props;
 
 <div id="finish" class="finish" data-state="link">
   <a href={href} class="finish-btn btn btn-primary btn-lg" data-finish-control>
-    <span class="finish-face" data-finish-face>
-      <span class="finish-tick" aria-hidden="true" data-finish-tick hidden>&#10003;</span>
-      <span data-finish-label>{label}</span>
-      <span class="arrow" aria-hidden="true" data-finish-arrow>&rarr;</span>
-    </span>
+    <span class="finish-box" data-finish-box hidden><span class="sr-only" data-finish-status></span></span>
+    <span class="finish-label"><span class="finish-text" data-finish-label>{label}</span><span class="finish-ghost" aria-hidden="true" data-finish-ghost></span></span>
+    <span class="arrow" aria-hidden="true" data-finish-arrow>&rarr;</span>
   </a>
-  <p id="finish-hint" class="finish-hint" hidden><span class="finish-steps" aria-hidden="true"><i></i><i></i></span><span data-finish-hint></span></p>
   <p class="sr-only" aria-live="polite" data-finish-live></p>
 </div>

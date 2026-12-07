@@ -64,11 +64,15 @@ const MARK_COMPLETE = /^\W*mark (?:as )?(?:complete|done)\W*$/i;
 // A label that leads on: "Next: Skills", "All exercises", "Back to the course".
 const NEXT_CONTROL =
   /\bNext\b|\bAll exercises\b|\bBack to (?:the|your) course\b/;
-// The pages that end with the finish-and-continue button.
+// Copy that explains how to use a control instead of letting its state show
+// it: "Click again to go on", "Press again", "tap it again".
+const HOW_TO_COPY = /\b(?:click|press|tap)(?:\s+(?:it|this|here))?\s+again\b/i;
+// The pages that end with the finish-and-continue button, and the button.
 const finishPages = [
   join("src", "pages", "lessons", "[slug].astro"),
   join("src", "pages", "exercises", "[slug].astro"),
 ];
+const finishButton = join("src", "components", "FinishButton.astro");
 
 // ---------- Helpers ----------
 
@@ -316,6 +320,28 @@ function nextControls(src: string): string[] {
     .map((c) => `${c.line}: ${c.text}`);
 }
 
+/** What FinishButton shows besides its control: any element or text left
+ * once the #finish wrapper, the <a> (with all it holds), and .sr-only parts
+ * (the live region) are set aside. The control's look and label say what it
+ * does, so a helper line, step squares, or a note under it all count, even
+ * while empty or hidden. */
+function finishExtras(src: string): string[] {
+  const blank = (text: string) => text.replace(/[^\n]/g, "");
+  const rest = src
+    .replace(/^---\r?\n[\s\S]*?\r?\n---/, blank)
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, blank)
+    .replace(/<(a|button)\b[\s\S]*?<\/\1>/, blank)
+    .replace(
+      /<([a-z][\w-]*)\b[^>]*(?<![\w-])sr-only(?![\w-])[^>]*>[\s\S]*?<\/\1>/gi,
+      blank,
+    )
+    .replace(/<div\b[^>]*\bid="finish"[^>]*>/, blank)
+    .replace(/<\/[a-z][\w-]*\s*>/gi, blank);
+  return [...rest.matchAll(/\S[^\n]*/g)].map(
+    (m) => `${lineOf(rest, m.index ?? 0)}: ${m[0].trim()}`,
+  );
+}
+
 /** An element, found by id, from its opening tag to the matching close. */
 function elementById(src: string, id: string): string {
   const at = src.indexOf(`id="${id}"`);
@@ -432,6 +458,14 @@ describe("UI design system guardrails (DESIGN.md)", () => {
       ),
     ]).toEqual([]);
   });
+
+  it("lets the finish button's state speak, with no helper text beside it", () => {
+    expect(astroFiles).toContain(finishButton);
+    expect([
+      ...check([finishButton], finishExtras),
+      ...scanLines([...astroFiles, ...scriptFiles], HOW_TO_COPY),
+    ]).toEqual([]);
+  });
 });
 
 describe("guardrail checks catch what they should", () => {
@@ -492,6 +526,21 @@ describe("guardrail checks catch what they should", () => {
       ["a \u2014 b", "a &mdash; b", "a &#8212; b", "a \\u2014 b"],
       ["a - b", "a \u2013 b", "a &ndash; b"],
     ],
+    [
+      "how-to copy",
+      HOW_TO_COPY,
+      [
+        "Marks this lesson done. Click again to go to the next lesson.",
+        "Marked complete. Press again to go on.",
+        "tap it again",
+      ],
+      [
+        "Mark complete",
+        "Next: Projects",
+        "Couldn't save. Try again.",
+        "Press Esc to close",
+      ],
+    ],
   ];
   for (const [name, pattern, bad, good] of samples) {
     it(`${name} pattern`, () => {
@@ -550,5 +599,28 @@ describe("guardrail checks catch what they should", () => {
     expect([...markCompleteControls(finish), ...nextControls(finish)]).toEqual(
       [],
     );
+    // A helper line under the finish button, even an empty one filled in
+    // by script, or a note beside it. The live region is fine.
+    const button = [
+      "---",
+      "const { href, label } = Astro.props;",
+      "---",
+      '<div id="finish" class="finish">',
+      '  <a href={href} class="btn"><span class="box"><span class="sr-only"></span></span>{label}</a>',
+      '  <p id="finish-hint" class="finish-hint" hidden><span class="finish-steps" aria-hidden="true"><i></i><i></i></span><span data-finish-hint></span></p>',
+      '  <p class="sr-only" aria-live="polite"></p>',
+      "</div>",
+    ].join("\n");
+    expect(finishExtras(button)).toEqual([
+      '6: <p id="finish-hint" class="finish-hint" hidden><span class="finish-steps" aria-hidden="true"><i><i><span data-finish-hint>',
+    ]);
+    expect(finishExtras(button.replace(/\n {2}<p id=[^\n]*/, ""))).toEqual([]);
+    expect(
+      finishExtras(
+        '<div id="finish"><a href="/">Next</a>Two clicks: done, then next.<span class="not-sr-only">Again</span></div>',
+      ),
+    ).toEqual([
+      '1: Two clicks: done, then next.<span class="not-sr-only">Again',
+    ]);
   });
 });

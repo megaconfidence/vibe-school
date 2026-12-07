@@ -363,13 +363,13 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
       function nextTarget() {
         var path = school.getPath();
         var nxt = school.nextOnPath(lessonSlug, path);
-        if (nxt) return { href: "/lessons/" + nxt.slug, label: "Next: " + nxt.title, title: nxt.title };
+        if (nxt) return { href: "/lessons/" + nxt.slug, label: "Next: " + nxt.title };
         var prog = school.pathProgress(path);
         var onPath = school.pathCourse(path).some(function (l) { return l.slug === lessonSlug; });
         var done = prog.done + (onPath && !school.isLessonComplete(lessonSlug) ? 1 : 0);
         return done >= prog.total
-          ? { href: "/trophy", label: "Claim your certificate", action: "claim your certificate" }
-          : { href: "/", label: "Back to your course", action: "go back to your course" };
+          ? { href: "/trophy", label: "Claim your certificate" }
+          : { href: "/", label: "Back to your course" };
       }
 
       // ---- Completion ----

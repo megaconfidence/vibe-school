@@ -777,12 +777,13 @@
 
   /* The one primary control at the end of a lesson or exercise, at the
      right end of the navigation row: Mark complete, then Next on the same
-     spot. The line under it says what the next click does. */
+     spot. Its look says which, so nothing sits beside it: an empty box to
+     tick off, then the box checked and an arrow on to what's next. */
   .finish {
+    /* The box's outline and saving tint, in the button's text colour. */
+    --finish-line: color-mix(in srgb, var(--btn-text) 60%, transparent);
+    --finish-tint: color-mix(in srgb, var(--btn-text) 24%, transparent);
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.625rem;
     min-width: 0;
     max-width: 100%;
     margin-left: auto;
@@ -792,50 +793,66 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  .finish-face {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-  .finish-tick {
-    color: var(--accent);
-  }
-  /* Saving: still focused, just quieter. */
+  /* Saving: focus stays, it doesn't press, and the box pulses. */
   .finish-btn[aria-disabled="true"] {
-    opacity: 0.6;
     cursor: progress;
   }
-  .finish-hint {
-    max-width: 23rem;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    text-align: right;
-    text-wrap: balance;
-    color: var(--text-muted);
+  /* About 1em square with a crisp outline: empty to tick off (firmer on
+     hover), tinted while saving, an --accent square once done. */
+  .finish-box {
+    position: relative;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    border: 1.5px solid var(--finish-line);
+    border-radius: 3px;
   }
-  /* Step 1 of 2 is one lit 6px square; both light up once it's done. */
-  .finish-steps {
-    display: inline-flex;
-    gap: 3px;
-    margin-right: 0.5rem;
-    vertical-align: middle;
+  .finish[data-state="todo"] .finish-btn:hover .finish-box {
+    border-color: var(--btn-text);
   }
-  .finish-steps i {
-    width: 6px;
-    height: 6px;
-    background: var(--accent);
-    transition:
-      background-color var(--dur-2) ease,
-      border-color var(--dur-2) ease;
+  .finish[data-state="saving"] .finish-box {
+    background-color: var(--finish-tint);
   }
-  .finish-steps i + i {
-    background: transparent;
-    border: 1px solid var(--hair-strong);
-  }
-  .finish[data-state="done"] .finish-steps i + i {
-    background: var(--accent);
+  .finish[data-state="done"] .finish-box {
     border-color: var(--accent);
+    background-color: var(--accent);
+  }
+  /* The check: an ink L turned 45deg, shown once done. Ink on --accent in
+     both themes (--btn-bg on the light button, --btn-text on the dark). */
+  .finish-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 0.3em;
+    height: 0.5em;
+    margin: auto;
+    border: solid var(--btn-bg);
+    border-width: 0 2px 2px 0;
+    translate: 0 -0.0625em;
+    rotate: 45deg;
+    opacity: 0;
+  }
+  .dark .finish-box::after {
+    border-color: var(--btn-text);
+  }
+  .finish[data-state="done"] .finish-box::after {
+    opacity: 1;
+  }
+  /* The label, with the old one fading out over it as it changes. */
+  .finish-label {
+    position: relative;
+    min-width: 0;
+  }
+  .finish-text {
+    display: block;
+  }
+  .finish-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* ---------- Setup tree ---------- */
@@ -1234,7 +1251,13 @@ details[open]::details-content {
 .btn-primary:hover .arrow {
   transform: translateX(3px);
 }
-/* The finish button eases to its new width as the next label fades in. */
+/* The finish button changes in place: its label crossfades (.finish-in, and
+   .finish-out on the old one), the arrow slides in (.finish-arrow-in), and
+   it eases to its new width (.is-morphing), all in --dur-2. After the
+   learner's own click, the box fills as the check pops in (.finish-pop),
+   and once it settles the arrow nudges right twice (.finish-nudge). While
+   saving, the box pulses. school.js adds the classes only when motion is
+   allowed. */
 .finish-btn.is-morphing {
   overflow: hidden;
   white-space: nowrap;
@@ -1248,6 +1271,15 @@ details[open]::details-content {
 .finish-btn[aria-disabled="true"]:active {
   transform: none;
 }
+.finish-box {
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out);
+}
+/* The pulse takes it from here. */
+.finish[data-state="saving"] .finish-box {
+  transition: none;
+}
 @keyframes finish-in {
   from {
     opacity: 0;
@@ -1260,6 +1292,67 @@ details[open]::details-content {
 }
 .finish-in {
   animation: finish-in var(--dur-2) var(--ease-out);
+}
+@keyframes finish-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+.finish-out {
+  animation: finish-out var(--dur-2) var(--ease-out);
+}
+@keyframes finish-fill {
+  from {
+    border-color: var(--finish-line);
+    background-color: var(--finish-tint);
+  }
+}
+@keyframes finish-check {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+.finish-pop {
+  animation: finish-fill var(--dur-2) var(--ease-out);
+}
+.finish-pop::after {
+  animation: finish-check var(--dur-2) var(--ease-out);
+}
+@keyframes finish-arrow-in {
+  from {
+    opacity: 0;
+    translate: -0.5em 0;
+  }
+}
+@keyframes finish-nudge {
+  50% {
+    translate: 0.25em 0;
+  }
+}
+.finish-arrow-in {
+  animation: finish-arrow-in var(--dur-2) var(--ease-out);
+}
+.finish-nudge {
+  animation:
+    finish-arrow-in var(--dur-2) var(--ease-out),
+    finish-nudge var(--dur-3) var(--ease-in-out) var(--dur-3) 2;
+}
+@keyframes finish-pulse {
+  from {
+    background-color: transparent;
+  }
+}
+/* Under reduced motion the saving box keeps a still tint. */
+@media (prefers-reduced-motion: no-preference) {
+  .finish[data-state="saving"] .finish-box {
+    animation: finish-pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+  }
 }
 .lift {
   transition:

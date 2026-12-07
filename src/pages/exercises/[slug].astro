@@ -143,8 +143,8 @@ const next = all[i + 1] ?? null;
         kind: "exercise",
         target: function () {
           return nx
-            ? { href: "/exercises/" + nx.slug, label: "Next: " + nx.title, title: nx.title }
-            : { href: "/exercises", label: "All exercises", action: "see all exercises" };
+            ? { href: "/exercises/" + nx.slug, label: "Next: " + nx.title }
+            : { href: "/exercises", label: "All exercises" };
         },
         save: function () { return school.markExerciseComplete(exerciseSlug); },
         saved: function () { school.updateAllCheckmarks(); render(); },
