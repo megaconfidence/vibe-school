@@ -773,6 +773,71 @@
     background: var(--accent-soft);
   }
 
+  /* ---------- Finish and continue (FinishButton.astro) ---------- */
+
+  /* The one primary control at the end of a lesson or exercise, at the
+     right end of the navigation row: Mark complete, then Next on the same
+     spot. The line under it says what the next click does. */
+  .finish {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.625rem;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+  }
+  .finish-btn {
+    max-width: 100%;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .finish-face {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .finish-tick {
+    color: var(--accent);
+  }
+  /* Saving: still focused, just quieter. */
+  .finish-btn[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .finish-hint {
+    max-width: 23rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: right;
+    text-wrap: balance;
+    color: var(--text-muted);
+  }
+  /* Step 1 of 2 is one lit 6px square; both light up once it's done. */
+  .finish-steps {
+    display: inline-flex;
+    gap: 3px;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+  }
+  .finish-steps i {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    transition:
+      background-color var(--dur-2) ease,
+      border-color var(--dur-2) ease;
+  }
+  .finish-steps i + i {
+    background: transparent;
+    border: 1px solid var(--hair-strong);
+  }
+  .finish[data-state="done"] .finish-steps i + i {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
   /* ---------- Setup tree ---------- */
 
   .tree-row {
@@ -1168,6 +1233,33 @@ details[open]::details-content {
 }
 .btn-primary:hover .arrow {
   transform: translateX(3px);
+}
+/* The finish button eases to its new width as the next label fades in. */
+.finish-btn.is-morphing {
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    width var(--dur-2) var(--ease-out),
+    background-color var(--dur-1) ease,
+    color var(--dur-1) ease,
+    border-color var(--dur-1) ease,
+    transform var(--dur-1) var(--ease-out);
+}
+.finish-btn[aria-disabled="true"]:active {
+  transform: none;
+}
+@keyframes finish-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.finish-in {
+  animation: finish-in var(--dur-2) var(--ease-out);
 }
 .lift {
   transition:

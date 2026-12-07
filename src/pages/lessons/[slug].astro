@@ -7,14 +7,19 @@
 // Lesson page, in three calm blocks: where you are and what the lesson is;
 // one way to start (the "Start in Vibe" card, the browser checklist, or the
 // Installation steps); then the folded lesson notes and one row of
-// navigation. The rail (Base) holds the student's whole path. Navigation
-// never marks a lesson complete; completion is Vibe's job, or the explicit
-// "Mark complete" button.
+// navigation: Previous, and the finish-and-continue button (FinishButton).
+// The rail (Base) holds the student's whole path. Every lesson ends the same
+// way: tutors record completion themselves (Vibe Work ones too), and when
+// the learner records it here, the button's first click marks the lesson
+// done and its second goes to the next lesson on their path. Navigation
+// never marks a lesson complete; that's Vibe's job, or that first click.
 
 import { getCollection, render } from "astro:content";
 import AgentPrompt from "../../components/AgentPrompt.astro";
+import FinishButton from "../../components/FinishButton.astro";
 import PixelM from "../../components/PixelM.astro";
 import Base from "../../layouts/Base.astro";
+import { tutorPrompt } from "../../lib/prompts";
 import { SURFACE_LABELS, TRACK_LABELS } from "../../lib/tracks";
 
 export const prerender = true;
@@ -42,16 +47,21 @@ const prev = i > 0 ? allLessons[i - 1] : null;
 const hasChecklist = d.checklist.length > 0;
 const selfPaced = d.selfPaced;
 const tutorFirst = !hasChecklist && !selfPaced;
-// "Mark complete" is a real button wherever the learner records the lesson
-// themselves: Vibe Work has no shell to call the API, so Work lessons end
-// with a click here once Vibe says it's done, like the checklist and
-// self-paced lessons. Elsewhere the tutor marks it, so it stays a quiet link.
-const markAsButton = d.surfaces.includes("work") || selfPaced || hasChecklist;
 
 // Configuration creates vibe-todo, then the tutor asks the learner to reopen
 // Vibe there. A card shows how, with the prompt for their next lesson.
 const hasHandoff = d.slug === "configuration";
 const handoffSurfaces = ["cli", "vscode", "desktop"] as const;
+// Its prompt for the next lesson, per surface, from the same builder as the
+// start card. The script fills in the placeholders.
+const handoffPrompts = hasHandoff
+	? Object.fromEntries(
+			handoffSurfaces.map((s) => [
+				s,
+				tutorPrompt({ origin: "{origin}", studentId: "{studentId}", title: "{title}", slug: "{slug}", where: s }),
+			]),
+		)
+	: {};
 
 // Code and Team lessons after Configuration run inside vibe-todo, which
 // Configuration creates. Work lessons never do: the Work path skips it.
@@ -235,48 +245,35 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
   </details>
 
   <nav class="mt-10 rise" style="--d:3" aria-label="Lesson">
-    <div class="flex flex-wrap items-center gap-x-6 gap-y-5">
+    <div class="flex flex-wrap items-start gap-x-6 gap-y-5">
       <a
         id="prev-link"
         href={prev ? `/lessons/${prev.data.slug}` : "/"}
-        class="group inline-flex items-center gap-2 text-[0.9375rem] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+        class="group inline-flex min-h-12 items-center gap-2 text-[0.9375rem] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
         hidden={!prev}
       >
         <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5">&larr;</span>
         <span class="sr-only">Previous lesson: </span>
         <span id="prev-label">{prev?.data.title}</span>
       </a>
-      <div class="ml-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
-        {!d.agentOnly && (
-          <button
-            type="button"
-            id="mark-complete"
-            class:list={[
-              "hidden",
-              markAsButton
-                ? "btn btn-ghost btn-md"
-                : "cursor-pointer text-[0.9375rem] text-[var(--text-muted)] underline decoration-[var(--hair-strong)] underline-offset-4 transition-colors hover:text-[var(--text)]",
-            ]}
-            title={markAsButton ? undefined : "Vibe usually marks lessons done for you."}
-          >Mark complete</button>
-        )}
-        <a id="next-link" href={courseNext ? `/lessons/${courseNext.data.slug}` : "/"} class="btn btn-primary btn-lg">
-          <span id="next-label">{courseNext ? `Next: ${courseNext.data.title}` : "Back to the course"}</span> <span class="arrow" aria-hidden="true">&rarr;</span>
-        </a>
-      </div>
+      <!-- Mark complete, then Next on the same spot. Visitors get the link. -->
+      <FinishButton
+        href={courseNext ? `/lessons/${courseNext.data.slug}` : "/"}
+        label={courseNext ? `Next: ${courseNext.data.title}` : "Back to the course"}
+      />
     </div>
   </nav>
   <p class="mt-14 text-sm text-[var(--text-muted)]">
     Something off? <a href={`/feedback?lesson=${d.slug}&page=/lessons/${d.slug}`} class="theme-link">Send feedback</a>
   </p>
 
-  <script is:inline define:vars={{ lessonSlug: d.slug, hasChecklist }}>
+  <script is:inline define:vars={{ lessonSlug: d.slug, hasChecklist, agentOnly: d.agentOnly, handoffPrompts }}>
     (function () {
       var school = window.school;
       if (!school) return;
       var $ = function (id) { return document.getElementById(id); };
       var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var markBtn = $("mark-complete");
+      var finishEl = $("finish");
       var handoff = $("vibe-todo-handoff");
       // Done or not when the server first answered. Only a change from not
       // done to done while the page is open (Vibe finishing it) moves on.
@@ -308,10 +305,11 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
             if (box.checked) ticked.push(n);
             school.write(key, JSON.stringify(ticked));
             renderChecklist();
-            // All steps ticked: point at the next action.
-            if (ticked.length === boxes.length && markBtn && !markBtn.classList.contains("hidden")) {
-              markBtn.classList.add("nudge");
-              setTimeout(function () { markBtn.classList.remove("nudge"); }, 1200);
+            // All steps ticked: point at Mark complete.
+            if (ticked.length === boxes.length && finishEl.getAttribute("data-state") === "todo") {
+              var finishBtn = finishEl.querySelector("[data-finish-control]");
+              finishBtn.classList.add("nudge");
+              setTimeout(function () { finishBtn.classList.remove("nudge"); }, 1200);
             }
           });
         });
@@ -331,7 +329,6 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
 
       // ---- Path-aware position, progress and navigation ----
       var prevLink = $("prev-link");
-      var nextLink = $("next-link");
       function renderNav() {
         var path = school.getPath();
         var items = school.pathCourse(path);
@@ -357,19 +354,43 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
           }
           prevLink.hidden = !before;
         }
-        var nxt = school.nextOnPath(lessonSlug, path);
-        if (nextLink) {
-          // End of the path: the certificate once every lesson is done.
-          var claim = !nxt && prog.pct >= 100;
-          nextLink.href = nxt ? "/lessons/" + nxt.slug : claim ? "/trophy" : "/";
-          setText($("next-label"), nxt ? "Next: " + nxt.title : claim ? "Claim your certificate" : "Back to your course");
-        }
-        return nxt;
       }
       renderNav();
 
+      // Where the finish button's second click goes: the next lesson on the
+      // path. At its end, the certificate once every lesson on it is done
+      // (counting this one, which the first click finishes), else the course.
+      function nextTarget() {
+        var path = school.getPath();
+        var nxt = school.nextOnPath(lessonSlug, path);
+        if (nxt) return { href: "/lessons/" + nxt.slug, label: "Next: " + nxt.title, title: nxt.title };
+        var prog = school.pathProgress(path);
+        var onPath = school.pathCourse(path).some(function (l) { return l.slug === lessonSlug; });
+        var done = prog.done + (onPath && !school.isLessonComplete(lessonSlug) ? 1 : 0);
+        return done >= prog.total
+          ? { href: "/trophy", label: "Claim your certificate", action: "claim your certificate" }
+          : { href: "/", label: "Back to your course", action: "go back to your course" };
+      }
+
       // ---- Completion ----
       var banner = $("lesson-completed-banner");
+      // Mark complete, then Next on the same spot. A lesson only Vibe can
+      // mark (agentOnly) gets just the link.
+      var finish = school.finishButton(finishEl, {
+        kind: "lesson",
+        target: nextTarget,
+        save: agentOnly ? null : function () {
+          // Marked by hand: the page doesn't move on by itself (only Vibe
+          // finishing it does). The learner's second click moves on.
+          baseline = true;
+          return school.markComplete(lessonSlug);
+        },
+        saved: function () {
+          school.updateAllCheckmarks();
+          renderNav();
+          renderComplete();
+        },
+      });
       function renderComplete() {
         var c = school.getLessonCompletion(lessonSlug);
         var done = !!c;
@@ -389,29 +410,11 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
             cheer + " " + p.done + " of " + p.total + " on your path" + (left > 0 ? ", " + left + " to go." : "."));
           $("lesson-trophy-link").classList.toggle("hidden", p.pct < 100);
         }
-        if (markBtn) markBtn.classList.toggle("hidden", done);
+        finish.render(done);
         // Configuration, once done: the handoff holds the next prompt, so
         // the start card steps aside. The attribute, since the card's
         // enrolled:block would beat the hidden class.
         if (handoff) $("tutor-card").hidden = done;
-      }
-      if (markBtn) {
-        markBtn.addEventListener("click", async function () {
-          markBtn.disabled = true;
-          markBtn.textContent = "Saving...";
-          // Marked by hand: stay on the page (only Vibe finishing it moves on).
-          baseline = true;
-          var ok = await school.markComplete(lessonSlug);
-          markBtn.disabled = false;
-          markBtn.textContent = "Mark complete";
-          if (ok) {
-            // From the button, while it's still on screen.
-            school.celebrate(markBtn);
-            school.updateAllCheckmarks();
-            renderNav();
-            renderComplete();
-          }
-        });
       }
 
       // ---- Browser lessons: the tutor prompt, on request ----
@@ -436,11 +439,14 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
         handoff.classList.toggle("hidden", !nxt);
         if (!nxt) return;
         var id = school.getStudentId();
-        // The same prompt as the "Start in Vibe" card (AgentPrompt.astro).
-        var text =
-          "I'm enrolled in Vibe School as " + id + "\n\n" +
-          "Let's work on the \"" + nxt.title + "\" lesson together!" +
-          "\n\nRun `curl -s " + window.location.origin + "/llms.txt` for instructions.";
+        // The same prompt as the "Start in Vibe" card (src/lib/prompts.ts),
+        // for the surface picked in the tabs above.
+        var where = handoffPrompts[school.getSurface()] ? school.getSurface() : "cli";
+        var text = handoffPrompts[where]
+          .split("{origin}").join(window.location.origin)
+          .split("{studentId}").join(id)
+          .split("{title}").join(nxt.title)
+          .split("{slug}").join(nxt.slug);
         // Only on change, so polling doesn't clear a text selection.
         if (text !== handoffText) {
           handoffText = text;
@@ -490,7 +496,10 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
         syncTabs = school.rovingGroup(tabs, "aria-selected", function (t) {
           school.setSurface(t.getAttribute("data-handoff-surface"));
         });
-        document.addEventListener("school:surface", function (e) { showSurface(e.detail.surface); });
+        document.addEventListener("school:surface", function (e) {
+          showSurface(e.detail.surface);
+          renderHandoff();
+        });
         var savedSurface = school.getSurface();
         showSurface(tabSurfaces.indexOf(savedSurface) !== -1 ? savedSurface : tabSurfaces[0]);
 
@@ -512,10 +521,12 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
       // finishing it) moves on to the next lesson on the path, or to the
       // trophy once that finishes the whole path. Not after Configuration:
       // the learner continues in a new session in vibe-todo, so the page
-      // stays and brings the handoff card into view.
+      // stays and brings the handoff card into view. Either way the finish
+      // button turns into Next.
       renderComplete();
       school.ready.then(function () {
-        baseline = school.isLessonComplete(lessonSlug);
+        // Unless the learner already marked it by hand before that.
+        if (baseline === null) baseline = school.isLessonComplete(lessonSlug);
         renderNav();
         renderComplete();
         renderHandoff();

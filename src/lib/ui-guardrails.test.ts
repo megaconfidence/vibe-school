@@ -59,6 +59,16 @@ const EM_DASH = /\u2014|&mdash;|&#8212;|&#x2014;|\\u2014/i;
 // Inputs nobody types into, so they don't take .field.
 const NON_TEXT_INPUT =
   /^(?:checkbox|radio|hidden|range|color|file|submit|button|reset|image)$/;
+// A control's whole label: "Mark complete", "Mark as done".
+const MARK_COMPLETE = /^\W*mark (?:as )?(?:complete|done)\W*$/i;
+// A label that leads on: "Next: Skills", "All exercises", "Back to the course".
+const NEXT_CONTROL =
+  /\bNext\b|\bAll exercises\b|\bBack to (?:the|your) course\b/;
+// The pages that end with the finish-and-continue button.
+const finishPages = [
+  join("src", "pages", "lessons", "[slug].astro"),
+  join("src", "pages", "exercises", "[slug].astro"),
+];
 
 // ---------- Helpers ----------
 
@@ -146,30 +156,37 @@ interface FormControl {
   line: number;
 }
 
+/** Where an opening tag ends: the index of its closing `>`, scanning from
+ * `from` (just past the tag name) over quoted values and {...} expressions. */
+function tagEnd(src: string, from: number): number {
+  let end = from;
+  let depth = 0;
+  let quote = "";
+  while (end < src.length) {
+    const c = src[end];
+    if (quote) {
+      if (c === quote) quote = "";
+    } else if (c === '"' || c === "'" || c === "`") {
+      quote = c;
+    } else if (c === "{") {
+      depth++;
+    } else if (c === "}") {
+      depth--;
+    } else if (c === ">" && depth === 0) {
+      break;
+    }
+    end++;
+  }
+  return end;
+}
+
 /** Opening tags of <input>, <select>, and <textarea>, even when they span
  * lines or hold {...} expressions. */
 function formControlTags(src: string): FormControl[] {
   const tags: FormControl[] = [];
   for (const m of src.matchAll(/<(input|select|textarea)\b/g)) {
     const start = m.index ?? 0;
-    let end = start + m[0].length;
-    let depth = 0;
-    let quote = "";
-    while (end < src.length) {
-      const c = src[end];
-      if (quote) {
-        if (c === quote) quote = "";
-      } else if (c === '"' || c === "'" || c === "`") {
-        quote = c;
-      } else if (c === "{") {
-        depth++;
-      } else if (c === "}") {
-        depth--;
-      } else if (c === ">" && depth === 0) {
-        break;
-      }
-      end++;
-    }
+    const end = tagEnd(src, start + m[0].length);
     tags.push({
       name: m[1],
       tag: src.slice(start, end + 1),
@@ -262,6 +279,41 @@ function backLinkIssues(src: string): string[] {
     }
   }
   return hits;
+}
+
+/** Links and buttons with their text, minus tags and entities. Text in a
+ * {...} expression stays, so `{next ? `Next: ${t}` : "Back"}` reads "Next". */
+function controls(src: string): { line: number; text: string }[] {
+  const found: { line: number; text: string }[] = [];
+  for (const m of src.matchAll(/<(a|button)\b/g)) {
+    const start = m.index ?? 0;
+    const open = tagEnd(src, start + m[0].length);
+    const close = src.indexOf(`</${m[1]}>`, open);
+    if (close === -1) continue;
+    const text = src
+      .slice(open + 1, close)
+      .replace(/<[^>]*>|&[#\w]+;/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    found.push({ line: lineOf(src, start), text });
+  }
+  return found;
+}
+
+/** Buttons and links labelled "Mark complete" (or "Mark as done"). Only
+ * FinishButton marks a page done. */
+function markCompleteControls(src: string): string[] {
+  return controls(src)
+    .filter((c) => MARK_COMPLETE.test(c.text))
+    .map((c) => `${c.line}: ${c.text}`);
+}
+
+/** Buttons and links that lead on to what's next. On lesson and exercise
+ * pages, that's FinishButton's second step. */
+function nextControls(src: string): string[] {
+  return controls(src)
+    .filter((c) => NEXT_CONTROL.test(c.text))
+    .map((c) => `${c.line}: ${c.text}`);
 }
 
 /** An element, found by id, from its opening tag to the matching close. */
@@ -363,6 +415,22 @@ describe("UI design system guardrails (DESIGN.md)", () => {
 
   it("uses .back-link for the Course and Exercises links at the top of pages", () => {
     expect(check(astroFiles, backLinkIssues)).toEqual([]);
+  });
+
+  it("ends lessons and exercises with one finish button, not Mark complete beside Next", () => {
+    for (const file of finishPages) {
+      const src = stripComments(read(file));
+      expect(src.match(/<FinishButton\b/g) ?? [], file).toHaveLength(1);
+      // The button's script owns its label, so no page builds its own.
+      expect(src, file).not.toMatch(/\bmark complete\b/i);
+    }
+    expect([
+      ...check(finishPages, nextControls),
+      ...check(
+        astroFiles.filter((f) => !f.endsWith("FinishButton.astro")),
+        markCompleteControls,
+      ),
+    ]).toEqual([]);
   });
 });
 
@@ -466,5 +534,21 @@ describe("guardrail checks catch what they should", () => {
     expect(
       elementById('<div id="x"><div>a</div><b>c</b></div><p>z</p>', "x"),
     ).toBe('<div id="x"><div>a</div><b>c</b></div>');
+    // The old pair: a Mark complete button beside a separate Next link.
+    const pair = [
+      '<button type="button" id="mark-complete" class:list={["hidden", a ? "btn" : "link"]} title={a ? undefined : "Vibe marks it."}>Mark complete</button>',
+      '<a id="next-link" href="/" class="btn btn-primary btn-lg"><span>{next ? "Next: " + next.title : "Back to the course"}</span> <span class="arrow">&rarr;</span></a>',
+      '<a id="ex-all" href="/exercises" class="btn btn-primary btn-lg">All exercises <span class="arrow">&rarr;</span></a>',
+    ].join("\n");
+    expect(markCompleteControls(pair)).toEqual(["1: Mark complete"]);
+    expect(nextControls(pair)).toHaveLength(2);
+    const finish = [
+      '<FinishButton href="/lessons/skills" label={"Next: " + next.title} />',
+      "<p>Click <strong>Mark complete</strong> below.</p>",
+      '<a href="/" class="back-link">&larr; Course</a>',
+    ].join("\n");
+    expect([...markCompleteControls(finish), ...nextControls(finish)]).toEqual(
+      [],
+    );
   });
 });

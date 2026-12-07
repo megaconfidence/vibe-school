@@ -6,9 +6,13 @@
 //
 // Exercise page: the same rhythm as a lesson page. A header, one way to
 // start (the prompt card), the brief folded away, then one row of
-// navigation. Navigation never marks an exercise complete.
+// navigation ending in the finish-and-continue button (FinishButton): its
+// first click marks the exercise done, its second goes to the next exercise
+// for the student's surface. Navigation never marks an exercise complete;
+// that's Vibe's job, or that first click.
 import { getCollection, render } from "astro:content";
 import AgentPrompt from "../../components/AgentPrompt.astro";
+import FinishButton from "../../components/FinishButton.astro";
 import PixelM from "../../components/PixelM.astro";
 import Base from "../../layouts/Base.astro";
 import { PATH_SURFACE } from "../../lib/paths";
@@ -92,19 +96,13 @@ const next = all[i + 1] ?? null;
     </article>
   </details>
 
-  <!-- Bottom: navigation and completion are separate -->
+  <!-- Bottom: Previous, then Mark complete and Next on the same spot -->
   <nav class="mt-14 border-t hairline pt-8" aria-label="Exercise">
-    <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-4">
       {prev ? (
-        <a id="ex-prev" href={`/exercises/${prev.data.slug}`} class="text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; <span id="ex-prev-title">{prev.data.title}</span></a>
+        <a id="ex-prev" href={`/exercises/${prev.data.slug}`} class="inline-flex min-h-12 items-center gap-1.5 text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">&larr; <span id="ex-prev-title">{prev.data.title}</span></a>
       ) : <span></span>}
-      <div class="ml-auto flex flex-wrap items-center gap-4">
-        <button type="button" id="mark-complete" class="hidden cursor-pointer text-sm text-[var(--text-muted)] underline decoration-[var(--hair-strong)] underline-offset-4 hover:text-[var(--text)]" title="Vibe usually marks exercises done for you.">Mark complete</button>
-        {next && (
-          <a id="ex-next" href={`/exercises/${next.data.slug}`} class="btn btn-primary btn-lg">Next: <span id="ex-next-title">{next.data.title}</span> <span class="arrow" aria-hidden="true">&rarr;</span></a>
-        )}
-        <a id="ex-all" href="/exercises" class:list={["btn btn-primary btn-lg", next && "hidden"]}>All exercises <span class="arrow" aria-hidden="true">&rarr;</span></a>
-      </div>
+      <FinishButton href={next ? `/exercises/${next.data.slug}` : "/exercises"} label={next ? `Next: ${next.data.title}` : "All exercises"} />
     </div>
   </nav>
   <p class="mt-8 text-sm text-[var(--text-muted)]">
@@ -124,18 +122,9 @@ const next = all[i + 1] ?? null;
       // Previous and next follow your path: skip exercises for surfaces
       // you're not using.
       var want = PATH_SURFACE[school.getPath()] || null;
+      var fits = function (e) { return !want || e.surfaces.indexOf(want) !== -1; };
+      var at = ORDER.findIndex(function (e) { return e.slug === exerciseSlug; });
       if (want) {
-        var fits = function (e) { return e.surfaces.indexOf(want) !== -1; };
-        var at = ORDER.findIndex(function (e) { return e.slug === exerciseSlug; });
-        var nx = ORDER.slice(at + 1).find(fits);
-        var link = $("ex-next");
-        if (nx && link) {
-          link.href = "/exercises/" + nx.slug;
-          $("ex-next-title").textContent = nx.title;
-        } else {
-          if (link) link.classList.add("hidden");
-          $("ex-all").classList.remove("hidden");
-        }
         var pv = ORDER.slice(0, at).reverse().find(fits);
         var back = $("ex-prev");
         if (back) {
@@ -143,26 +132,30 @@ const next = all[i + 1] ?? null;
             back.href = "/exercises/" + pv.slug;
             $("ex-prev-title").textContent = pv.title;
           } else {
-            back.classList.add("hidden");
+            back.hidden = true;
           }
         }
       }
-      var btn = $("mark-complete");
+      // Mark complete, then Next on the same spot: the next exercise that
+      // fits, else all of them.
+      var nx = ORDER.slice(at + 1).find(fits);
+      var finish = school.finishButton($("finish"), {
+        kind: "exercise",
+        target: function () {
+          return nx
+            ? { href: "/exercises/" + nx.slug, label: "Next: " + nx.title, title: nx.title }
+            : { href: "/exercises", label: "All exercises", action: "see all exercises" };
+        },
+        save: function () { return school.markExerciseComplete(exerciseSlug); },
+        saved: function () { school.updateAllCheckmarks(); render(); },
+      });
       function render() {
         var c = school.getExerciseCompletion(exerciseSlug);
         var banner = $("exercise-completed-banner");
         if (c && banner.classList.contains("hidden")) banner.classList.add("banner-in");
         banner.classList.toggle("hidden", !c);
-        btn.classList.toggle("hidden", !!c);
+        finish.render(!!c);
       }
-      btn.addEventListener("click", async function () {
-        btn.disabled = true;
-        btn.textContent = "Saving...";
-        var ok = await school.markExerciseComplete(exerciseSlug);
-        btn.disabled = false;
-        btn.textContent = "Mark complete";
-        if (ok) { school.updateAllCheckmarks(); render(); school.celebrate($("exercise-completed-banner")); }
-      });
       render();
       school.ready.then(render);
       school.onProgress(render);

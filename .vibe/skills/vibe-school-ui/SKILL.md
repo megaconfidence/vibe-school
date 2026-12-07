@@ -32,6 +32,7 @@ The test reads every `.astro` file under `src/layouts/`, `src/components/`, and 
 - **Back links:** the `← Course` (or `← Exercises`) link at the top of a secondary page uses `.back-link`.
 - **No em dashes** in rendered copy: not the character (U+2014), `&mdash;`, `&#8212;`, or `\u2014`.
 - **Shell:** `Disenroll` appears only inside `#pass-popover`, and the footer links are exactly Docs, Discord, Feedback, and About.
+- **Finish and continue:** lesson and exercise pages end with one `<FinishButton>` (Mark complete, then Next on the same spot, run by `school.finishButton`). Reuse it for anything a learner finishes; never add a separate Mark complete button or link beside a Next button.
 
 ## Also follow (checked in review)
 

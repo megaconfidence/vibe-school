@@ -497,6 +497,186 @@
       return this._complete({ exerciseSlug: exerciseSlug });
     },
 
+    // The finish-and-continue button at the end of a lesson or exercise
+    // (FinishButton.astro): one control, two clicks on the same spot. The
+    // first marks the page done, then the button turns into the link to
+    // what's next and the second click follows it. The line under it says
+    // so before the first click. Options:
+    //   kind    "lesson" or "exercise"
+    //   target  () => where the second click goes: { href, label, title }
+    //           for the next lesson or exercise, else { href, label,
+    //           action }, such as "claim your certificate"
+    //   save    () => a promise, truthy once saved. Leave it out where only
+    //           Vibe marks it done: then it's just the link.
+    //   saved   () => runs after a save, to redraw the rest of the page
+    // Call render(done) whenever progress changes.
+    finishButton: function (root, opts) {
+      const control = root.querySelector("[data-finish-control]");
+      const face = root.querySelector("[data-finish-face]");
+      const label = root.querySelector("[data-finish-label]");
+      const tick = root.querySelector("[data-finish-tick]");
+      const arrow = root.querySelector("[data-finish-arrow]");
+      const hint = root.querySelector(".finish-hint");
+      const hintText = root.querySelector("[data-finish-hint]");
+      const live = root.querySelector("[data-finish-live]");
+      const kind = opts.kind || "lesson";
+      const Kind = kind.charAt(0).toUpperCase() + kind.slice(1);
+      // "link" (visitors, or only Vibe marks it), "todo", "saving", "done".
+      let state = null;
+      // Marked done with this button: the line under it says to click
+      // again, and a poll sent before the save landed can't undo it here.
+      let clicked = false;
+      // Clicks this soon after it turns into Next are ignored, so a quick
+      // double-click can't skip past the change.
+      let readyAt = 0;
+      let settle = 0;
+
+      const setText = (el, text) => {
+        if (el.textContent !== text) el.textContent = text;
+      };
+      const setAttr = (name, value) => {
+        if (value === null) control.removeAttribute(name);
+        else if (control.getAttribute(name) !== value)
+          control.setAttribute(name, value);
+      };
+      // "go to the next lesson, Skills", or the target's own action.
+      const toward = (t, verb) =>
+        t.title ? `${verb} the next ${kind}, ${t.title}` : t.action;
+      const reduced = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const replay = (el) => {
+        el.classList.remove("finish-in");
+        el.getBoundingClientRect();
+        el.classList.add("finish-in");
+      };
+
+      // Step 1 is a button (Mark complete), step 2 the link to what's next.
+      function draw(next) {
+        const t = opts.target();
+        const pressing = next === "todo" || next === "saving";
+        state = next;
+        root.setAttribute("data-state", next);
+        setAttr("href", t.href);
+        setAttr("role", pressing ? "button" : null);
+        setAttr("aria-disabled", next === "saving" ? "true" : null);
+        setAttr("aria-busy", next === "saving" ? "true" : null);
+        setAttr("aria-describedby", next === "link" ? null : hint.id);
+        tick.hidden = next !== "todo";
+        arrow.hidden = pressing;
+        hint.hidden = next === "link";
+        if (next === "todo") {
+          setText(label, "Mark complete");
+          setText(
+            hintText,
+            `Marks this ${kind} done. Click again to ${toward(t, "go to")}.`,
+          );
+        } else if (next === "saving") {
+          setText(label, "Saving...");
+        } else {
+          setText(label, t.label);
+          if (next === "done") {
+            setText(
+              hintText,
+              clicked
+                ? `${Kind} done. Click again to ${toward(t, "start")}.`
+                : `${Kind} done.`,
+            );
+          }
+        }
+      }
+
+      // Another step: the button eases from its old width to the new one
+      // as its label fades in (--dur-2, none under reduced motion). While
+      // saving it keeps its width, so nothing jumps.
+      function change(next) {
+        const from = control.getBoundingClientRect().width;
+        clearTimeout(settle);
+        control.classList.remove("is-morphing");
+        control.style.width = "";
+        draw(next);
+        if (next === "saving") {
+          control.style.width = `${from}px`;
+          return;
+        }
+        if (reduced()) return;
+        replay(face);
+        replay(hint);
+        const to = control.getBoundingClientRect().width;
+        if (Math.abs(to - from) < 1) return;
+        control.style.width = `${from}px`;
+        control.getBoundingClientRect();
+        control.classList.add("is-morphing");
+        control.style.width = `${to}px`;
+        settle = setTimeout(() => {
+          control.classList.remove("is-morphing");
+          control.style.width = "";
+        }, 400);
+      }
+
+      control.addEventListener("click", async (e) => {
+        if (state === "link") return;
+        if (state === "done") {
+          // The link does the rest, unless it only just turned into Next.
+          if (performance.now() < readyAt) e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        if (state !== "todo") return;
+        change("saving");
+        let ok = null;
+        try {
+          ok = await opts.save();
+        } catch (_e) {}
+        if (!ok) {
+          change("todo");
+          setText(live, "");
+          this.toast("Couldn't save. Try again.");
+          return;
+        }
+        clicked = true;
+        readyAt = performance.now() + 400;
+        this.celebrate(control);
+        change("done");
+        setText(
+          live,
+          `Marked complete. Press again to ${toward(opts.target(), "go to")}.`,
+        );
+        // Safari doesn't focus links on click: keep focus here, so Enter or
+        // Space goes on.
+        if (document.activeElement === document.body) {
+          control.focus({ preventScroll: true });
+        }
+        if (opts.saved) opts.saved();
+      });
+      // Space works like a button's in both steps, and a held key doesn't
+      // click again.
+      control.addEventListener("keydown", (e) => {
+        if (state === "link") return;
+        if (e.key === " " || (e.key === "Enter" && e.repeat)) {
+          e.preventDefault();
+        }
+      });
+      control.addEventListener("keyup", (e) => {
+        if (state !== "link" && e.key === " ") control.click();
+      });
+
+      return {
+        render: (done) => {
+          // A save in flight decides the next step itself.
+          if (state === "saving") return;
+          let next = "link";
+          if (opts.save) next = done || clicked ? "done" : "todo";
+          if (state === null || next === state) {
+            draw(next);
+            return;
+          }
+          // Vibe finished it while the page was open: the same guard.
+          if (next === "done") readyAt = performance.now() + 400;
+          change(next);
+        },
+      };
+    },
+
     // Listeners re-render when progress changes (polling, enrollment).
     _listeners: [],
     onProgress: function (fn) {
