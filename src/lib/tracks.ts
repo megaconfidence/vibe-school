@@ -65,9 +65,9 @@ export const TRACK_ICONS: Record<Track, string> = {
 };
 
 export const SURFACE_BLURBS: Record<Surface, string> = {
-  cli: "In your terminal",
-  vscode: "In your editor",
-  desktop: "The desktop app",
-  "code-web": "In the cloud",
-  work: "Research, docs and tasks",
+  cli: "Code mode in your terminal",
+  vscode: "Code mode inside your editor",
+  desktop: "Work and Code in one desktop app",
+  "code-web": "Code mode in a cloud sandbox",
+  work: "Work mode on web or Desktop",
 };

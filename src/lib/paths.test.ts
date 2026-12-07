@@ -91,7 +91,12 @@ describe("path navigation", () => {
     "projects",
   ];
   it("filters to the path in course order", () => {
-    expect(pathSlugs("work", all)).toEqual(["surfaces", "work", "projects"]);
+    expect(pathSlugs("work", all)).toEqual([
+      "interview",
+      "surfaces",
+      "work",
+      "projects",
+    ]);
     expect(pathSlugs("all", all)).toEqual(all);
   });
   it("finds the next lesson on the path, even from off the path", () => {
@@ -100,9 +105,15 @@ describe("path navigation", () => {
     expect(nextOnPath("projects", "work", all)).toBeNull();
   });
   it("finds the first unfinished lesson", () => {
-    expect(upNext("work", all, new Set(["surfaces"]))).toBe("work");
+    expect(upNext("work", all, new Set(["interview", "surfaces"]))).toBe(
+      "work",
+    );
     expect(
-      upNext("work", all, new Set(["surfaces", "work", "projects"])),
+      upNext(
+        "work",
+        all,
+        new Set(["interview", "surfaces", "work", "projects"]),
+      ),
     ).toBeNull();
   });
 });

@@ -69,8 +69,16 @@ export const PATHS: Record<Exclude<PathId, "all">, string[]> = {
     "code-web",
     "work",
   ],
-  // Work-only learners use the browser: no Vibe Code install or interview.
-  work: ["surfaces", "work", "projects", "connectors", "canvas", "automations"],
+  // Work-only learners use Vibe Work on the web or in Desktop: no Vibe Code install needed.
+  work: [
+    "interview",
+    "surfaces",
+    "work",
+    "projects",
+    "connectors",
+    "canvas",
+    "automations",
+  ],
   "team-lead": [
     "installation",
     "interview",

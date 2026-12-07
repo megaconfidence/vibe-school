@@ -4,12 +4,12 @@ slug: interview
 description: "Tell Vibe a bit about yourself so it can tailor the course to you."
 order: 2
 track: start
-surfaces: [cli, vscode, desktop]
+surfaces: [work, cli, vscode, desktop]
 quiz: false
-agentOnly: true
+agentOnly: false
 goals:
   - "Pick fast track or thorough for the course"
-  - "Share your background so Vibe can tailor lessons"
+  - "Share your background and AI tools you already use"
   - "Change any answer later just by asking"
 minutes: 5
 checklist: []
@@ -18,7 +18,26 @@ agentInstructions: |
   used to personalize the rest of the course. Tell the student they can
   update any answer later just by asking you to change it.
 
-  Before asking anything, auto-detect two things and don't ask about them:
+  Check whether you have a shell tool (Vibe Code CLI, VS Code, Desktop
+  local session) or are running in Vibe Work (web/Desktop with Open URL
+  only).
+  - If you have a shell tool: auto-detect OS (`uname`) and surface, fetch
+    `{origin}/api/profile/<studentId>`, and save answers with PUT
+    `{origin}/api/profile/<studentId>` before marking the lesson complete.
+  - If you are running in Vibe Work (no shell tool): read the student's
+    profile via Open URL if available, run the same friendly 2-step
+    interview right in the chat, summarize how you will tailor the next
+    lessons (especially relative to tools they already use like ChatGPT,
+    Claude, or markdown workflows), and tell them to click **Mark
+    complete** on the lesson page when finished.
+
+  Pay special attention to which AI tools and workflows the student
+  already uses (ChatGPT Projects/Custom GPTs, Claude Projects/Skills,
+  Gemini, Copilot, Cursor, markdown prompt files): most learners are not
+  new to AI and want to know how Vibe compares and where it is stronger.
+
+  Before asking anything (when you have a shell tool), auto-detect two
+  things and don't ask about them:
 
   - The operating system: inspect the environment (for example `uname`,
     or the OS environment variable on Windows). Report "macos", "linux"
@@ -31,13 +50,14 @@ agentInstructions: |
     reasonable confidence, don't guess and don't report a surface yet.
 
   Also read the current profile first with
-  `curl -s {origin}/api/profile/<studentId>`. The student may already
-  have picked a role on the homepage (role: "developer", "team-lead" or
-  "knowledge-worker"). If role is set, don't ask about it: mention it in
-  one line ("You told us you're a team lead") and use it to tailor the
-  course. Developers and team leads will build one project, vibe-todo,
-  through the Code lessons; knowledge workers may prefer the Work
-  lessons and can skip the Code track.
+  `curl -s {origin}/api/profile/<studentId>` (or Open URL in Work). The
+  student may already have picked a role on /start (role: "developer",
+  "team-lead" or "knowledge-worker"). If role is set, don't ask about it:
+  mention it in one line ("You told us you're a knowledge worker") and
+  use it to tailor the course. Developers and team leads build one
+  project, vibe-todo, through the Code lessons; knowledge workers focus
+  on Work mode (Projects, Connectors, Canvas, Skills, and Scheduled
+  tasks) with zero coding required.
 
   Report what you detected in a single call, for example:
   `curl -s -X PUT {origin}/api/profile/<studentId> -H 'Content-Type: application/json' -d '{"os":"macos","surfaces":["cli"]}'`
@@ -173,7 +193,7 @@ If you go fast track, Vibe asks one more optional, free-form question about your
 
 Vibe also detects your operating system and, when it can, which surface you're using, so you don't have to tell it.
 
-If you picked a role on the homepage (developer, team lead, or knowledge worker), Vibe already knows it and won't ask again.
+If you picked a role on `/start` (developer, team lead, or knowledge worker), Vibe already knows it and won't ask again. Mention any AI tools you already use (like ChatGPT, Claude, or custom markdown prompt files) so Vibe can explain features relative to what you already know.
 
 You can change any answer later just by asking Vibe to update it.
 

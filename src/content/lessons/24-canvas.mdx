@@ -1,154 +1,131 @@
 ---
 title: "Canvas"
 slug: canvas
-description: "Upload files to Vibe Work and build documents, spreadsheets, mini apps, and images."
+description: "Work with real files and build editable documents, spreadsheets, slides, mini apps, and images in Canvas."
 order: 24
 track: work
 surfaces: [work]
 quiz: true
 goals:
-  - "Upload files and ask questions about them"
-  - "Edit, version, and export work in Canvas"
-  - "Analyze data with Code Interpreter"
-  - "Build spreadsheets, mini apps, and images"
+  - "Upload your own spreadsheets, docs, or PDFs and analyze them"
+  - "Create, edit, and version spreadsheets and documents in Canvas"
+  - "Export to Excel or open directly in Google Sheets"
+  - "Know when to use Code Interpreter, mini apps, and image generation"
 minutes: 20
-checklist:
-  - "Make a small CSV with columns month, region, units, revenue (or use any spreadsheet you have)"
-  - "Open chat.mistral.ai in Work, click + then Upload Files, and add the CSV"
-  - "Ask: Analyze the attached CSV, open it in a canvas as a table, then chart revenue by month for each region"
-  - "In Canvas, select a passage or cell and change it with Ask Work or by hand"
-  - "Use the version arrows to compare two versions"
-  - "Export the result, for example as CSV or Excel"
+checklist: []
 agentInstructions: |
   Cover these four topics:
 
-  1. Files: drag files into the chat or use + > Upload Files (several at
-     once, or a folder). Work keeps them in context for the whole chat.
-     Supported formats include PDF, Word, PowerPoint, Excel, CSV, images,
-     text and Markdown, JSON/YAML/XML, code files, email (EML, MSG), and
-     audio, which Work transcribes. Answers come from the uploaded
-     content. Uploads last for one chat; Libraries persist (see
-     {origin}/lessons/projects).
+  1. Working with your files: drag files into chat or click + > Upload
+     Files (one file, several files, or a whole folder; in Vibe Desktop
+     you can also attach local folders via + > Folders). Supported
+     formats include Excel (.xlsx), Google Sheets exports, PDF, Word,
+     PowerPoint, CSV, images, Markdown, email (EML, MSG), and audio
+     (automatically transcribed). Uploads stay in context for the current
+     chat; use a Library or Project for files you reuse across chats.
 
-  2. Canvas: the built-in editor where Work produces and refines text,
-     data, code, and presentations. It opens when Work decides it's
-     useful, or when the student asks for it ("open this in a canvas") or
-     types /canvas. The live + menu has no Tools entry (it has Upload
-     Files, Skills, Knowledge, Connectors, Projects, Libraries, Workflows
-     and Reset input), so never tell the student to enable Canvas or
-     image generation from a Tools menu. You can edit directly, open several Canvases as tabs,
-     move between versions and see tracked changes, select text to use the
-     Ask Work field, preview HTML, React, Mermaid, and Marp, and export
-     (for example slides as PowerPoint or a table as CSV/Excel).
+  2. Canvas: the live side-by-side editor where Work builds and refines
+     documents, spreadsheets, slide decks, and mini apps. It opens
+     automatically when useful, or whenever you ask ("open this in a
+     canvas") or type /canvas. Inside Canvas you can edit directly by
+     hand, highlight a passage or range and use Ask Work for targeted
+     changes, step through version history with tracked diffs, open
+     multiple Canvases as tabs, and export (Excel .xlsx, PowerPoint
+     .pptx, Google Sheets, PDF, CSV). Never tell the student to look for
+     a "Tools" item in the + menu.
 
-  3. Code Interpreter (paid plans only): a sandbox that runs Python and
-     TypeScript with no internet access, with pandas, numpy, and
-     matplotlib preinstalled. Describe the analysis in plain language and
-     it returns tables, charts, or files. It can't fetch URLs; upload the
-     file instead. Uploaded files are available for the current
-     conversation only. Use it for charts from real data, not image
-     generation.
+  3. Spreadsheets & Code Interpreter (paid plans): describe a spreadsheet
+     in plain language (for example a project tracker, budget, or vendor
+     comparison) or upload an existing Excel/spreadsheet file. Work
+     builds multi-sheet workbooks with real formulas in Canvas, and can
+     run Python/TypeScript via Code Interpreter (pandas, numpy,
+     matplotlib) to calculate metrics and plot charts from real data.
+     From Canvas, click the download icon for .xlsx or click "Open in
+     Google Sheets" to continue in Google Sheets. (On a free plan, Work
+     still opens tables and summaries cleanly in Canvas.)
 
-  4. Other Canvas outputs: spreadsheets (paid plans only) with multiple
-     sheets and formulas, exportable as .xlsx or opened in Google Sheets;
-     mini apps, self-contained React apps that run in Canvas, with a
-     preview and code view, a ZIP download, and a public share link; and
-     image generation (just ask for an image; uses Black Forest Labs
-     models, with daily limits by plan). Shared links
-     expose only the spreadsheet or app, not the chat.
+  4. Mini apps & image generation: ask for a self-contained interactive
+     React mini app right inside Canvas (preview, refine in chat, share
+     a public link that exposes only the app and never your chat), or
+     ask for custom images (describe subject, style, and aspect ratio).
+     Use Code Interpreter for real data charts, not image generation.
 
-  Then do the hands-on part. Create a small sample CSV on the student's
-  machine at ~/vibe-school/sales.csv (create the folder if needed) with a
-  header row month,region,units,revenue and about 12 to 24 rows of
-  plausible data across at least two regions and several months. Tell the
-  student the full path. Then have them, at https://chat.mistral.ai:
-  upload the CSV with + > Upload Files, and ask something like "Analyze the attached CSV, open it in Canvas as a
-  table, then chart revenue by month for each region." If they're on a
-  free plan without Code Interpreter, have them ask for the table and a
-  written summary in Canvas instead of a chart.
+  Then guide the hands-on part using real work material (NEVER ask a
+  knowledge worker to hand-craft a dummy CSV file):
+  - Offer two natural choices:
+    Option A: Upload a spreadsheet, report, or document they already have
+    (Excel, PDF, Word, or an export from Google Sheets) via + > Upload
+    Files and ask Work to analyze it in Canvas (summarize key findings,
+    build a clean table, or chart trends if on a paid plan).
+    Option B: Start fresh right in Canvas by asking Work to create a new
+    spreadsheet they'll actually use (for example: "Build a project
+    tracker spreadsheet with task, owner, status, due date, and priority
+    columns, plus a summary tab with formulas" or a quarterly budget).
+  - Have them make one edit inside Canvas (either by hand or selecting a
+    cell/passage with Ask Work), flip between versions with the version
+    arrows, and try exporting as Excel (.xlsx) or clicking "Open in
+    Google Sheets".
 
-  Verify completion by checking that ~/vibe-school/sales.csv exists and
-  has a header row plus data rows (for example with head and wc -l, or
-  Get-Content on Windows). Then
-  ask the student to confirm Work opened the data in Canvas and produced
-  the chart (or, on a free plan, the table and summary), and to describe
-  one insight it found.
+  Verify completion by asking which option they tried, what edit they
+  made in Canvas, and one insight or output they got out of it. If you
+  have a shell tool, mark complete via API; if you are in Vibe Work, tell
+  them to click **Mark complete** on the lesson page.
 ---
 
 
-Vibe Work isn't only a chat. Bring in files, and Work can produce real outputs: edited documents, data tables, charts, spreadsheets, small apps, and images. Most of that happens in [Canvas](/glossary#canvas), the editor that opens next to the chat. This lesson shows you each piece, then has you turn a CSV into a chart.
+Vibe Work isn't just a chat window. Bring in the documents and spreadsheets you already work with, or start a new one from scratch, and Work produces editable outputs right beside the conversation in [Canvas](/glossary#canvas): documents, multi-sheet spreadsheets, slide decks, interactive mini apps, and images.
 
-## Files
+## Working with your files
 
-Drag files into the chat, or click `+`, select `Upload Files`, and pick them. You can upload several at once or a whole folder, and Work keeps them in context for the rest of the chat.
+Drag files straight into chat, or click `+` and select `Upload Files` (single files, multiple files, or a whole folder). Work keeps them in context for the entire conversation.
 
 | Category | Formats |
 |---|---|
-| Documents | PDF, Word, PowerPoint, ODT, EPUB, RTF |
-| Spreadsheets | Excel, CSV, ODS, Numbers |
+| Spreadsheets | Excel (`.xlsx`), CSV, ODS, Numbers |
+| Documents | PDF, Word (`.docx`), PowerPoint (`.pptx`), ODT, EPUB, RTF |
 | Images | PNG, JPEG, WebP, GIF |
-| Text and data | TXT, Markdown, RST, LaTeX, JSON, JSONL, XML, YAML |
-| Code | Python, JavaScript/TypeScript, Go, Rust, SQL, and more |
-| Email | EML, MSG |
-| Audio | Recordings are transcribed, then answered from the transcript |
-
-Answers come from your files, not general knowledge. Use descriptive filenames and name the file in your prompt when you have several.
+| Text and data | TXT, Markdown, JSON, YAML, XML |
+| Email & audio | EML, MSG; audio files are transcribed automatically |
 
 <div class="callout">
-Uploads last for one chat. For documents you query again and again, use a Library or project files (see <a href="/lessons/projects">Projects</a>). Using Work in Desktop? You can also add local folders as context with <code>+</code> then <code>Folders</code>.
+Uploads last for one chat. For files you return to every week, put them in a Library or Project (see <a href="/lessons/projects">Projects</a>). In Vibe Desktop, you can also attach local folders with <code>+</code> then <code>Folders</code>.
 </div>
 
 ## Canvas
 
-You don't need to switch Canvas on. It opens when Work decides it's useful, for example when you ask for a document, a table, or slides. To open it yourself, ask Vibe to *"open it in a canvas"*, or type `/canvas`.
+Canvas opens automatically when Work produces a document, table, spreadsheet, or presentation, or whenever you ask (*"open this in a canvas"*) or type `/canvas`.
 
-In Canvas you can:
+Inside Canvas you can:
 
-- **Edit directly**: click anywhere to fix text, code, or data by hand.
-- **Ask Work**: select a passage to get the `Ask Work` field (*"make this more concise"*). Only the selection changes.
-- **Track versions**: use the arrows to move between versions, see what changed, and restore an old one.
-- **Preview**: the eye icon renders HTML, React components, [Mermaid](https://mermaid.js.org/) diagrams, and [Marp](https://marp.app/) slides.
-- **Export**: save a deck as PowerPoint or a table as CSV or Excel.
+- **Edit directly**: click any cell, slide, or paragraph to edit by hand.
+- **Ask Work**: highlight a specific section or range to change just that piece (*"tighten this paragraph"*).
+- **Compare versions**: use the version arrows to inspect changes and restore earlier drafts.
+- **Preview & export**: download spreadsheets as `.xlsx`, open them directly in **Google Sheets**, or export slides as PowerPoint (`.pptx`).
 
-Open several Canvases in one chat and they appear as tabs.
+## Spreadsheets & Google Sheets
+
+Upload an existing Excel workbook to clean up or summarize, or ask Work to build a new spreadsheet from scratch in plain language:
+
+```text
+Build a project tracker spreadsheet with task, owner, status, due date, and priority columns, plus a summary tab with formulas.
+```
+
+Work builds sheets with working formulas inside Canvas. Click any cell to edit, click `Expand` for full view, then either:
+
+- Click the download icon to save an **Excel (`.xlsx`)** file, or
+- Click **Open in Google Sheets** to continue editing in Google Sheets (note: later edits in Google Sheets don't sync back).
 
 ## Code Interpreter
 
-Code Interpreter runs Python and TypeScript in a sandbox inside Work. You describe what you want; Work writes and runs the code:
-
-```text
-Load this CSV and show the top 5 rows, then plot sales by month.
-```
-
-The sandbox has no internet access, and pandas, numpy, and matplotlib are preinstalled. It can't fetch files from URLs, so upload the file instead.
+On paid plans, Work runs Python and TypeScript in a built-in sandbox (`pandas`, `numpy`, `matplotlib` preinstalled) to analyze uploaded spreadsheets and generate accurate charts from your real numbers. Describe the analysis in plain language; Work writes and executes the code behind the scenes.
 
 <div class="callout">
-Code Interpreter and spreadsheets are available on <strong>paid plans only</strong>. On a free plan, Work can still read a CSV and show it as a table in Canvas.
+Code Interpreter and full multi-sheet spreadsheets are available on <strong>paid plans</strong>. On a free plan, Work still reads uploaded files and produces editable tables and written summaries in Canvas.
 </div>
 
-## Spreadsheets
+## Mini apps & images
 
-Ask for a spreadsheet in plain language (*"Build a project tracker with task, owner, status, due date, and priority columns"*). Work builds sheets with formulas, shown in the Canvas panel. Click any cell to edit, click `Expand` to open the full Canvas view, then:
+- **Mini apps:** ask for an interactive tool (*"Build a meeting cost calculator"* or *"Build a Pomodoro timer"*). Work renders a live React app inside Canvas with preview, code view, ZIP download, and a public share link (sharing exposes only the app, never your chat).
+- **Images:** describe subject, style, and aspect ratio in plain language, and refine in follow-up turns. Use Code Interpreter for charts from real data, not image generation.
 
-- Click the download icon to export an `.xlsx` file.
-- Click `Open in Google Sheets` to continue there. Changes don't sync back.
-
-## Mini apps
-
-Mini apps are self-contained React apps that run in Canvas:
-
-```text
-Build a Pomodoro timer with start, pause, and reset controls.
-```
-
-The app is interactive right away. Toggle between preview (eye icon) and code (`<>` icon), refine it in chat, and click the download icon for a ZIP of the source.
-
-## Image generation
-
-Ask for an image in plain language, and describe the subject, style, and aspect ratio. Follow up in the same chat to edit, or upload an image to a new chat and describe changes. Daily limits depend on your plan.
-
-<div class="callout">
-For charts from real data, use Code Interpreter, not image generation. Spreadsheets and mini apps can be shared with <code>Share</code> then <code>Link accessible to anyone</code>. The link shows only the spreadsheet or app, never your chat messages.
-</div>
-
-Learn more in the docs: [Files and Canvas](https://docs.mistral.ai/vibe/work/web/files-and-canvas), [Code Interpreter](https://docs.mistral.ai/vibe/work/web/code-interpreter), [Spreadsheets](https://docs.mistral.ai/vibe/work/web/spreadsheets), [Mini apps](https://docs.mistral.ai/vibe/work/web/mini-apps), and [Image generation](https://docs.mistral.ai/vibe/work/web/image-generation).
+Learn more in the docs: [Files and Canvas](https://docs.mistral.ai/vibe/work/web/files-and-canvas), [Spreadsheets](https://docs.mistral.ai/vibe/work/web/spreadsheets), [Code Interpreter](https://docs.mistral.ai/vibe/work/web/code-interpreter), [Mini apps](https://docs.mistral.ai/vibe/work/web/mini-apps), and [Image generation](https://docs.mistral.ai/vibe/work/web/image-generation).

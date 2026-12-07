@@ -12,14 +12,7 @@ goals:
   - "Schedule a prompt to run on its own"
   - "Keep unattended tasks read-only"
 minutes: 20
-checklist:
-  - "Open chat.mistral.ai in Work and ask for a short news digest on a topic you care about"
-  - "Refine the format once or twice until you like it"
-  - "Ask Work to save this as a skill, and check the description says when to use it"
-  - "Open Context, then Skills, and find your new skill"
-  - "Click Scheduled in the sidebar, then New task"
-  - "Write a read-only prompt that uses your skill, pick Weekly, Monday, 9:00, and save"
-  - "Check the task shows on the Scheduled page"
+checklist: []
 agentInstructions: |
   Cover these four topics:
 
@@ -74,7 +67,9 @@ agentInstructions: |
   the prompt it runs, plus the name and description of their new skill.
   Check that the prompt is read-only (no sending, posting, or modifying)
   and that the skill description says when to use it. Ask them to
-  confirm the task appears on the Scheduled page.
+  confirm the task appears on the Scheduled page. If you have a shell
+  tool, mark complete via API; if you are running in Vibe Work, tell them
+  to click **Mark complete** on the lesson page.
 ---
 
 
