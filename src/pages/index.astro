@@ -3,10 +3,11 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 // Modified for Vibe School.
-// Vibe School homepage: a short hero for visitors, what Vibe is, and a
-// read-only list of every lesson (enrollment lives on /start). Students get
-// two blocks: the one lesson to do next, and their path as a single numbered
-// list. The Vibe Pass lives in the top bar.
+// Vibe School homepage: a short hero for visitors, what to expect (how it
+// works, what you leave with, how long it takes), and a read-only list of
+// every lesson (enrollment lives on /start). Students get two blocks: the one
+// lesson to do next, and their path as a single numbered list. The Vibe Pass
+// lives in the top bar.
 
 import { getCollection } from "astro:content";
 import PixelM from "../components/PixelM.astro";
@@ -21,6 +22,17 @@ const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b
 const slugs = lessons.map((l) => l.data.slug);
 // "Change path" lists every path with its length.
 const paths = PATH_IDS.map((id) => ({ id, label: PATH_LABELS[id], count: pathSlugs(id, slugs).length }));
+// "How long it takes": the shortest and longest role path, added up from the
+// lessons' minutes and rounded to the half hour. The full course is every
+// lesson, not a path someone is steered to, so it stays out of the range.
+const minutesOf = new Map(lessons.map((l) => [l.data.slug, l.data.minutes ?? 0]));
+const pathHours = PATH_IDS.filter((id) => id !== "all").map(
+	(id) => Math.round(pathSlugs(id, slugs).reduce((sum, s) => sum + (minutesOf.get(s) ?? 0), 0) / 30) / 2,
+);
+const [fewestHours, mostHours] = [Math.min(...pathHours), Math.max(...pathHours)];
+const courseHours = fewestHours === mostHours ? `${mostHours}` : `${fewestHours} to ${mostHours}`;
+const lessonMinutes = lessons.flatMap((l) => (l.data.minutes ? [l.data.minutes] : []));
+const lessonLength = `${Math.min(...lessonMinutes)} to ${Math.max(...lessonMinutes)} minute`;
 // What the Up next card holds until the script fills in the student's own.
 const first = lessons[0].data;
 
@@ -80,24 +92,26 @@ const specimenPct = Math.round((100 * specimenDone) / specimenTotal);
     </div>
   </section>
 
-  <!-- ============ Visitors: what Vibe is ============ -->
+  <!-- ============ Visitors: what to expect ============ -->
+  <!-- The three things to know before starting: how it works, what you
+       leave with, and how long it takes (added up from the lessons). -->
   <section id="explainer" class="border-t hairline pt-14" aria-labelledby="explainer-heading">
-    <h2 id="explainer-heading" class="label">New to Vibe?</h2>
+    <h2 id="explainer-heading" class="label">What to expect</h2>
     <div class="mt-8 grid gap-x-12 gap-y-10 md:grid-cols-3">
       <div>
-        <img src="/pixel/computer.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
-        <h3 class="mt-4 font-display text-xl tracking-tight">What Vibe is</h3>
-        <p class="mt-2 leading-relaxed text-[var(--text-muted)]">Mistral's agent for coding and everyday work. By default it edits files in your project and asks before running shell commands.</p>
-      </div>
-      <div>
-        <img src="/pixel/layers-stack.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
-        <h3 class="mt-4 font-display text-xl tracking-tight">Two modes, five surfaces</h3>
-        <p class="mt-2 leading-relaxed text-[var(--text-muted)]"><strong class="font-medium text-[var(--text)]">Vibe Code</strong> runs in the CLI, VS Code, Desktop and Code Web. <strong class="font-medium text-[var(--text)]">Vibe Work</strong> handles research, documents and tasks in chat.mistral.ai and Desktop.</p>
-      </div>
-      <div>
         <img src="/pixel/m-lightbulb.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
-        <h3 class="mt-4 font-display text-xl tracking-tight">Start lessons from Vibe</h3>
-        <p class="mt-2 leading-relaxed text-[var(--text-muted)]">Install the <a class="theme-link" href="/plugin">Vibe School plugin</a>, then type <code class="font-mono text-[var(--text)]">/vibe-school:next</code> and Vibe starts your next lesson.</p>
+        <h3 class="mt-4 font-display text-xl tracking-tight">How it works</h3>
+        <p class="mt-2 leading-relaxed text-[var(--text-muted)]">Vibe itself is your tutor, inside your own Vibe app: on the web at chat.mistral.ai, in Vibe Desktop, the CLI, or VS Code. It covers <strong class="font-medium text-[var(--text)]">Work mode</strong> for knowledge workers and <strong class="font-medium text-[var(--text)]">Code mode</strong> for developers.</p>
+      </div>
+      <div>
+        <img src="/pixel/trophy.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
+        <h3 class="mt-4 font-display text-xl tracking-tight">What you'll leave with</h3>
+        <p class="mt-2 leading-relaxed text-[var(--text-muted)]">Hands-on workflows for your path. <strong class="font-medium text-[var(--text)]">Work:</strong> Projects, Connectors, Canvas, Skills, and scheduled tasks. <strong class="font-medium text-[var(--text)]">Code:</strong> a working <code class="font-mono text-[0.9375rem] text-[var(--text)]">vibe-todo</code> project with instructions, skills, agents, MCP, hooks, and a plugin. Then a certificate and a pixel sticker.</p>
+      </div>
+      <div>
+        <img src="/pixel/walking-orange.svg" alt="" class="pixel h-8 w-8" width="32" height="32" />
+        <h3 class="mt-4 font-display text-xl tracking-tight">How long it takes</h3>
+        <p class="mt-2 leading-relaxed text-[var(--text-muted)]"><strong class="font-medium text-[var(--text)]">About {courseHours} hours</strong>, depending on your path, in {lessonLength} lessons. Self-paced: stop any time and pick up where you left off.</p>
       </div>
     </div>
   </section>

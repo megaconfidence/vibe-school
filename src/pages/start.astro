@@ -3,13 +3,28 @@
 // Vibe Pass, and land on the first lesson of your path. Students who already
 // have a pass get the same two choices as preferences, and save new ones.
 // Which version shows is decided before first paint (.is-enrolled, main.css).
+// Under the choices: the path they lead to, how long it takes, and what the
+// learner leaves with.
 
 import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
-import { defaultPath, PATH_LABELS, pathSlugs } from "../lib/paths";
-import { SURFACE_BLURBS, SURFACE_ICONS, SURFACE_LABELS, SURFACES } from "../lib/tracks";
+import { defaultPath, PATH_IDS, PATH_LABELS, type PathId, pathSlugs } from "../lib/paths";
+import { SURFACE_ICONS, type Surface } from "../lib/tracks";
 
 export const prerender = true;
+
+// Four surfaces, two modes: Web and Desktop have Work and Code, the CLI and
+// VS Code are Code. Web gets a card per mode, so every card keeps one
+// surface id (saved on the profile, and the tab lesson pages open on).
+const surfaces: { id: Surface; label: string; blurb: string }[] = [
+	{ id: "work", label: "Web · Work mode", blurb: "Research, documents and spreadsheets at chat.mistral.ai. Nothing to install." },
+	{ id: "code-web", label: "Web · Code mode", blurb: "Cloud sessions on your GitHub or GitLab repo, at chat.mistral.ai." },
+	{ id: "desktop", label: "Vibe Desktop", blurb: "Work and Code modes in one app." },
+	{ id: "cli", label: "CLI", blurb: "Code mode in your terminal." },
+	{ id: "vscode", label: "VS Code", blurb: "Code mode in your editor. Other IDEs connect through ACP." },
+];
+// Picked until the learner (or this browser) chooses: a terminal developer.
+const firstSurface: Surface = "cli";
 
 const roles = [
 	{ id: "developer", label: "Developer", blurb: "I write and ship code.", icon: "/pixel/tool.svg" },
@@ -17,10 +32,38 @@ const roles = [
 	{ id: "knowledge-worker", label: "Knowledge worker", blurb: "I want research, docs and tasks done.", icon: "/pixel/briefcase.svg" },
 ];
 
+// What each path leaves the learner with, in one plain line.
+const OUTCOMES: Record<PathId, string> = {
+	all: "You'll take every lesson: build all of vibe-todo, try each surface and Vibe Work, plan a team rollout, and finish with a certificate.",
+	vscode: "You'll build vibe-todo step by step in VS Code with instructions, skills, custom agents, and MCP, and finish with a certificate.",
+	cli: "You'll build vibe-todo step by step with instructions, skills, custom agents, MCP, hooks, and a plugin, and finish with a certificate.",
+	desktop: "You'll build vibe-todo step by step with instructions, skills, and custom agents, try cloud sessions and Vibe Work, and finish with a certificate.",
+	work: "You'll set up Projects, Connectors, Canvas spreadsheets, Skills, and scheduled tasks in Vibe Work. No coding or install needed.",
+	"team-lead": "You'll set up vibe-todo with instructions, skills, agents, hooks, and a plugin, then plan your team's rollout and finish with a certificate.",
+};
+
+// Every path as "Terminal developer · 16 lessons · about 4h 30m", its time
+// added up from the lessons' minutes. Both scripts below read this table, so
+// the preview follows every pick; the preselected path renders before JS.
+const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order);
+const slugs = lessons.map((l) => l.data.slug);
+const minutesOf = new Map(lessons.map((l) => [l.data.slug, l.data.minutes ?? 0]));
+/** "about 2h" or "about 4h 30m": to the nearest half hour. */
+function aboutTime(minutes: number): string {
+	if (minutes < 45) return `about ${minutes} min`;
+	const halfHours = Math.round(minutes / 30);
+	return `about ${Math.floor(halfHours / 2)}h${halfHours % 2 ? " 30m" : ""}`;
+}
+const pathInfo = Object.fromEntries(
+	PATH_IDS.map((id) => {
+		const onPath = pathSlugs(id, slugs);
+		const minutes = onPath.reduce((sum, s) => sum + (minutesOf.get(s) ?? 0), 0);
+		const parts = [PATH_LABELS[id], `${onPath.length} lessons`, ...(minutes > 0 ? [aboutTime(minutes)] : [])];
+		return [id, { summary: parts.join(" · "), outcome: OUTCOMES[id] }];
+	}),
+) as Record<PathId, { summary: string; outcome: string }>;
 // Where the preselected choices lead, so the page reads right before JS runs.
-const slugs = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order).map((l) => l.data.slug);
-const firstPath = defaultPath(roles[0].id, SURFACES[0]);
-const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, slugs).length} lessons`;
+const firstPath = pathInfo[defaultPath(roles[0].id, firstSurface)];
 ---
 
 <Base title="Start the course" description="Pick where you'll use Vibe first and your role, then get a free Vibe Pass and start your first lesson." wide>
@@ -51,14 +94,15 @@ const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, sl
             <span class="enrolled:hidden">Where will you use Vibe first?</span>
             <span class="hidden enrolled:inline">Your main surface</span>
           </h2>
+          <p id="surface-hint" class="mt-2 text-[0.9375rem] text-[var(--text-muted)]">Four surfaces, two modes: Web and Desktop have Work and Code, while the CLI and VS Code are for Code.</p>
         </div>
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-labelledby="surface-heading">
-          {SURFACES.map((s, i) => (
-            <button type="button" class="choice flex cursor-pointer items-start gap-4 p-5" role="radio" aria-checked={i === 0 ? "true" : "false"} data-surface={s}>
-              <img src={SURFACE_ICONS[s]} alt="" class="pixel h-8 w-8 shrink-0" width="32" height="32" />
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-labelledby="surface-heading" aria-describedby="surface-hint">
+          {surfaces.map((s) => (
+            <button type="button" class="choice flex cursor-pointer items-start gap-4 p-5" role="radio" aria-checked={s.id === firstSurface ? "true" : "false"} data-surface={s.id}>
+              <img src={SURFACE_ICONS[s.id]} alt="" class="pixel h-8 w-8 shrink-0" width="32" height="32" />
               <span class="min-w-0">
-                <span class="block font-display text-lg leading-tight">{SURFACE_LABELS[s]}</span>
-                <span class="mt-1 block text-sm text-[var(--text-muted)]">{SURFACE_BLURBS[s]}</span>
+                <span class="block font-display text-lg leading-tight">{s.label}</span>
+                <span class="mt-1 block text-sm text-[var(--text-muted)]">{s.blurb}</span>
               </span>
             </button>
           ))}
@@ -86,8 +130,9 @@ const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, sl
       <!-- One action, under a hairline -->
       <div class="mt-14 border-t hairline pt-8 rise" style="--d:4">
         <div class="flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
-          <div class="min-w-0 flex-1 basis-72">
-            <p class="text-lg leading-snug"><span class="text-[var(--text-muted)]">Your path:</span> <span id="path-preview" class="font-medium">{firstPathSummary}</span></p>
+          <div class="min-w-0 flex-1 basis-72" data-paths={JSON.stringify(pathInfo)}>
+            <p class="text-lg leading-snug"><span class="text-[var(--text-muted)]">Your path:</span> <span id="path-preview" class="font-medium">{firstPath.summary}</span></p>
+            <p id="path-outcome" class="mt-2 text-[0.9375rem] leading-relaxed">{firstPath.outcome}</p>
             <p class="mt-2 text-sm text-[var(--text-muted)] enrolled:hidden">Your Vibe Pass is a free, anonymous ID that saves your progress.</p>
             <p class="mt-2 hidden text-sm text-[var(--text-muted)] enrolled:block">Finished lessons stay finished.</p>
           </div>
@@ -120,10 +165,12 @@ const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, sl
           }
           check("data-surface", school.getSurface() || (prof.surfaces || [])[0]);
           check("data-role", school.getRole() || prof.role);
-          if (!school.pathLabel) return;
-          var path = school.getPath();
-          document.getElementById("path-preview").textContent =
-            school.pathLabel(path) + " \u00b7 " + school.pathCourse(path).length + " lessons";
+          // The path they lead to: its length and time, and what it gives.
+          var paths = JSON.parse(document.querySelector("[data-paths]").getAttribute("data-paths"));
+          var info = paths[school.getPath()];
+          if (!info) return;
+          document.getElementById("path-preview").textContent = info.summary;
+          document.getElementById("path-outcome").textContent = info.outcome;
         })();
       </script>
     </div>
@@ -137,7 +184,15 @@ const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, sl
     const school = (window as unknown as { school: any }).school;
     const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
-    const summary = (path: PathId) => `${PATH_LABELS[path]} · ${school.pathCourse(path).length} lessons`;
+    // Every path's "Terminal developer · 16 lessons · about 4h 30m" and what
+    // the learner leaves with, built with the page from the lessons.
+    const paths: Partial<Record<PathId, { summary: string; outcome: string }>> = JSON.parse(
+      document.querySelector<HTMLElement>("[data-paths]")?.dataset.paths ?? "{}",
+    );
+    function showPath(path: PathId) {
+      preview.textContent = paths[path]?.summary ?? PATH_LABELS[path];
+      outcome.textContent = paths[path]?.outcome ?? "";
+    }
 
     // A radio group with roving tabindex, arrows, Home and End.
     function radio(attr: string, onPick: () => void) {
@@ -164,6 +219,7 @@ const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, sl
     const surface = radio("data-surface", update);
     const role = radio("data-role", update);
     const preview = $("path-preview");
+    const outcome = $("path-outcome");
     const saveButton = $("save-button");
 
     // Students: the choices saved now. Save only lights up for a change.
@@ -172,13 +228,13 @@ const firstPathSummary = `${PATH_LABELS[firstPath]} · ${pathSlugs(firstPath, sl
 
     function update() {
       if (!saved) {
-        preview.textContent = summary(defaultPath(role.value(), surface.value()));
+        showPath(defaultPath(role.value(), surface.value()));
         return;
       }
       // Until something changes, show the path the student is on now (maybe
       // picked on the course page), not the default for these choices.
       const dirty = changed();
-      preview.textContent = summary(dirty ? defaultPath(role.value(), surface.value()) : school.getPath());
+      showPath(dirty ? defaultPath(role.value(), surface.value()) : school.getPath());
       saveButton.setAttribute("aria-disabled", dirty ? "false" : "true");
     }
 

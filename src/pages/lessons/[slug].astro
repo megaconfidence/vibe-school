@@ -42,6 +42,11 @@ const prev = i > 0 ? allLessons[i - 1] : null;
 const hasChecklist = d.checklist.length > 0;
 const selfPaced = d.selfPaced;
 const tutorFirst = !hasChecklist && !selfPaced;
+// "Mark complete" is a real button wherever the learner records the lesson
+// themselves: Vibe Work has no shell to call the API, so Work lessons end
+// with a click here once Vibe says it's done, like the checklist and
+// self-paced lessons. Elsewhere the tutor marks it, so it stays a quiet link.
+const markAsButton = d.surfaces.includes("work") || selfPaced || hasChecklist;
 
 // Configuration creates vibe-todo, then the tutor asks the learner to reopen
 // Vibe there. A card shows how, with the prompt for their next lesson.
@@ -248,11 +253,11 @@ const inlineCode = "rounded-[4px] border hairline sunk px-1.5 py-px font-mono te
             id="mark-complete"
             class:list={[
               "hidden",
-              tutorFirst
-                ? "cursor-pointer text-[0.9375rem] text-[var(--text-muted)] underline decoration-[var(--hair-strong)] underline-offset-4 transition-colors hover:text-[var(--text)]"
-                : "btn btn-ghost btn-lg",
+              markAsButton
+                ? "btn btn-ghost btn-md"
+                : "cursor-pointer text-[0.9375rem] text-[var(--text-muted)] underline decoration-[var(--hair-strong)] underline-offset-4 transition-colors hover:text-[var(--text)]",
             ]}
-            title={tutorFirst ? "Vibe usually marks lessons done for you." : undefined}
+            title={markAsButton ? undefined : "Vibe usually marks lessons done for you."}
           >Mark complete</button>
         )}
         <a id="next-link" href={courseNext ? `/lessons/${courseNext.data.slug}` : "/"} class="btn btn-primary btn-lg">

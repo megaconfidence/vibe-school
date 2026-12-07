@@ -1,17 +1,21 @@
 ---
 // "Which surface for this task?" Up to three questions, one recommendation.
-// Pure client-side; the rules mirror the Surfaces lesson. Each question is a
-// radio group (arrows move and pick), and only the questions still needed
-// show.
+// Pure client-side; the rules mirror the Surfaces lesson: four surfaces
+// (Web, Vibe Desktop, the CLI and VS Code), with two modes, Work and Code,
+// on Web and Desktop. Each question is a radio group (arrows move and pick),
+// and only the questions still needed show.
 import { SURFACE_ICONS, SURFACE_LABELS } from "../lib/tracks";
 
-const questions = [
+/** `mode` names the Vibe mode an answer leads to, shown above it. */
+type Option = { v: string; label: string; mode?: string };
+
+const questions: { id: string; q: string; options: Option[] }[] = [
 	{
 		id: "work",
 		q: "What's the task?",
 		options: [
-			{ v: "code", label: "Change code in a repository" },
-			{ v: "work", label: "Research, a document, a spreadsheet or an email" },
+			{ v: "work", mode: "Work mode", label: "Research, a document, a spreadsheet or an email" },
+			{ v: "code", mode: "Code mode", label: "Change code in a repository" },
 		],
 	},
 	{
@@ -33,30 +37,36 @@ const questions = [
 	},
 ];
 
+// Each fit names its surface and mode under the title.
 const results = {
 	work: {
 		title: "Vibe Work",
-		why: "Work is built for research, documents and multi-step tasks across your apps, at chat.mistral.ai or in Vibe Desktop.",
+		where: "Web or Vibe Desktop · Work mode",
+		why: "Work mode handles research, documents, spreadsheets and email across your connected apps, with no coding. Open it at chat.mistral.ai, in the mobile app, or in Vibe Desktop.",
 		lesson: "work",
 	},
 	"code-web": {
 		title: "Vibe Code Web",
+		where: "Web · Code mode",
 		why: "Cloud sessions run in a sandbox against your GitHub or GitLab repo and hand back a branch or a pull request. Vibe Desktop can start cloud sessions too.",
 		lesson: "code-web",
 	},
 	cli: {
 		title: "Vibe CLI",
+		where: "CLI · Code mode",
 		why: "The CLI is the most complete surface, and the only one with programmatic mode (vibe -p) for scripts and CI.",
 		lesson: "cli",
 	},
 	vscode: {
 		title: "VS Code extension",
-		why: "The extension sees your active file and selection, and shows changes as diffs you approve from the editor. It shares config and sessions with the CLI.",
+		where: "VS Code · Code mode",
+		why: "The extension sees your active file and selection, and shows changes as diffs you approve from the editor. It shares config and sessions with the CLI, and other IDEs connect through ACP.",
 		lesson: "vscode",
 	},
 	desktop: {
 		title: "Vibe Desktop",
-		why: "Desktop runs local and cloud sessions side by side, with file, terminal, browser and pull request panels, and Work in the same app.",
+		where: "Vibe Desktop · Code mode",
+		why: "Desktop runs local and cloud sessions side by side, with file, terminal, browser and pull request panels, and Work mode in the same app.",
 		lesson: "desktop",
 	},
 } as const;
@@ -68,6 +78,7 @@ const results = {
     <button type="button" class="cursor-pointer text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]" data-sp-reset hidden>Start over</button>
   </div>
   <div class="grid gap-9 p-5 sm:p-6">
+    <p class="max-w-prose text-[0.9375rem] leading-relaxed text-[var(--text-muted)]">Vibe runs on four surfaces: Web (chat.mistral.ai and mobile), Vibe Desktop, the CLI, and VS Code (other IDEs connect through ACP). Web and Desktop each have two modes, Work and Code.</p>
     {questions.map((q, i) => (
       <fieldset data-sp-q={q.id} role="radiogroup" hidden={i > 0}>
         <legend class="font-display text-lg leading-snug sm:text-xl">
@@ -75,7 +86,10 @@ const results = {
         </legend>
         <div class:list={["mt-4 grid gap-3", q.options.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"]}>
           {q.options.map((o) => (
-            <button type="button" role="radio" aria-checked="false" class="choice cursor-pointer px-4 py-3.5 text-[0.9375rem] leading-snug" data-sp-v={o.v}>{o.label}</button>
+            <button type="button" role="radio" aria-checked="false" class="choice cursor-pointer px-4 py-3.5 text-[0.9375rem] leading-snug" data-sp-v={o.v}>
+              {o.mode && <span class="label mb-1 block">{o.mode}</span>}
+              {o.label}
+            </button>
           ))}
         </div>
       </fieldset>
@@ -87,6 +101,7 @@ const results = {
           <div class="min-w-0">
             <p class="label">Your best fit</p>
             <p class="mt-1.5 font-display text-2xl leading-tight" data-sp-title>{r.title}</p>
+            <p class="mt-1 text-[0.9375rem] text-[var(--text-label)]">{r.where}</p>
             <p class="mt-2 max-w-prose text-[0.9375rem] leading-relaxed text-[var(--text-muted)]">{r.why}</p>
             <a href={`/lessons/${r.lesson}`} class="theme-link mt-4 inline-block text-[0.9375rem]">Open the {SURFACE_LABELS[key as keyof typeof SURFACE_LABELS]} lesson <span aria-hidden="true">&rarr;</span></a>
           </div>
