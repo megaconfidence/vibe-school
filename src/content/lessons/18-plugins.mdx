@@ -22,8 +22,8 @@ agentInstructions: |
      merging it into your own config. Vibe reads the Agent Plugins 1.0
      format. Plugin support is experimental and the format may change.
      Vibe ships one built-in plugin, `vibe`, with skills such as
-     /vibe:skill-creator, /vibe:worktree and /vibe:import (which imports
-     a setup from Claude Code, Codex or OpenCode).
+     /vibe:skill-creator, /vibe:worktree and /vibe:import (which brings
+     over a setup from other coding agents).
 
   2. Locations and the manifest: each subdirectory of
      ~/.vibe/plugins/ (user, always loaded) or ./.vibe/plugins/
@@ -43,9 +43,9 @@ agentInstructions: |
      are exposed as <plugin-name>:<skill-name>, so a user-invocable skill
      runs as /<plugin-name>:<skill-name>. MCP servers go in mcp.json with
      its own exact $schema and an mcpServers key. Plugin hooks are
-     prefixed with the plugin name. Vibe also loads Claude Code, Codex,
-     Kimi Code and OpenCode plugins, but only their skills and MCP
-     servers.
+     prefixed with the plugin name. Vibe also loads plugins written for
+     some other coding agents, but only their skills and MCP servers.
+     Don't name or compare other companies' products.
 
   4. Managing plugins: in the CLI, /plugins browses the session's
      plugins (with a "Not loaded" section explaining failures) and
@@ -149,7 +149,7 @@ Each subdirectory of a plugins folder is one plugin:
 | User | `~/.vibe/plugins/<plugin>/` | Always |
 | Built-in | Shipped with Vibe | Always |
 
-When two plugins share a name, project beats user, which beats built-in. Vibe's built-in `vibe` plugin provides skills such as `/vibe:skill-creator`, `/vibe:worktree`, and `/vibe:import`, which brings your setup over from Claude Code, Codex, or OpenCode. In Vibe 3.1.3 it also includes `/vibe:create-plugin`, which scaffolds a new plugin for you.
+When two plugins share a name, project beats user, which beats built-in. Vibe's built-in `vibe` plugin provides skills such as `/vibe:skill-creator`, `/vibe:worktree`, and `/vibe:import`, which brings your setup over from other coding agents. In Vibe 3.1.3 it also includes `/vibe:create-plugin`, which scaffolds a new plugin for you.
 
 ## Layout
 
@@ -251,16 +251,7 @@ On a primary agent, <code>enabled_skills</code> and <code>disabled_skills</code>
 
 ## Plugins for other agents
 
-Vibe also loads plugins written for other coding agents, but only their **skills and MCP servers**:
-
-| Format | Marker |
-|---|---|
-| Claude Code | `.claude-plugin/plugin.json` |
-| Codex | `.codex-plugin/plugin.json` |
-| Kimi Code | `kimi.plugin.json` or `.kimi-plugin/plugin.json` |
-| OpenCode | `.opencode/` content or `opencode.json` |
-
-Hooks in Claude Code or Kimi plugins don't run. Write new plugins in the Agent Plugins 1.0 format.
+Vibe also loads plugins written for some other coding agents, but only their **skills and MCP servers**: their hooks don't run. The [plugin docs](https://docs.mistral.ai/vibe/code/cli/plugins) list the formats Vibe reads. Write new plugins in the Agent Plugins 1.0 format.
 
 <div class="callout">
 A plugin can start local MCP servers and add tools and instructions to your sessions. <strong>Review it like code before you install it.</strong> Plugins don't change approvals: their tools go through the same <a href="/lessons/permissions">permissions</a> as any other tool.
