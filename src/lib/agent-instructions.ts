@@ -1,7 +1,7 @@
 // Builds the agentInstructions string the lessons and exercises API serve:
-// the MDX frontmatter text, with `{origin}` replaced by the request origin,
-// plus the quiz boilerplate (thorough pace only) and the shared formatting
-// note.
+// the MDX frontmatter text, plus the quiz boilerplate (thorough pace only)
+// and the shared formatting note, with `{origin}` replaced by the request
+// origin in all of it.
 
 import { withFormattingInstructions } from "./formatting-instructions";
 import type { StudentProfile } from "./progress";
@@ -19,9 +19,9 @@ export function buildAgentInstructions(
     pace?: StudentProfile["pace"];
   },
 ): string {
-  let text = replaceOrigin(raw, options.origin);
+  let text = raw;
   if (shouldIncludeQuiz(options.quiz ?? false, options.pace)) {
     text = withQuizInstructions(text);
   }
-  return withFormattingInstructions(text);
+  return replaceOrigin(withFormattingInstructions(text), options.origin);
 }

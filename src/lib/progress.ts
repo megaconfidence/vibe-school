@@ -104,6 +104,8 @@ export interface CompletionExtras {
   model?: string;
   surface?: Surface;
   artifacts?: ArtifactInput[];
+  /** Where the student goes next (the tutor moving on), in the same write. */
+  activeSession?: { surface?: Surface; lessonSlug?: string };
 }
 
 function applyExtras(
@@ -121,6 +123,14 @@ function applyExtras(
     });
   }
   progress.surfacesUsed = mergeSurfaces(progress.surfacesUsed, extras.surface);
+  if (extras.activeSession) {
+    const prev = progress.activeSession;
+    progress.activeSession = {
+      surface: extras.activeSession.surface ?? prev?.surface,
+      lessonSlug: extras.activeSession.lessonSlug ?? prev?.lessonSlug,
+      updatedAt: now,
+    };
+  }
 }
 
 // Legacy records stored completedLessons as string[] and may lack completedExercises. Normalize on read.

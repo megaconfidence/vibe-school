@@ -4,6 +4,7 @@ import {
   defaultPath,
   exerciseFits,
   isPathId,
+  nextAfter,
   nextOnPath,
   PATH_IDS,
   PATH_SURFACE,
@@ -103,6 +104,27 @@ describe("path navigation", () => {
     expect(nextOnPath("surfaces", "work", all)).toBe("work");
     expect(nextOnPath("cli", "work", all)).toBe("work");
     expect(nextOnPath("projects", "work", all)).toBeNull();
+  });
+  it("moves on to the first unfinished lesson after the one just done", () => {
+    const done = new Set(["interview", "surfaces"]);
+    expect(nextAfter("surfaces", "work", all, done)).toBe("work");
+    // A finished lesson ahead is skipped; a skipped one behind comes last.
+    expect(
+      nextAfter("interview", "work", all, new Set(["interview", "surfaces"])),
+    ).toBe("work");
+    expect(
+      nextAfter("projects", "work", all, new Set(["interview", "projects"])),
+    ).toBe("surfaces");
+    expect(
+      nextAfter(
+        "projects",
+        "work",
+        all,
+        new Set(["interview", "surfaces", "work", "projects"]),
+      ),
+    ).toBeNull();
+    // Off the path: the next path lesson in course order.
+    expect(nextAfter("cli", "work", all, new Set(["interview"]))).toBe("work");
   });
   it("finds the first unfinished lesson", () => {
     expect(upNext("work", all, new Set(["interview", "surfaces"]))).toBe(

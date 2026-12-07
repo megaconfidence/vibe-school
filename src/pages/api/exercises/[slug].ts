@@ -3,8 +3,12 @@
 //     https://opensource.org/licenses/Apache-2.0
 
 import { getCollection } from "astro:content";
+import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { buildAgentInstructions } from "../../../lib/agent-instructions";
+import { getProgress } from "../../../lib/progress";
+import { isValidStudentId } from "../../../lib/student-id";
+import { tutorLinks } from "../../../lib/tutor";
 
 export const prerender = false;
 
@@ -24,6 +28,16 @@ export const GET: APIRoute = async ({ params, request }) => {
     });
   }
 
+  const url = new URL(request.url);
+  // With a known student: the tutor links, to record the exercise.
+  const studentId = url.searchParams.get("studentId");
+  const known =
+    studentId &&
+    isValidStudentId(studentId) &&
+    (await getProgress(env.PROGRESS, studentId))
+      ? studentId
+      : null;
+
   const body = {
     title: exercise.data.title,
     slug: exercise.data.slug,
@@ -31,8 +45,11 @@ export const GET: APIRoute = async ({ params, request }) => {
     order: exercise.data.order,
     surfaces: exercise.data.surfaces,
     agentInstructions: buildAgentInstructions(exercise.data.agentInstructions, {
-      origin: new URL(request.url).origin,
+      origin: url.origin,
     }),
+    ...(known
+      ? { links: tutorLinks(url.origin, known, "exercise", exercise.data.slug) }
+      : {}),
   };
 
   return new Response(JSON.stringify(body), {

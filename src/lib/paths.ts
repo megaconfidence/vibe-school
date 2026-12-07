@@ -175,3 +175,22 @@ export function upNext(
 ): string | null {
   return pathSlugs(path, allSlugs).find((s) => !done.has(s)) ?? null;
 }
+
+/**
+ * Where a tutor goes after finishing `slug`: the first unfinished lesson
+ * after it on the path, else the first unfinished one before it (a lesson
+ * the student skipped), else null when the path is done.
+ */
+export function nextAfter(
+  slug: string,
+  path: PathId,
+  allSlugs: string[],
+  done: Set<string>,
+): string | null {
+  const list = pathSlugs(path, allSlugs);
+  const here = allSlugs.indexOf(slug);
+  const later = list.find(
+    (s) => allSlugs.indexOf(s) > here && s !== slug && !done.has(s),
+  );
+  return later ?? list.find((s) => s !== slug && !done.has(s)) ?? null;
+}

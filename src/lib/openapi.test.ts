@@ -51,23 +51,24 @@ describe("GET /api/openapi.json", () => {
     const { body } = await fetchSpec();
     const routeFiles: string[] = [];
 
+    // "[studentId]" (a file or a folder) is the path parameter {studentId}.
+    const param = (name: string) =>
+      name.startsWith("[") && name.endsWith("]")
+        ? `{${name.slice(1, -1)}}`
+        : name;
+
     function walk(dir: string, prefix: string) {
       for (const entry of readdirSync(dir)) {
         const fullPath = join(dir, entry);
         if (statSync(fullPath).isDirectory()) {
-          walk(fullPath, `${prefix}/${entry}`);
+          walk(fullPath, `${prefix}/${param(entry)}`);
           continue;
         }
         if (!entry.endsWith(".ts") || entry.endsWith(".test.ts")) continue;
         if (entry === "openapi.json.ts") continue; // the spec doesn't document itself
 
         const name = entry.replace(/\.ts$/, "");
-        const segment =
-          name === "index"
-            ? ""
-            : name.startsWith("[") && name.endsWith("]")
-              ? `/{${name.slice(1, -1)}}`
-              : `/${name}`;
+        const segment = name === "index" ? "" : `/${param(name)}`;
         routeFiles.push(`${prefix}${segment}`);
       }
     }
@@ -97,6 +98,14 @@ describe("GET /api/openapi.json", () => {
       "/api/auth/logout": "auth/logout.ts",
       "/api/admin/stats": "admin/stats.ts",
       "/api/admin/sync": "admin/sync.ts",
+      "/api/tutor/{studentId}/lessons/{slug}":
+        "tutor/[studentId]/lessons/[slug].ts",
+      "/api/tutor/{studentId}/lessons/{slug}/complete":
+        "tutor/[studentId]/lessons/[slug]/complete.ts",
+      "/api/tutor/{studentId}/exercises/{slug}/complete":
+        "tutor/[studentId]/exercises/[slug]/complete.ts",
+      "/api/tutor/{studentId}/profile": "tutor/[studentId]/profile.ts",
+      "/api/tutor/{studentId}/next": "tutor/[studentId]/next.ts",
     };
 
     for (const [path, file] of Object.entries(fileForPath)) {
@@ -137,10 +146,10 @@ describe("GET /api/openapi.json", () => {
     }
   });
 
-  it("keeps the StudentProfile schema's enum options in sync with the profile route's validation", async () => {
+  it("keeps the StudentProfile schema's enum options in sync with the profile validation", async () => {
     const { body } = await fetchSpec();
     const profileSource = readFileSync(
-      join(apiDir, "profile/[studentId].ts"),
+      join(import.meta.dirname, "profile.ts"),
       "utf-8",
     );
 
@@ -203,7 +212,7 @@ describe("GET /api/openapi.json", () => {
     ]);
     expect(schemas.Lesson.properties.track.enum).toEqual([...TRACKS]);
     const profileSource = readFileSync(
-      join(apiDir, "profile/[studentId].ts"),
+      join(import.meta.dirname, "profile.ts"),
       "utf-8",
     );
     expect(profileSource).toContain(

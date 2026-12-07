@@ -14,6 +14,7 @@ import {
   MIN_FEEDBACK_LENGTH,
 } from "../../lib/feedback";
 import { PATH_IDS } from "../../lib/paths";
+import { VALID_AI_TOOLS, VALID_EDITORS } from "../../lib/profile";
 import { SURFACES, TRACKS } from "../../lib/tracks";
 
 const CORS_HEADERS = {
@@ -27,6 +28,66 @@ export const OPTIONS: APIRoute = async () => {
 
 export const GET: APIRoute = (context) => {
   const origin = new URL(context.request.url).origin;
+
+  // Shared by the tutor links (/api/tutor/...).
+  const tutorStudentParam = {
+    name: "studentId",
+    in: "path",
+    required: true,
+    schema: { type: "string" },
+    example: "steady-mistral-4821",
+  };
+  const tutorSlugParam = (example: string) => ({
+    name: "slug",
+    in: "path",
+    required: true,
+    schema: { type: "string" },
+    example,
+  });
+  const tutorSurfaceParam = {
+    name: "surface",
+    in: "query",
+    required: false,
+    schema: { type: "string", enum: [...SURFACES] },
+    description:
+      "Where the tutor runs: work (Vibe Work on the web or in Vibe Desktop), cli, vscode, desktop (a local Code session in Vibe Desktop) or code-web (a cloud Code session).",
+  };
+  const tutorCompletionParams = [
+    {
+      name: "artifacts",
+      in: "query",
+      required: false,
+      schema: { type: "string" },
+      example: "skill:new-command,agent:builder",
+      description: `What the student built, as kind:name pairs separated by commas (up to ${MAX_ARTIFACTS_PER_CALL}). Kinds: ${ARTIFACT_KINDS.join(", ")}.`,
+    },
+    {
+      name: "model",
+      in: "query",
+      required: false,
+      schema: { type: "string", maxLength: 128 },
+      example: "mistral-medium-3",
+      description: "The model the tutor runs as, if it knows.",
+    },
+  ];
+  const tutorErrors = {
+    "400": {
+      description: "Invalid student ID, surface, artifacts or profile field",
+      content: {
+        "application/json": {
+          schema: { $ref: "#/components/schemas/Error" },
+        },
+      },
+    },
+    "404": {
+      description: "Student, lesson or exercise not found",
+      content: {
+        "application/json": {
+          schema: { $ref: "#/components/schemas/Error" },
+        },
+      },
+    },
+  };
 
   const spec = {
     openapi: "3.1.0",
@@ -136,7 +197,7 @@ export const GET: APIRoute = (context) => {
         get: {
           summary: "Get a single exercise",
           description:
-            "Returns a single exercise by slug, including agent instructions.",
+            "Returns a single exercise by slug, including agent instructions, and the tutor links when studentId names a known student.",
           parameters: [
             {
               name: "slug",
@@ -144,6 +205,14 @@ export const GET: APIRoute = (context) => {
               required: true,
               schema: { type: "string" },
               example: "build-a-website",
+            },
+            {
+              name: "studentId",
+              in: "query",
+              required: false,
+              schema: { type: "string" },
+              example: "steady-mistral-4821",
+              description: "Student ID, to include the tutor links.",
             },
           ],
           responses: {
@@ -631,6 +700,162 @@ export const GET: APIRoute = (context) => {
           },
         },
       },
+      "/api/tutor/{studentId}/lessons/{slug}": {
+        get: {
+          summary: "Start a lesson (tutor link)",
+          description:
+            "Reports where the student is, so their browser follows, and returns the lesson with its tutor links. A GET, so Vibe Work can open it with Open URL.",
+          parameters: [
+            tutorStudentParam,
+            tutorSlugParam("interview"),
+            tutorSurfaceParam,
+          ],
+          responses: {
+            "200": {
+              description: "The lesson, its links, and what to do next",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/TutorLesson" },
+                },
+              },
+            },
+            ...tutorErrors,
+          },
+        },
+      },
+      "/api/tutor/{studentId}/lessons/{slug}/complete": {
+        get: {
+          summary: "Record a lesson and get the next one (tutor link)",
+          description:
+            "Marks the lesson complete (source agent), moves the student's session to the next lesson on their path, and returns that lesson so the tutor carries straight on. Idempotent. A GET, so Vibe Work can open it with Open URL.",
+          parameters: [
+            tutorStudentParam,
+            tutorSlugParam("interview"),
+            tutorSurfaceParam,
+            ...tutorCompletionParams,
+          ],
+          responses: {
+            "200": {
+              description: "Recorded, with the next lesson",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/TutorCompletion" },
+                },
+              },
+            },
+            ...tutorErrors,
+          },
+        },
+      },
+      "/api/tutor/{studentId}/exercises/{slug}/complete": {
+        get: {
+          summary: "Record an exercise (tutor link)",
+          description:
+            "Marks the exercise complete (source agent). A GET, so Vibe Work can open it with Open URL.",
+          parameters: [
+            tutorStudentParam,
+            tutorSlugParam("build-a-website"),
+            tutorSurfaceParam,
+            ...tutorCompletionParams,
+          ],
+          responses: {
+            "200": {
+              description: "Recorded",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      completed: {
+                        type: "object",
+                        properties: {
+                          kind: { type: "string", enum: ["exercise"] },
+                          slug: { type: "string" },
+                          title: { type: "string" },
+                        },
+                        required: ["kind", "slug", "title"],
+                      },
+                      exercisesUrl: { type: "string", format: "uri" },
+                      instructions: { type: "string" },
+                    },
+                    required: ["completed", "exercisesUrl", "instructions"],
+                  },
+                },
+              },
+            },
+            ...tutorErrors,
+          },
+        },
+      },
+      "/api/tutor/{studentId}/profile": {
+        get: {
+          summary: "Save profile answers (tutor link)",
+          description:
+            "Saves the profile fields given as query parameters (the StudentProfile fields; list fields take commas, an empty value clears one), for example ?pace=thorough&aiTools=chat-assistants,prompt-files. With no fields, returns the saved profile. A GET, so Vibe Work can open it with Open URL.",
+          parameters: [tutorStudentParam],
+          responses: {
+            "200": {
+              description: "The profile after saving, and the fields saved",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      profile: {
+                        $ref: "#/components/schemas/StudentProfile",
+                      },
+                      saved: { type: "array", items: { type: "string" } },
+                    },
+                    required: ["profile", "saved"],
+                  },
+                },
+              },
+            },
+            ...tutorErrors,
+          },
+        },
+      },
+      "/api/tutor/{studentId}/next": {
+        get: {
+          summary: "Start the next lesson on the student's path (tutor link)",
+          description:
+            "Starts the first unfinished lesson on the student's path, like the start link, or reports that the path is complete. A GET, so Vibe Work can open it with Open URL.",
+          parameters: [tutorStudentParam, tutorSurfaceParam],
+          responses: {
+            "200": {
+              description:
+                "The next lesson, or pathComplete with the certificate link",
+              content: {
+                "application/json": {
+                  schema: {
+                    oneOf: [
+                      { $ref: "#/components/schemas/TutorLesson" },
+                      {
+                        type: "object",
+                        properties: {
+                          pathComplete: { type: "boolean", enum: [true] },
+                          progress: {
+                            $ref: "#/components/schemas/TutorPathSummary",
+                          },
+                          certificateUrl: { type: "string", format: "uri" },
+                          instructions: { type: "string" },
+                        },
+                        required: [
+                          "pathComplete",
+                          "progress",
+                          "certificateUrl",
+                          "instructions",
+                        ],
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+            ...tutorErrors,
+          },
+        },
+      },
       "/api/link/code": {
         post: {
           summary: "Generate a 6-character cross-surface link code",
@@ -958,6 +1183,7 @@ export const GET: APIRoute = (context) => {
               example:
                 "Verify completion by running `vibe --version` and confirming it prints a version number.",
             },
+            links: { $ref: "#/components/schemas/TutorLinks" },
           },
           required: [
             "order",
@@ -969,6 +1195,126 @@ export const GET: APIRoute = (context) => {
             "agentOnly",
             "quiz",
             "agentInstructions",
+          ],
+        },
+        TutorLinks: {
+          type: "object",
+          description:
+            "Plain GET links for the tutor, included when the request names a known student. Any agent can open them: with curl, or with Open URL / web fetch in Vibe Work, which has no shell.",
+          properties: {
+            start: {
+              type: "string",
+              format: "uri",
+              description:
+                "Lessons only. Starts the lesson and reports where the student is.",
+            },
+            complete: {
+              type: "string",
+              format: "uri",
+              description:
+                "Records the lesson or exercise. For a lesson, the response holds the next lesson so the tutor carries straight on.",
+            },
+            profile: {
+              type: "string",
+              format: "uri",
+              description:
+                "Saves profile answers passed as query fields, for example ?pace=thorough.",
+            },
+            next: {
+              type: "string",
+              format: "uri",
+              description:
+                "Starts the first unfinished lesson on the student's path.",
+            },
+            progress: { type: "string", format: "uri" },
+          },
+          required: ["complete", "profile", "next", "progress"],
+        },
+        TutorLesson: {
+          description:
+            "A lesson started through a tutor link: the lesson, its links, whether it is already done, and what the tutor does next.",
+          allOf: [
+            { $ref: "#/components/schemas/Lesson" },
+            {
+              type: "object",
+              properties: {
+                complete: { type: "boolean" },
+                instructions: { type: "string" },
+              },
+              required: ["complete", "instructions", "links"],
+            },
+          ],
+        },
+        TutorNextLesson: {
+          description:
+            "The lesson after a completion. continueHere says whether the tutor can teach it in the same chat; if not, handoff holds the prompt the student pastes where it happens.",
+          allOf: [
+            { $ref: "#/components/schemas/Lesson" },
+            {
+              type: "object",
+              properties: {
+                continueHere: { type: "boolean" },
+                handoff: {
+                  type: ["object", "null"],
+                  properties: {
+                    where: {
+                      type: "string",
+                      enum: ["work", "cli", "vscode", "desktop"],
+                    },
+                    label: { type: "string" },
+                    prompt: { type: "string" },
+                  },
+                  required: ["where", "label", "prompt"],
+                },
+              },
+              required: ["continueHere", "handoff", "links"],
+            },
+          ],
+        },
+        TutorPathSummary: {
+          type: "object",
+          properties: {
+            activePath: { type: "string", enum: [...PATH_IDS] },
+            pathLabel: { type: "string", example: "Vibe Work only" },
+            done: { type: "integer" },
+            total: { type: "integer" },
+            pct: { type: "integer" },
+          },
+          required: ["activePath", "pathLabel", "done", "total", "pct"],
+        },
+        TutorCompletion: {
+          type: "object",
+          properties: {
+            completed: {
+              type: "object",
+              properties: {
+                slug: { type: "string" },
+                title: { type: "string" },
+              },
+              required: ["slug", "title"],
+            },
+            progress: { $ref: "#/components/schemas/TutorPathSummary" },
+            pathComplete: { type: "boolean" },
+            certificateUrl: { type: "string", format: "uri" },
+            next: {
+              oneOf: [
+                { $ref: "#/components/schemas/TutorNextLesson" },
+                { type: "null" },
+              ],
+            },
+            instructions: {
+              type: "string",
+              description:
+                "What the tutor does now: usually start the next lesson in the same reply.",
+            },
+          },
+          required: [
+            "completed",
+            "progress",
+            "pathComplete",
+            "certificateUrl",
+            "next",
+            "instructions",
           ],
         },
         Exercise: {
@@ -996,6 +1342,7 @@ export const GET: APIRoute = (context) => {
               example:
                 "Guide the student through building a small static website with Vibe and previewing it locally.",
             },
+            links: { $ref: "#/components/schemas/TutorLinks" },
           },
           required: [
             "order",
@@ -1088,35 +1435,16 @@ export const GET: APIRoute = (context) => {
               type: "array",
               items: {
                 type: "string",
-                enum: [
-                  "le-chat",
-                  "chatgpt",
-                  "gemini",
-                  "claude",
-                  "claude-code",
-                  "openai-codex",
-                  "copilot",
-                  "cursor",
-                  "opencode",
-                ],
+                enum: [...VALID_AI_TOOLS],
               },
-              description: "AI tools the student has used.",
+              description:
+                "Kinds of AI tools the student has used: le-chat, chat-assistants (other AI chat assistants), coding-assistants (AI help inside an editor), coding-agents (agents that change code on their own), prompt-files (their own markdown prompt or instruction files).",
             },
             editor: {
               type: "string",
-              enum: [
-                "vscode",
-                "jetbrains",
-                "cursor",
-                "windsurf",
-                "zed",
-                "vim",
-                "emacs",
-                "other",
-                "none",
-              ],
+              enum: [...VALID_EDITORS],
               description:
-                'Code editor the student uses. "none" means they don\'t have one yet.',
+                'Code editor the student uses. "other" covers editors not listed, "none" means they don\'t have one yet.',
             },
             terminalComfort: {
               type: "string",
