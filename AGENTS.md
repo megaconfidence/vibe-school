@@ -46,15 +46,25 @@ Students enroll on `/start` by picking a main surface and a role, and get
 a Vibe Pass with a student ID. The Code lessons build one project,
 `vibe-todo` (starter at `/examples/starter.zip`, source in `starter/`). Lesson 1 (Installation)
 is done in the browser. After that, each lesson page shows a **prompt** the
-student copies into Vibe Code (CLI, VS Code extension, or a local session in
-Vibe Desktop). The agent fetches `/llms.txt`, reads the lesson's
-`agentInstructions` from the API, teaches it, quizzes (thorough pace only),
-verifies the result on the student's machine, and marks the lesson complete
-with `curl`, sending `surface` and `artifacts` (what the student built, see
-`src/lib/artifacts.ts`). The browser polls progress, ticks the lesson and
-fills in the "Your Vibe setup" panel. Students can also install the
+student copies into Vibe: Vibe Work (web or Desktop), the CLI, the VS Code
+extension, or a local session in Vibe Desktop. The agent reads `/llms.txt`,
+opens the lesson's start link (`/api/tutor/<id>/lessons/<slug>`), teaches it,
+quizzes (thorough pace only), verifies the result, then opens the lesson's
+complete link with `surface` and `artifacts` (what the student built, see
+`src/lib/artifacts.ts`) and carries straight on with the next lesson the
+response returns. The tutor links are plain GETs (`src/lib/tutor.ts`), so
+Vibe Work, which has no shell, records progress and moves on too. The
+browser polls progress, ticks the lesson, moves its page to the next lesson
+and fills in the "Your Vibe setup" panel. Students can also install the
 `vibe-school` plugin (`plugin/vibe-school/`, page `/plugin`) and run
 `/vibe-school:next`; the plugin's skills just point the agent at `/llms.txt`.
+
+Core UX rule: on every surface, Vibe records each lesson and starts the next
+one itself. No lesson, tutor note or API text may tell the student to click
+Mark complete or to go back to the website for the next prompt. When the
+next lesson happens somewhere else (Vibe Work reaching a Code lesson, or the
+new vibe-todo session after Configuration), the complete response's
+`next.handoff.prompt` is what the tutor hands over.
 
 When a lesson adds to vibe-todo, its verification step names the artifacts
 to report (one short line). If the student skipped a lesson, the tutor
@@ -62,8 +72,9 @@ creates missing prerequisites. After editing `plugin/`, `starter/` or
 `src/examples/agents-skills-instructions/`, run `npm run zips`.
 
 Vibe Work and Vibe Code Web lessons happen in the browser at
-chat.mistral.ai, but the student's local Vibe Code session is still the tutor:
-it explains, quizzes, and verifies what it can (for example with `gh` for a
+chat.mistral.ai. The tutor is either Vibe Work itself (it teaches the Work
+lessons right in the chat) or the student's local Vibe Code session: it
+explains, quizzes, and verifies what it can (for example with `gh` for a
 pull request), then asks the student to confirm the rest.
 
 ## Stack
@@ -128,7 +139,14 @@ agentInstructions: |
   and **one verification step**. Do not write quiz boilerplate, the API adds it
   (`src/lib/quiz-instructions.ts`) for thorough-pace students only.
 - The API also appends shared notes (`src/lib/formatting-instructions.ts`):
-  how to call the API with `curl`, and formatting rules. Don't repeat them.
+  how to use the tutor links (curl, or Open URL in Vibe Work), how to carry
+  on to the next lesson, and formatting rules. Don't repeat them: end a
+  lesson's instructions with "Then mark the lesson complete."
+- Keep the course about Vibe: never name, compare with, or recommend other
+  companies' AI products in lessons, tutor instructions, profile options or
+  UI copy. Relate to general ideas instead (chat assistants, custom
+  assistants, prompt files, coding agents). Editors Vibe runs in (VS Code,
+  JetBrains, Zed) and technical standards (OpenAI-compatible APIs) are fine.
 - Use `{origin}` for the site origin in `agentInstructions`; the API replaces
   it at serve time. Never hardcode a domain.
 - Verification should check real state on the student's machine whenever
@@ -172,12 +190,12 @@ card. So in the body:
   Disenroll live in the top-right navbar popover; lesson notes stay folded;
   exercises for other surfaces fold under "Other exercises".
 - One line of meta per page header, one row of navigation at the bottom
-  (previous, Mark complete when it applies, Next). Secondary pages start with
-  a single "← Course" link.
+  (Previous, then the finish-and-continue button: Mark complete, then Next on
+  the same spot). Secondary pages start with a single "← Course" link.
 - Always show progress on the student's path (navbar Vibe Pass meter, full-path
   lesson rail, lesson bar, completion banner with how many are left).
-- Navigation never marks anything complete. Completion is Vibe's job, or an
-  explicit "Mark complete" button.
+- Navigation never marks anything complete. Completion is Vibe's job, or the
+  finish button's first click.
 
 ### Vibe facts that apply everywhere
 
@@ -205,3 +223,8 @@ projects done after the lessons, in any order.
 - `/llms.txt` (`src/pages/llms.txt.ts`) is the entry point for agents.
 - `/api/openapi.json` (`src/pages/api/openapi.json.ts`) documents every route.
 - When adding or changing a route, update both in the same commit.
+- Anything a tutor needs to write goes through a GET tutor link under
+  `src/pages/api/tutor/` (logic in `src/lib/tutor.ts`), so it works with Open
+  URL in Vibe Work as well as with curl. Responses are `no-store` and
+  `noindex`. Prompts students paste come from `src/lib/prompts.ts`, so the
+  start card, the vibe-todo handoff and the API's handoffs stay identical.

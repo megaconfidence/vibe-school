@@ -27,10 +27,11 @@ agentInstructions: |
      work, research, docs, spreadsheets, connectors, scheduled runs) and
      Code (working on codebases). Legacy Chat is now merged into Work,
      with a fast/think toggle (or reasoning level in Choose model)
-     controlling how deep Vibe goes. If the student comes from ChatGPT or
-     Claude, highlight what sets Vibe apart: unified fast/think in one
-     workspace, transparent todos and tool calls, native scheduled tasks,
-     and portable SKILL.md skills + Connectors shared with Code.
+     controlling how deep Vibe goes. If the student has used other AI
+     assistants, highlight what Work brings, without naming or comparing
+     other products: fast and think in one workspace, transparent todos
+     and tool calls, native scheduled tasks, and portable SKILL.md skills
+     and Connectors shared with Code.
 
   2. Starting and following a task: describe the outcome, sources,
      audience, and constraints. Work may ask clarifying questions, then
@@ -67,9 +68,8 @@ agentInstructions: |
 
   Verify completion by asking the student to summarize what Work found,
   which steps/todos it showed, and at least one cited web source from the
-  Sources button. If you have a shell tool, mark complete via API; if you
-  are running in Vibe Work, tell them to click **Mark complete** on the
-  lesson page.
+  Sources button. Then mark the lesson complete and go straight on to the
+  next one.
 ---
 
 import SurfaceTabs from '../../components/SurfaceTabs.astro'

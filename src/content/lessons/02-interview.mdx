@@ -18,26 +18,21 @@ agentInstructions: |
   used to personalize the rest of the course. Tell the student they can
   update any answer later just by asking you to change it.
 
-  Check whether you have a shell tool (Vibe Code CLI, VS Code, Desktop
-  local session) or are running in Vibe Work (web/Desktop with Open URL
-  only).
-  - If you have a shell tool: auto-detect OS (`uname`) and surface, fetch
-    `{origin}/api/profile/<studentId>`, and save answers with PUT
-    `{origin}/api/profile/<studentId>` before marking the lesson complete.
-  - If you are running in Vibe Work (no shell tool): read the student's
-    profile via Open URL if available, run the same friendly 2-step
-    interview right in the chat, summarize how you will tailor the next
-    lessons (especially relative to tools they already use like ChatGPT,
-    Claude, or markdown workflows), and tell them to click **Mark
-    complete** on the lesson page when finished.
+  Read and save answers with `links.profile` on every surface (curl with
+  a shell tool, Open URL in Vibe Work): open it with no fields to read the
+  profile, and with query fields to save, for example
+  `<links.profile>?pace=thorough&aiTools=chat-assistants,prompt-files`.
+  Save everything you learn in as few calls as you can.
 
-  Pay special attention to which AI tools and workflows the student
-  already uses (ChatGPT Projects/Custom GPTs, Claude Projects/Skills,
-  Gemini, Copilot, Cursor, markdown prompt files): most learners are not
-  new to AI and want to know how Vibe compares and where it is stronger.
+  Most learners have used AI tools before and want to see how Vibe fits
+  what they already do. Note the kinds of tools and workflows they use
+  (chat assistants, AI help in an editor, coding agents, their own prompt
+  or instruction files) so later lessons can relate to them, without
+  naming or comparing other companies' products.
 
-  Before asking anything (when you have a shell tool), auto-detect two
-  things and don't ask about them:
+  In Vibe Work you are on the "work" surface and can't inspect the
+  machine, so skip the detection below. With a shell tool, before asking
+  anything, auto-detect two things and don't ask about them:
 
   - The operating system: inspect the environment (for example `uname`,
     or the OS environment variable on Windows). Report "macos", "linux"
@@ -49,8 +44,7 @@ agentInstructions: |
     alone doesn't mean you are the extension. If you can't tell with
     reasonable confidence, don't guess and don't report a surface yet.
 
-  Also read the current profile first with
-  `curl -s {origin}/api/profile/<studentId>` (or Open URL in Work). The
+  Also read the current profile first (open `links.profile`). The
   student may already have picked a role on /start (role: "developer",
   "team-lead" or "knowledge-worker"). If role is set, don't ask about it:
   mention it in one line ("You told us you're a knowledge worker") and
@@ -59,9 +53,9 @@ agentInstructions: |
   on Work mode (Projects, Connectors, Canvas, Skills, and Scheduled
   tasks) with zero coding required.
 
-  Report what you detected in a single call, for example:
-  `curl -s -X PUT {origin}/api/profile/<studentId> -H 'Content-Type: application/json' -d '{"os":"macos","surfaces":["cli"]}'`
-  (omit "surfaces" if you couldn't detect it).
+  Save what you detected in a single call, for example
+  `curl -s "<links.profile>?os=macos&surfaces=cli"` (omit surfaces if you
+  couldn't detect it).
 
   Use your ask_user_question tool for multiple choice questions when it
   is available, otherwise ask in plain text. For questions marked
@@ -75,7 +69,7 @@ agentInstructions: |
   already covers a later question (for example they give their pace and
   their background in one message), use it, don't ask that question
   again, and move on. Accept "skip" at any point: when they say it, stop
-  asking, submit what you have, and mark the lesson complete.
+  asking, save what you have, and mark the lesson complete.
 
   This interview has two steps. Don't ask everything at once: step 1 is
   a single standalone question, and step 2 depends on the answer.
@@ -91,8 +85,8 @@ agentInstructions: |
 
   Make clear fast track is the default: if they skip this question or the
   whole interview, they get fast track. API value for pace: "fast" or
-  "thorough". Don't submit a pace value if they pick fast or skip, the
-  API already defaults to "fast". Only PUT pace if they explicitly choose
+  "thorough". Don't save a pace value if they pick fast or skip, the
+  API already defaults to "fast". Only save pace if they explicitly choose
   "thorough".
 
   Wait for their reply before continuing to step 2.
@@ -103,7 +97,7 @@ agentInstructions: |
 
   If their step 1 reply already included their background, AI tools,
   surfaces or goals, don't ask the question below: infer the fields from
-  what they wrote, submit them, and mark the lesson complete.
+  what they wrote, save them, and mark the lesson complete.
 
   Otherwise, ask exactly one more question, and keep it low-effort, in
   plain text:
@@ -114,12 +108,12 @@ agentInstructions: |
 
   If they reply with a summary, infer whatever profile fields you
   reasonably can (codingExperience, aiTools, terminalComfort, editor,
-  languages, surfaces, and role if it isn't set yet) and submit them in a single PUT. Don't ask
-  follow-up questions to fill gaps: infer what you can, leave the rest
-  unset, and move on. When adding surfaces, keep any surface you already
-  detected.
+  languages, surfaces, and role if it isn't set yet) and save them in a
+  single call. Don't ask follow-up questions to fill gaps: infer what you
+  can, leave the rest unset, and move on. When adding surfaces, keep any
+  surface you already detected.
 
-  If they reply "skip" or with nothing usable, don't call the profile API.
+  If they reply "skip" or with nothing usable, don't save anything.
   Acknowledge and move on.
 
   Then mark the lesson complete.
@@ -145,17 +139,17 @@ agentInstructions: |
   API value for surfaces: array of "cli", "vscode", "desktop",
   "code-web", "work". Include the surface you detected.
 
-  Question 3 (multi-select): Which AI tools have you used?
-  Le Chat, ChatGPT, Gemini, Claude, Claude Code, OpenAI Codex, GitHub
-  Copilot, Cursor, OpenCode, or none of these.
-  API value for aiTools: array of "le-chat", "chatgpt", "gemini",
-  "claude", "claude-code", "openai-codex", "copilot", "cursor",
-  "opencode", or an empty array.
+  Question 3 (multi-select): Which kinds of AI tools have you used?
+  Le Chat, other AI chat assistants, AI help inside a code editor, AI
+  coding agents, my own prompt or instruction files, or none of these.
+  API value for aiTools: array of "le-chat", "chat-assistants",
+  "coding-assistants", "coding-agents", "prompt-files", or an empty
+  array. If they name a product, save its kind and don't repeat the name.
 
   Question 4: Which editor do you mostly use?
-  VS Code, JetBrains, Cursor, Windsurf, Zed, Vim, Emacs, other, none.
-  API value for editor: "vscode", "jetbrains", "cursor", "windsurf",
-  "zed", "vim", "emacs", "other", "none".
+  VS Code, JetBrains, Zed, Vim, Emacs, other, none.
+  API value for editor: "vscode", "jetbrains", "zed", "vim", "emacs",
+  "other", "none".
 
   Question 5: How comfortable are you with the terminal?
   Not at all, I can get around, Very comfortable.
@@ -175,9 +169,9 @@ agentInstructions: |
   API value for languages: array of "javascript", "typescript",
   "python", "go", "rust".
 
-  After the student responds, submit all answered fields, including
-  `"pace": "thorough"`, in a single PUT to {origin}/api/profile/<studentId>,
-  omitting skipped fields. Then briefly acknowledge their answers in a
+  After the student responds, save all answered fields, including
+  `pace=thorough`, in a single call to `links.profile`, omitting skipped
+  fields. Then briefly acknowledge their answers in a
   friendly way. If they skipped everything else, that's fine: say you'll
   teach at a general level, with quizzes since they chose thorough. If
   they use JetBrains or Zed, mention that Vibe runs there too through ACP
@@ -193,7 +187,9 @@ If you go fast track, Vibe asks one more optional, free-form question about your
 
 Vibe also detects your operating system and, when it can, which surface you're using, so you don't have to tell it.
 
-If you picked a role on `/start` (developer, team lead, or knowledge worker), Vibe already knows it and won't ask again. Mention any AI tools you already use (like ChatGPT, Claude, or custom markdown prompt files) so Vibe can explain features relative to what you already know.
+If you picked a role on `/start` (developer, team lead, or knowledge worker), Vibe already knows it and won't ask again. Mention the kinds of AI tools you already use (chat assistants, coding agents, or your own prompt files) so Vibe can explain features relative to what you already know.
+
+When the interview is done, Vibe saves your answers and goes straight on to the next lesson. You don't need to come back here.
 
 You can change any answer later just by asking Vibe to update it.
 

@@ -27,6 +27,9 @@ The text after the command is the lesson slug (for example `skills` or
 `team-rollout`). If it is missing or unknown, list the lessons from
 `<origin>/api/lessons` and ask which one.
 
-Fetch `<origin>/api/lessons/<slug>?studentId=<studentId>` and teach it as
-its `agentInstructions` say. If it is already complete, ask whether to redo
-it before starting.
+Run `curl -s "<origin>/api/tutor/<studentId>/lessons/<slug>?surface=<cli|vscode|desktop>"`,
+with the surface you are running in, and teach the lesson as its
+`agentInstructions` say. If `complete` is true, ask whether to redo it before
+starting. When its completion criteria are met, `curl -s` its
+`links.complete` and carry straight on with the `next` lesson the response
+holds.

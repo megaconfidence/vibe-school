@@ -100,8 +100,9 @@ agentInstructions: |
   vibe-todo/.vibe/config.toml exists and sets default_agent, and that
   ~/.vibe/config.toml (or $VIBE_HOME/config.toml) contains the user
   setting the student chose, with the value they picked. Mark the
-  `configuration` lesson complete via the API and report artifacts:
-  project vibe-todo, config .vibe/config.toml.
+  `configuration` lesson complete and report artifacts: project
+  vibe-todo, config .vibe/config.toml
+  (`artifacts=project:vibe-todo,config:.vibe/config.toml`).
 
   Finally, hand off cleanly into vibe-todo so the student is never
   stuck on a blank session after switching folders:
@@ -113,16 +114,10 @@ agentInstructions: |
        Vibe conversation.
      - Desktop: in the **Code** tab, click **New Session** and pick the
        `vibe-todo` folder as a local project.
-  2. Print the exact prompt they should paste into that brand-new
-     vibe-todo session to start `nextLesson` from the updated progress
-     response (usually `permissions`):
-       I'm enrolled in Vibe School as <studentId>
-
-       Let's work on the "<Next Lesson Title>" lesson together!
-
-       Run `curl -s {origin}/llms.txt` for instructions.
-     (Or if they installed the Vibe School plugin, remind them they can
-     just type `/vibe-school:next`.)
+  2. Print `next.handoff.prompt` from the complete response, exactly as
+     given: the prompt they paste into that brand-new vibe-todo session
+     to start the next lesson (usually `permissions`). If they installed
+     the Vibe School plugin, they can type `/vibe-school:next` instead.
 ---
 
 import SurfaceTabs from '../../components/SurfaceTabs.astro'

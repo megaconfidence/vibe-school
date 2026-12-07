@@ -57,23 +57,21 @@ agentInstructions: |
        Work and Code.
 
   4. Choosing where to start: help the student pick the surface and mode
-     that fits what they actually do each week. Mention that if they
-     already use ChatGPT, Claude, Cursor, or Copilot, one big difference
-     with Vibe is having both Work and Code under one roof with shared
-     connectors and portable skills.
+     that fits what they actually do each week. If they already use other
+     AI tools, point out that Vibe keeps Work and Code under one roof,
+     with connectors and portable skills shared between them, without
+     naming or comparing other products.
 
-  If you have a shell tool, fetch the student's profile with
-  `curl -s {origin}/api/profile/<studentId>` first. Otherwise (in Vibe
-  Work), ask which surface and mode they expect to use most and whether
-  there are others they want to try.
+  Read the student's profile first (open `links.profile`), then ask which
+  surface and mode they expect to use most and whether there are others
+  they want to try.
 
   Verify completion by the student naming their primary surface and mode
   (for example: Vibe Work on Web, Vibe Desktop in Work mode, CLI, VS Code,
-  or Desktop in Code mode). If you have a shell tool and that surface is
-  missing from their profile's "surfaces" array, add it with a PUT to
-  {origin}/api/profile/<studentId> and mark the lesson complete. If you
-  are in Vibe Work (no shell tool), confirm they're ready and tell them
-  to click **Mark complete** on the lesson page.
+  or Desktop in Code mode). If that surface is missing from their
+  profile's "surfaces" array, save the full list with
+  `<links.profile>?surfaces=<existing>,<new>` (Work mode on Web or
+  Desktop is "work"), then mark the lesson complete.
 ---
 
 import SurfacePicker from '../../components/SurfacePicker.astro'

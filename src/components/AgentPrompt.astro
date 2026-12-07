@@ -9,7 +9,9 @@
 // surfaces this lesson works in, all three for a browser lesson, plus the
 // plugin command), and one line on where to paste it. Lesson and exercise
 // pages render it once, near the top. It stays hidden for visitors: the
-// prompt carries the student ID.
+// prompt carries the student ID. From there Vibe records each lesson and
+// starts the next one itself, so the student doesn't come back for more.
+import { tutorPrompt } from "../lib/prompts";
 import { SURFACE_LABELS } from "../lib/tracks";
 
 interface Props {
@@ -50,13 +52,22 @@ const OPTION_LABELS: Record<Option, string> = {
 	desktop: SURFACE_LABELS.desktop,
 	plugin: "Plugin",
 };
+// One prompt per tab, from the same builder the tutor API uses for handoffs
+// (src/lib/prompts.ts). The browser fills in {origin} and {studentId}.
+const promptTemplates = Object.fromEntries(
+	options
+		.filter((o) => o !== "plugin")
+		.map((o) => [
+			o,
+			tutorPrompt({ origin: "{origin}", studentId: "{studentId}", title, kind: kind ?? "lesson", slug, where: o, custom: prompt }),
+		]),
+);
 ---
 
 <section
   class="agent-prompt-card launch hidden not-prose"
   aria-labelledby="start-card-title"
-  data-lesson-title={title}
-  data-prompt={prompt}
+  data-prompts={JSON.stringify(promptTemplates)}
   data-slug={slug}
   data-kind={kind}
   data-project={project ? "1" : undefined}
@@ -102,8 +113,7 @@ const OPTION_LABELS: Record<Option, string> = {
     // Where the copied text goes, for the confirmation toast.
     var PASTE_INTO = { work: "Vibe Work", cli: "the CLI", vscode: "VS Code", desktop: "Vibe Desktop", plugin: "Vibe" };
 
-    var title = card.getAttribute("data-lesson-title");
-    var custom = card.getAttribute("data-prompt");
+    var templates = JSON.parse(card.getAttribute("data-prompts") || "{}");
     var slug = card.getAttribute("data-slug");
     var kind = card.getAttribute("data-kind") || "lesson";
     var pre = card.querySelector(".agent-prompt-text");
@@ -119,28 +129,27 @@ const OPTION_LABELS: Record<Option, string> = {
 
     var project = card.getAttribute("data-project") === "1";
     var folder = project ? "your vibe-todo folder" : "any folder";
+    // Vibe records the lesson and starts the next one itself, everywhere.
+    var after = kind === "exercise"
+      ? " Vibe saves it when you're done."
+      : " Vibe saves each lesson and moves you on by itself.";
     var HINTS = {
-      work: "Open Vibe Work (on the web or in Vibe Desktop), paste this into a new chat, and click Mark complete below once Vibe confirms you're done.",
-      cli: "Run vibe in " + folder + ", then paste this.",
-      vscode: "Open " + folder + " in VS Code, then paste this into a new Vibe chat.",
-      desktop: "Start a local session on " + folder + " in Vibe Desktop, then paste this.",
+      work: "Paste this into a new Vibe Work chat, on the web or in Vibe Desktop." + after,
+      cli: "Run vibe in " + folder + ", then paste this." + after,
+      vscode: "Open " + folder + " in VS Code, then paste this into a new Vibe chat." + after,
+      desktop: "Start a local session on " + folder + " in Vibe Desktop, then paste this." + after,
       plugin: "Type this in Vibe. It needs the Vibe School plugin.",
     };
 
+    // Vibe Work has no shell, so its prompt names links to open instead of
+    // curl commands (src/lib/prompts.ts builds both).
     var origin = window.location.origin;
-    var intro =
-      "I'm enrolled in Vibe School as " + studentId + "\n\n" +
-      (custom || "Let's work on the \"" + title + "\" " + kind + " together!");
-    var pasted = intro + "\n\nRun `curl -s " + origin + "/llms.txt` for instructions.";
-    // Vibe Work has no shell, so its prompt names the pages to read instead
-    // of a curl command: the course guide, then this lesson or exercise.
-    var api = slug
-      ? origin + "/api/" + (kind === "exercise" ? "exercises" : "lessons") + "/" + slug + "?studentId=" + studentId
-      : "";
-    var inWork = intro + "\n\nRead " + origin + "/llms.txt" + (api ? " and " + api : "") + " for instructions.";
+    var fill = function (text) {
+      return text.split("{origin}").join(origin).split("{studentId}").join(studentId);
+    };
     var plugin = slug ? "/vibe-school:" + kind + " " + slug : "/vibe-school:next";
     var promptFor = function (which) {
-      return which === "plugin" ? plugin : which === "work" ? inWork : pasted;
+      return which === "plugin" ? plugin : fill(templates[which] || "");
     };
     var current = null;
     // Set once the student picks a tab (here or in the notes) or copies, so

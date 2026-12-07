@@ -1,13 +1,13 @@
 ---
 title: "Projects"
 slug: projects
-description: "Organize context with Projects, Custom instructions, Knowledge, and Libraries, and see how they compare to Claude and ChatGPT."
+description: "Organize context with Projects, Custom instructions, Knowledge, and Libraries, and bring over the setup you already use."
 order: 22
 track: work
 surfaces: [work]
 quiz: true
 goals:
-  - "Map your existing ChatGPT, Claude, or markdown workflows to Vibe"
+  - "Map the AI workflows and prompt files you already use to Vibe"
   - "Group chats in a Project with its own instructions and files"
   - "Set account-wide Custom instructions and manage Knowledge"
   - "Build a reusable, cited Library you can share across chats"
@@ -15,24 +15,24 @@ minutes: 20
 checklist: []
 agentInstructions: |
   Before diving into the four topics, check the student's profile (or ask
-  in one quick line) what AI tools and workflows they already use (for
-  example: ChatGPT Projects / Custom GPTs, Claude Projects / Skills,
-  Gemini, or markdown instruction files for recurring tasks). Tailor the
-  whole lesson relative to what they already know, highlighting where
-  Vibe works the same way and where Vibe goes further!
+  in one quick line) what kinds of AI tools and workflows they already use
+  (for example: projects with standing instructions in another assistant,
+  custom assistants, or markdown instruction files for recurring tasks).
+  Tailor the whole lesson to what they already know, showing where their
+  habits carry over and what Vibe adds. Talk about these ideas in general
+  terms: don't name or compare other companies' products.
 
   Cover these four topics:
 
-  1. Projects vs. Claude / ChatGPT Projects: Projects group chats into
+  1. Projects: Projects group chats into
      collections with their own Tone, Instructions (Customize), and
      uploaded files, plus an optional toggle to "Include other projects'
      chats as context". Create one with New Project next to Projects in
      the left sidebar. A chat belongs to one project at a time; deleting
-     a project returns its chats to main history. Accentuate what makes
-     Vibe stand out: unlike keeping instructions trapped in one chat app,
-     Vibe pairs Projects with reusable org-shareable Libraries (for docs
+     a project returns its chats to main history. Point out what Vibe
+     adds: Projects pair with reusable, org-shareable Libraries (for docs
      used across many projects) and portable SKILL.md Agent Skills (for
-     markdown task playbooks that run identically in Work and Code).
+     markdown task playbooks that run the same way in Work and Code).
 
   2. Custom instructions: account-wide preferences (role, domain, output
      format, language), set from Context > Instructions in the sidebar.
@@ -54,46 +54,44 @@ agentInstructions: |
      Libraries > New library). Upload up to 100 files at once (100 MB
      each) or index web pages, then attach to any chat via + > Libraries.
      Answers cite exact source passages with numbered footnotes. Unlike
-     files uploaded inside a single ChatGPT/Claude Project, a Library
-     can be reused across any chat or project and shared with teammates
-     (Collaborator or Viewer) or your entire organization.
+     files uploaded inside a single project, a Library can be reused
+     across any chat or project and shared with teammates (Collaborator
+     or Viewer) or your entire organization.
 
   Then guide the student through the hands-on part in Vibe Work (at
   https://chat.mistral.ai or Vibe Desktop):
   - Set a custom instruction from Context > Instructions (help them craft
     one or two crisp sentences, or adapt instructions they already use in
-    Claude/ChatGPT).
+    another assistant).
   - Create a Project, add project instructions with Customize, and upload
     one real document or markdown brief they use.
   - Start a chat inside the project and ask a question only that uploaded
     file can answer.
-  - Optional: if they already maintain task-specific markdown files from
-    Claude or ChatGPT, explain whether each belongs in Project
-    instructions (scoped to one initiative), a Library (reference docs
-    reused everywhere), or a Skill (a reusable step-by-step playbook,
-    covered in Automations).
+  - Optional: if they already keep task-specific markdown prompt files,
+    explain whether each belongs in Project instructions (scoped to one
+    initiative), a Library (reference docs reused everywhere), or a Skill
+    (a reusable step-by-step playbook, covered in Automations).
 
   Verify completion by asking the student to share their custom
   instruction text (check it is specific and free of secrets), their
   project name, and confirm the project chat answered from their uploaded
-  file. If you have a shell tool, mark complete via API; if you are in
-  Vibe Work, tell them to click **Mark complete** on the lesson page.
+  file. Then mark the lesson complete and go straight on to the next one.
 ---
 
 
 Every time you start a task in Vibe Work, it pulls in standing context so you don't repeat yourself. That context lives in four places: [Projects](/glossary#project), [Custom instructions](/glossary#custom-instructions), [Knowledge](/glossary#knowledge), and [Libraries](/glossary#library).
 
-## Coming from Claude or ChatGPT?
+## Coming from another AI assistant?
 
-If you already use Claude Projects, ChatGPT Projects / Custom GPTs, or your own markdown task prompts, here's how your mental model maps to Vibe and where Vibe goes further:
+If you already keep projects, custom assistants, or your own markdown task prompts in another AI tool, here's where each one lives in Vibe and what Vibe adds:
 
-| What you used before | Where it lives in Vibe | What's different or better in Vibe |
+| What you have today | Where it lives in Vibe | What Vibe adds |
 |---|---|---|
-| Global custom instructions | **Custom instructions** (`Context > Instructions`) | Pairs cleanly with Tone preview; automatically yields to active Skills when a task needs specialized rules |
-| Claude / ChatGPT Project | **Projects** (`Projects > New Project`) | Adds per-project Tone and an optional toggle to pull context from other chats in the project |
-| Reference docs you re-upload to every project | **Libraries** (`Context > Libraries`) | One reusable, web-indexable knowledge base you attach to *any* chat and share across your org with numbered footnotes |
-| Task-specific `.md` prompt files / Custom GPTs | **Skills** (`Context > Skills`, see [Automations](/lessons/automations)) | Uses the open `SKILL.md` Agent Skills standard, so the exact same playbook works in both Vibe Work and Vibe Code |
-| Chat memory | **Knowledge** (`Context > Knowledge`) | Transparent **read** and **write** pills show exactly when Vibe pulls or saves a fact |
+| Global custom instructions | **Custom instructions** (`Context > Instructions`) | A live Tone preview, and it automatically yields to an active Skill when a task needs specialized rules |
+| A project with its own instructions and files | **Projects** (`Projects > New Project`) | Per-project Tone, and an optional toggle to pull context from the project's other chats |
+| Reference docs you re-upload to every project | **Libraries** (`Context > Libraries`) | One reusable, web-indexable knowledge base you attach to *any* chat and share across your org, with numbered footnotes |
+| Task-specific `.md` prompt files or custom assistants | **Skills** (`Context > Skills`, see [Automations](/lessons/automations)) | The open `SKILL.md` Agent Skills standard, so the same playbook works in both Vibe Work and Vibe Code |
+| Chat memory | **Knowledge** (`Context > Knowledge`) | **Read** and **write** pills show exactly when Vibe pulls or saves a fact |
 
 ## Which one to use
 

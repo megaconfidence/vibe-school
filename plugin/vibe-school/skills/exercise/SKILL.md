@@ -27,5 +27,5 @@ The text after the command is the exercise slug. If it is missing or unknown,
 list `<origin>/api/exercises` and ask which one.
 
 Fetch `<origin>/api/exercises/<slug>?studentId=<studentId>` and follow its
-`agentInstructions`. Exercises are marked complete with `exerciseSlug`, not
-`lessonSlug`.
+`agentInstructions`. When the student finishes, `curl -s` its
+`links.complete` with `?surface=<cli|vscode|desktop>` added to record it.
